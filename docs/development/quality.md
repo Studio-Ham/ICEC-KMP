@@ -81,6 +81,7 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'generic
 xcrun simctl addmedia <udid> <faces3.jpg>
 xcrun simctl privacy <udid> reset photos com.studioham.icec
 xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -resultBundlePath build/ui.xcresult
+TEST_RUNNER_ICEC_UI_LANG=ko xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -resultBundlePath build/ui-ko.xcresult
 ```
 
 `testStoreScreenshots`만 실행하려면 `-only-testing:iosAppUITests/IcecFlowUITests/testStoreScreenshots`를 붙입니다. 스크린샷 첨부는 다음 명령으로 꺼냅니다.
