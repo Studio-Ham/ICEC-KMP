@@ -2,7 +2,7 @@
 
 > 상태: Accepted
 > SSOT: Git Repository
-> 최종 검토일: 2026-11-28
+> 최종 검토일: 2026-11-30
 
 ## 얼굴 검출
 
@@ -25,6 +25,10 @@
 - Android `thumbnail()`은 API 29+에서 `loadThumbnail`을 씁니다. API 24~28은 같은 디코딩 함수로 짧은 변을 타일 크기 이상으로 두고 긴 변을 타일 크기의 4배 이하로 제한합니다. EXIF를 읽지 못하면 정상 디코딩한 사진을 회전 없이 사용합니다.
 - iOS `preview()`는 `PHImageManager`의 `AspectFit`과 `ResizeModeExact`를 사용합니다. PhotoKit 결과 콜백이 여러 번 호출될 수 있으므로 저화질(`PHImageResultIsDegradedKey`) 결과는 건너뛰고 첫 최종 결과로 한 번만 재개합니다. 코루틴을 취소하면 요청도 취소합니다. 이미지 변환은 메인 스레드 밖에서 실행합니다.
 - 기본 편집의 회전·반전·자르기도 공통 코드(`Canvas.orient`, `edited`)가 처리합니다. 미리보기와 저장이 같은 변환을 씁니다.
+- 모찌 이미지 변형의 메쉬·마스크 렌더링 어댑터는 `:platform:media`의 `com.studioham.icec.media.graphics` 패키지에 격리합니다([ADR-0006](../adr/0006-mochi-deformation-architecture.md), `Proposed`).
+  - `createLinearImageShader(image)`: Android는 `ImageShader(..., Clamp)` + `FilterQuality.Low`, iOS는 Skia `SamplingMode.LINEAR` + `.asComposeShader()`를 제공합니다.
+  - `Canvas.drawMeshGrid(...)`: Android API 24~28 하드웨어 캔버스는 지연 평가로 `Vertices`/`Shader` 생성을 건너뛰고 `nativeCanvas.drawBitmapMesh`를 호출합니다. Android API 29+·iOS·오프스크린 소프트웨어 캔버스는 공통 `Canvas.drawVertices`를 실행합니다.
+  - `MaskOverlaySurface`: 단일 재사용 비트맵·픽셀 버퍼로 마스크 오버레이를 갱신합니다(Android `Bitmap.setPixels` dirty rect, iOS premultiplied `BGRA_8888` `installPixels`).
 - 고해상도 이미지에서는 다운샘플링, 버퍼 재사용과 렌더링 범위 최소화를 검증합니다.
 
 MVP는 사용자에게 강도 조절 기능을 제공하지 않습니다. 블록 크기는 얼굴 폭의 1/8입니다([UX-042](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-042)). 최종 저장 해상도는 [Wiki PRD](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/prd.md)의 원본 해상도 요구사항을 따릅니다.
@@ -36,6 +40,10 @@ interface PhotoLibrary {
     suspend fun preview(id: String, maxSidePx: Int): ImageBitmap?  // 고른 사진 전체
     suspend fun original(id: String): ImageBitmap
     suspend fun save(image: ImageBitmap): String
+    val saveResolutionCap: SaveResolutionCap get() = SaveResolutionCap()
+    suspend fun dimensions(id: String): IntSize? = null
+    suspend fun decode(id: String, maxSidePx: Int): ImageBitmap = original(id)
+    suspend fun <T> keepAlive(block: suspend () -> T): T = block()
 }
 
 internal fun ImageBitmap.withMosaic(faces: List<IntRect>): ImageBitmap
@@ -44,6 +52,8 @@ internal fun ImageBitmap.withMosaic(faces: List<IntRect>): ImageBitmap
 ## 미디어 접근과 저장
 
 - Gallery 접근, 권한 상태와 저장 API는 `platform/media`가 담당합니다.
+- `PhotoLibrary`의 `saveResolutionCap`, `dimensions`, `decode`(알파 보존·사전 상한 디코딩)와 `keepAlive`(백그라운드 실행 시간 확보)는 기본 구현을 제공해 기존 구현체와 테스트 Fake 호환성을 유지합니다([ADR-0006](../adr/0006-mochi-deformation-architecture.md), `Proposed`).
+- iOS `IosPhotoLibrary.keepAlive`는 `beginBackgroundTaskWithExpirationHandler`~`endBackgroundTask`로 감쌉니다. `MochiEditViewModel` 저장 전체(`decode`·렌더·`save`)를 감싸고 `IosPhotoLibrary.save`도 `keepAlive`를 재사용합니다.
 - feature는 플랫폼 사진 식별자와 공통 모델만 사용합니다.
 - 원본 사진을 변경하지 않고 플랫폼 사진 보관함에 새 결과를 저장합니다.
 - 권한, 제한 접근, 원본 로드 실패와 저장 실패의 UX는 Wiki UX 결정을 따르고 구체적인 오류 매핑은 관련 Spec에서 확정합니다.

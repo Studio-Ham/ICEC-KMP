@@ -2,7 +2,7 @@
 
 > 상태: Planned
 > SSOT: Git Repository
-> 최종 검토일: 2026-11-28
+> 최종 검토일: 2026-11-30
 
 아래 항목은 Architecture v1의 확정 구현 규칙이 아닙니다. 구현 전에 설계를 구체화하고, 확정 결과를 Spec 또는 ADR로 승격해야 합니다.
 
@@ -16,6 +16,7 @@
 - 분석 취소 가능 범위, 이전 결과 무효화와 재시도·Timeout 경합 처리
 - [Gallery UX](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/gallery.md)의 권한·목록 재조회, 유효한 스크롤 anchor 유지와 삭제된 anchor 복구 구현
 - [Result UX](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/result.md)의 저장 직전 Editor 세션·Zoom/Pan 복원과 back stack 조립
+- 기존 결함(모찌 이전, 2026-11-17부터): Android에서 글자 크기·언어 같은 설정 변경으로 `MainActivity`가 재생성되면 인메모리 `backStack`(`App.kt:69`)이 저장되지 않고 `AndroidManifest.xml:31` `configChanges`에 `fontScale`·`locale`이 없어 편집 세션이 사라지고 Home으로 돌아갑니다. 모찌 기능 범위 밖이므로 별도 Issue로 추적합니다.
 
 ## Editor
 
@@ -44,3 +45,21 @@
 - 승인된 테스트 이미지와 골든 이미지 세트
 - 벤치마크 반복 횟수, warm-up과 회귀 허용 범위
 - CI에서 실행할 iOS 통합 테스트의 blocking 범위
+
+## 모찌 이미지 변형 (알려진 제약과 미검증)
+
+기준 명세: [모찌 이미지 변형 Spec](../specs/mochi-deformation.md) · [ADR-0006](../adr/0006-mochi-deformation-architecture.md) (두 문서 모두 `Proposed`).
+
+### 미검증 (`NOT VERIFIED`)
+
+- **AC-21 실기기 벤치마크**: 60/120Hz 드래그·정착 fps 및 `p95` 프레임 시간, 12MP 저장 1.5초, 48MP·파노라마 OOM 0건. 에뮬레이터 참고값(Pixel_10_Pro API 37: `p95 21ms`, 유휴 `0fps`)만 확보했습니다.
+- **Android API 24~27 `drawBitmapMesh` 경로**: 에뮬레이터·실기기 수동 호환성(크래시 0건, 경계 줄 0px, 색 오차 `≤ ±2/255`).
+- **접근성·생명주기 실기기 점검**: TalkBack/VoiceOver 수동 점검, iOS 글자 200%, iOS Reduce Motion 앱 실행 중 실시간 반영, iOS `PhotoLibrary.keepAlive` 백그라운드 연장.
+- **메쉬 칸 수 확정 실험**: `32×48`, `40×60`, `48×72` 120Hz 실기기 `p95`와 4배 확대 윤곽 품질 비교.
+
+### 알려진 제약
+
+- **지우개 최외곽 링 잔류 (MVP 허용)**: 같은 크기 지우개로 같은 위치를 지울 때 스탬프 최외곽 링(약 `r > 0.95R`, 값 ≤ `13/255`)이 남을 수 있습니다. 가중치 5% 이하로 시각 영향과 잡기 판정 영향이 미미해 MVP에서 허용합니다.
+- **저메모리 Undo 마스크 정리 미구현**: Wiki `feature-spec.md` 5절의 저메모리 경고 시 오래된 Undo 마스크 정리는 구현하지 않았습니다(기술 명세 범위 외, 20단계 상한 ≤ `5MB`, MAIN TASK 승인).
+- **커스텀 마스크 저장-미리보기 경계 차이**: 저장은 가중치 0 픽셀을 원본으로 되돌리는 이진 합성(`DstIn`·`DstOver`)을 적용하고 미리보기는 메쉬만 사용합니다. 가중치 0 경계에서 약 1px 차이가 날 수 있습니다(D02).
+- **`accessibilityPoint()` 맵 해상도 제약**: 중앙이 유효하지 않을 때 512px 맵 해상도로 가장 가까운 유효 지점을 스캔하므로 맵 1px보다 얇은 불투명 영역은 감지하지 못할 수 있습니다(D05).

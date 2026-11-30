@@ -2,7 +2,7 @@
 
 > 상태: Accepted
 > SSOT: Git Repository
-> 최종 검토일: 2026-11-22
+> 최종 검토일: 2026-11-30
 
 ## 테스트 계층
 
@@ -76,13 +76,16 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'generic
 
 ### iOS UI 테스트
 
-`iosAppUITests`는 Home → Gallery → 도구 팔레트 → Editor 또는 기본 편집 → Result 흐름을 XCUITest로 확인합니다. 테스트 전에 얼굴 3개가 있는 사진을 시뮬레이터에 넣고 사진 권한을 초기화합니다.
+`iosAppUITests`는 Home → Gallery → 도구 팔레트 → Editor, 기본 편집 또는 모찌 편집 → Result 흐름을 XCUITest로 확인합니다. 테스트 전에 얼굴 3개가 있는 픽스처 사진을 복사해 생성 시각을 갱신한 뒤 시뮬레이터에 넣습니다. 그러면 갤러리 첫 칸에 배치됩니다. 이어서 사진 권한을 초기화합니다.
 
 ```shell
-xcrun simctl addmedia <udid> <faces3.jpg>
+cp <faces3.jpg> /tmp/faces3.jpg
+xcrun simctl addmedia <udid> /tmp/faces3.jpg
 xcrun simctl privacy <udid> reset photos com.studioham.icec
-xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -resultBundlePath build/ui.xcresult
+xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'platform=iOS Simulator,id=<udid>' -resultBundlePath build/ui.xcresult
 ```
+
+`-destination`은 `name=` 대신 `id=<udid>` 또는 `platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4.1`처럼 OS를 명시합니다. 최신 시뮬레이터 런타임(예: 27.0)에는 `iPhone 17 Pro` 기기가 없을 수 있습니다.
 
 `testStoreScreenshots`만 실행하려면 `-only-testing:iosAppUITests/IcecFlowUITests/testStoreScreenshots`를 붙입니다. 스크린샷 첨부는 다음 명령으로 꺼냅니다.
 
@@ -94,6 +97,7 @@ xcrun xcresulttool export attachments --path build/ui.xcresult --output-path bui
 
 - `testFullFlow`: Home → Gallery → 팔레트 `Mosaic` → Editor → Result 전체 흐름과 얼굴 선택 저장, `Home` 버튼 복귀를 확인합니다.
 - `testBasicEditFlow`: 팔레트 `Edit` → 기본 편집을 확인합니다. 변경 없이 `Done`을 눌러 새 사진을 저장하고(D2) `Edit again`으로 돌아옵니다. 이어서 핀치 확대, 확대 상태 한 손가락 이동, 회전·반전 후 다시 저장하고 `Edit again`으로 돌아옵니다.
+- `testMochiEditFlow`: 팔레트 `Mochi` → 드래그 변형 → Undo/Redo → 원본 비교 → 저장 → Result → `Edit again` 세션 복원 → 핀치 줌(`AC-06`) → 영역 지정·얼굴 자동 선택(`AC-08`) → 이탈 확인 Dialog → 팔레트 복귀를 확인합니다. XCUITest는 `UIAccessibilityCustomAction`을 실행하는 공개 API가 없어 `Add center bulge` 대체 경로는 자동화할 수 없습니다.
 - `testStoreScreenshots`: 스토어 스크린샷용 Editor·Result 화면을 캡처합니다.
 - `testRapidLeaveDoesNotCrash`: Editor 이탈 Dialog의 `Leave` 버튼을 연타해도 앱이 크래시하지 않고 Gallery로 복귀하는지 확인합니다.
 - `testResultBlocksSwipeBack`: Result 화면에서 왼쪽 스와이프 뒤로가기가 화면을 유지하는지 확인합니다.
