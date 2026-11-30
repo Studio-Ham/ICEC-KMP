@@ -77,7 +77,7 @@ ICEC는 `PhotoPreview`(도구 팔레트)의 3번째 도구로 "모찌 이미지 
 
 ## Verification
 
-### 확인 완료 (T1~T8 · FIX1~FIX4, `feat/mochi-deformation` `3f7323e`, P6-A3 재검증 진행 중)
+### 확인 완료 (T1~T8 · FIX1~FIX4, `feat/mochi-deformation` `3f7323e`, P6-A3 Gate PASS WITH ISSUES)
 
 - `./gradlew spotlessCheck assembleDebug :androidApp:bundleRelease test allTests`: 총 246건 통과(`commonTest` 107건 × Android/iOS + `androidHostTest` 6건 + `iosTest` 26건). 모찌 단위 테스트(`SaveResolutionPolicyTest` 5, `MochiPhysicsEngineTest` 12, `MochiMeshDeformerTest` 7, `MochiMaskBufferTest` 10, `MochiEditViewModelTest` 24, `MochiLayoutTest` 2, `BackStackTest` 7, `AdaptiveTest` 4, `ZoomTest` 5), `DecodeSizeTest` 6건 통과.
 - `./gradlew :platform:media:iosSimulatorArm64Test :feature:editor:iosSimulatorArm64Test`: `IosPhotoDecodeTest` 5건, `MeshCanvasTest` 4건(반투명 오버레이 premultiplied RGB 오차 포함), `MochiRenderSaveTest` 5건(마스크 가중치 0 픽셀 원본 복원 포함), `MochiViewModelSaveTest` 2건 통과.

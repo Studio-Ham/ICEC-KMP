@@ -442,7 +442,7 @@ flowchart TD
 - **접근성 대체 액션 (`AccessibilityAddCenterDeform` · `AccessibilityResetZoom`, T6·D05·N01)**:
   - `AccessibilityAddCenterDeform`은 `MochiSimulationState.accessibilityPoint()`로 중앙 `(0.5, 0.5)` 또는 중앙에 가장 가까운 유효 지점을 찾아 영향 반경의 `50%`(`CENTER_PULL = 0.5f`)만큼 위로 당긴 고정점 1개를 생성합니다(MAIN TASK 승인).
   - `accessibilityPoint()`는 먼저 512px 맵에서 후보를 찾고, 후보가 없을 때만 미리보기 실제 알파와 마스크를 행 단위로 스캔하는 `previewPoint()` 폴백을 실행합니다(`6d3a4d2`, 얇은 불투명 영역 미감지 제약 해소).
-  - 512px 맵에 후보가 없는 드문 상태에서는 `publish()`마다 미리보기 전체 행 스캔 비용이 발생합니다.
+  - 512px 맵에 후보가 없는 드문 상태에서는 액션 시작과 직후 `publish()`에서 메인 스레드 행 스캔이 반복됩니다(`N05`, minor). 이번 범위에서는 수정하지 않고 이미지·마스크 변경 때만 무효화하고 고정점·파라미터 갱신에서는 재사용하는 개선 후보로 [기술 백로그](../development/technical-backlog.md)에 기록했습니다.
   - 유효 지점이 없으면 `hasGrabbablePoint = false`로 `canAccessibilityAddCenterDeform`을 비활성화해 액션을 숨기고, stale 호출도 실패(`false`)를 반환합니다.
   - `AccessibilityResetZoom`은 `MochiIntent` 계약에 유지하되 줌은 화면(`MochiCanvas`)이 직접 1배로 초기화하고 `MochiEditViewModel`은 무시(no-op)합니다.
 - **화면 배치·리소스·효과 수집 (T7)**:
