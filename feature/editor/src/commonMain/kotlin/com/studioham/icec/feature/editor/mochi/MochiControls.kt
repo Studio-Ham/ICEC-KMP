@@ -20,6 +20,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -110,12 +111,35 @@ internal fun MochiControls(
 ) {
     // What the view model takes now; it ignores the rest, and the controls show it.
     val idle = state.imageLoaded && !state.autoMaskLoading
-    // The save button stays in view; the rest scrolls when the window is short.
-    Column(modifier) {
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-            Controls(state, idle, roomy, onIntent)
+    val save = @Composable { SaveButton(state.canSave, { onIntent(MochiIntent.ClickSave) }) }
+    BoxWithConstraints(modifier) {
+        when {
+            // A scrolling parent holds them at their full height.
+            !constraints.hasBoundedHeight -> {
+                Column {
+                    Controls(state, idle, roomy, onIntent)
+                    save()
+                }
+            }
+
+            // The save button stays in view; the rest scrolls when the window is short.
+            mochiPinsSave(maxHeight) -> {
+                Column {
+                    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                        Controls(state, idle, roomy, onIntent)
+                    }
+                    save()
+                }
+            }
+
+            // N03: too short to pin it, the save button scrolls with the rest.
+            else -> {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Controls(state, idle, roomy, onIntent)
+                    save()
+                }
+            }
         }
-        SaveButton(state.canSave, { onIntent(MochiIntent.ClickSave) })
     }
 }
 

@@ -17,8 +17,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,6 +41,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
@@ -46,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -202,7 +206,12 @@ internal fun MochiEditContent(
                 val width = maxWidth
                 val height = maxHeight
                 val split = hingeSplit(area, hinges, with(px) { MinHingePane.toPx() })
-                val roomy = height >= RoomyHeight
+                val windowHeight =
+                    with(px) {
+                        LocalWindowInfo.current.containerSize.height
+                            .toDp()
+                    }
+                val roomy = mochiRoomy(windowHeight)
                 when {
                     split?.vertical == true -> {
                         Row {
@@ -232,9 +241,18 @@ internal fun MochiEditContent(
 
                     // The photo takes the height the controls leave; the controls scroll only to keep the photo's minimum.
                     else -> {
-                        Column {
-                            photo(Modifier.weight(1f))
-                            MochiControls(state, onIntent, Modifier.heightIn(max = (height - PhotoMinHeight).coerceAtLeast(0.dp)), roomy)
+                        val cap = mochiControlsCap(height)
+                        if (cap != null) {
+                            Column {
+                                photo(Modifier.weight(1f))
+                                MochiControls(state, onIntent, Modifier.heightIn(max = cap), roomy)
+                            }
+                        } else {
+                            // N03: too short for the photo minimum, the save button and a scroll strip: one column scrolls.
+                            Column(Modifier.verticalScroll(rememberScrollState())) {
+                                photo(Modifier.height(PhotoMinHeight))
+                                MochiControls(state, onIntent, roomy = roomy)
+                            }
                         }
                     }
                 }
@@ -318,8 +336,28 @@ private val MinHingePane = 253.dp
 /** The area label, the canvas padding and about 80dp of photo. */
 private val PhotoMinHeight = 150.dp
 
-/** The Figma frame (884dp) under the 56dp top bar: from here the panel keeps the Figma gap above `저장`. */
+/** The approved window height from which the panel keeps the Figma gap above `저장`. */
 private val RoomyHeight = 828.dp
+
+/** `저장` with its 16dp and 24dp padding. */
+private val SaveBlockHeight = 96.dp
+
+/** One row of tools: the least scroll strip worth pinning `저장` under. */
+private val MinScrollHeight = 68.dp
+
+/**
+ * N03: the controls' height cap under the flexible photo in a portrait column of [areaHeight], or null when the photo
+ * minimum, the full `저장` and a scroll strip do not all fit. Then the whole column scrolls. Priority: `저장`, then
+ * the controls, then the photo.
+ */
+internal fun mochiControlsCap(areaHeight: Dp): Dp? = (areaHeight - PhotoMinHeight).takeIf(::mochiPinsSave)
+
+/** N03: whether controls of [height] pin `저장` under their scrolling strip; else `저장` scrolls with them. */
+internal fun mochiPinsSave(height: Dp): Boolean = height >= SaveBlockHeight + MinScrollHeight
+
+/** N04: whether a window of [windowHeight] keeps the Figma gap above `저장`. */
+internal fun mochiRoomy(windowHeight: Dp): Boolean = windowHeight >= RoomyHeight
+
 private val SnackbarFill = Color(0xFF1C1C1C)
 
 @Preview
