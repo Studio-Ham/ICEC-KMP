@@ -100,6 +100,54 @@ final class IcecFlowUITests: XCTestCase {
         XCTAssertTrue(element("Done").waitForExistence(timeout: 5))
     }
 
+    /// Wiki 모찌 이미지 변형: palette `Mochi` → drag → Undo/Redo → compare → save → Result → `Edit again` keeps the
+    /// edit → pinch → mask → exit dialog → palette.
+    func testMochiEditFlow() {
+        openEditor(tool: "Mochi")
+        XCTAssertTrue(element("Mochi canvas, 0 points, zoom 1x, Full area").waitForExistence(timeout: 30))
+        let saveButton = element("Save")
+        XCTAssertFalse(saveButton.isEnabled) // AC-12: no point, nothing to save
+        snap("11-mochi-entry")
+        let canvas = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Mochi canvas, '")).firstMatch
+        canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+            forDuration: 0.2,
+            thenDragTo: canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.62, dy: 0.38))
+        )
+        let onePoint = element("Mochi canvas, 1 point, zoom 1x, Full area")
+        XCTAssertTrue(onePoint.waitForExistence(timeout: 5)) // AC-02, AC-03: the release leaves a point
+        XCTAssertTrue(saveButton.isEnabled)
+        snap("12-mochi-deformed")
+        element("Undo").tap()
+        XCTAssertTrue(element("Mochi canvas, 0 points, zoom 1x, Full area").waitForExistence(timeout: 5))
+        element("Redo").tap()
+        XCTAssertTrue(onePoint.waitForExistence(timeout: 5))
+        let compare = element("Compare")
+        compare.tap()
+        XCTAssertTrue(element("Original").waitForExistence(timeout: 5))
+        compare.tap()
+        XCTAssertTrue(element("Original").waitForNonExistence(timeout: 5))
+        save(name: "13-mochi-result")
+        element("Edit again").tap()
+        XCTAssertTrue(onePoint.waitForExistence(timeout: 5)) // AC-13: the same session comes back
+        canvas.pinch(withScale: 2, velocity: 1)
+        // AC-06: two fingers zoom and add no point.
+        let zoomed = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label BEGINSWITH 'Mochi canvas, 1 point, zoom ' AND NOT (label CONTAINS 'zoom 1x,')"
+        )).firstMatch
+        XCTAssertTrue(zoomed.waitForExistence(timeout: 5))
+        element("Select area").tap()
+        element("Select faces").tap()
+        XCTAssertTrue(element("Selected area").waitForExistence(timeout: 30)) // AC-08 on the 3-face photo
+        snap("14-mochi-mask")
+        element("Back").tap()
+        let leave = element("Leave") // AC-17: a deformed photo asks first
+        XCTAssertTrue(leave.waitForExistence(timeout: 5))
+        leave.tap()
+        XCTAssertTrue(element("Mosaic").waitForExistence(timeout: 5)) // AC-01: back on the palette
+        snap("15-mochi-left")
+    }
+
     func testRapidLeaveDoesNotCrash() {
         openEditor()
         XCTAssertTrue(element("0 of 3 faces selected").waitForExistence(timeout: 30))
@@ -144,7 +192,7 @@ final class IcecFlowUITests: XCTestCase {
         XCTAssertTrue(element("1 of 3 faces selected").waitForExistence(timeout: 5))
     }
 
-    private func openEditor() {
+    private func openEditor(tool: String = "Mosaic") {
         let load = element("Load photo")
         XCTAssertTrue(load.waitForExistence(timeout: 20))
         snap("01-home")
@@ -161,10 +209,10 @@ final class IcecFlowUITests: XCTestCase {
         }
         snap("02-gallery")
         galleryPhotos[Self.savedCount].tap()
-        let mosaic = element("Mosaic")
-        XCTAssertTrue(mosaic.waitForExistence(timeout: 10))
+        let button = element(tool)
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
         snap("03-palette")
-        mosaic.tap()
+        button.tap()
         snap("03-editor")
     }
 
