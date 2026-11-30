@@ -40,4 +40,42 @@
     <string name="basic_edit_exit_body">현재 사진에서 작업 중인\n편집 내역이 모두 초기화됩니다.</string>
     <!-- Mochi deformation -->
     <string name="photo_edit_tool_mochi">모찌</string>
+    <string name="mochi_title">모찌</string>
+    <string name="mochi_deform">변형</string>
+    <string name="mochi_mask">영역 지정</string>
+    <string name="mochi_brush">브러시</string>
+    <string name="mochi_eraser">지우개</string>
+    <string name="mochi_brush_size">브러시 크기</string>
+    <string name="mochi_clear_area">영역 지우기</string>
+    <string name="mochi_auto_face">얼굴 자동 선택</string>
+    <string name="mochi_face_loading">얼굴 찾는 중...</string>
+    <string name="mochi_face_none">인식된 얼굴이 없습니다. 브러시로 영역을 직접 칠해 주세요.</string>
+    <string name="mochi_face_failed">얼굴을 자동으로 찾지 못했습니다. 브러시로 영역을 직접 칠해 주세요.</string>
+    <string name="mochi_intensity">변형 강도</string>
+    <string name="mochi_radius">영향 범위</string>
+    <string name="mochi_undo">실행 취소</string>
+    <string name="mochi_redo">다시 실행</string>
+    <string name="mochi_compare">원본 비교</string>
+    <string name="mochi_reset">초기화</string>
+    <string name="mochi_original">원본</string>
+    <string name="mochi_full_area">전체 영역</string>
+    <string name="mochi_selected_area">선택 영역</string>
+    <string name="mochi_image_loading">사진을 불러오는 중...</string>
+    <string name="mochi_image_load_failed">사진을 불러올 수 없습니다</string>
+    <string name="mochi_point_limit">최대 8곳까지 변형할 수 있습니다</string>
+    <string name="mochi_transparency_notice">투명 배경은 흰색으로 저장됩니다</string>
+    <string name="mochi_downscale_notice">사진 크기가 커서 해상도를 조정해 저장합니다</string>
+    <string name="mochi_no_opaque_area">변형할 수 있는 불투명 영역이 없습니다</string>
+    <string name="mochi_exit_body">현재 사진에서 작업 중인 변형과\n영역 지정 내역이 모두 초기화됩니다.</string>
+    <string name="mochi_accessibility_canvas">모찌 편집 캔버스</string>
+    <string name="mochi_accessibility_center">중앙 볼록 변형 추가</string>
+    <string name="mochi_accessibility_undo_last">마지막 변형 취소</string>
+    <string name="mochi_accessibility_reset_deform">변형 초기화</string>
+    <string name="mochi_accessibility_zoom_reset">확대 1배 초기화</string>
+    <string name="mochi_zoom_value">%1$s배</string>
+    <plurals name="mochi_accessibility_canvas_state">
+        <item quantity="other">모찌 편집 캔버스, 고정점 %1$d개, 확대 %2$s, %3$s</item>
+    </plurals>
+    <!-- Slider values; Compose resources only replace %1$d, so the percent sign stays single. -->
+    <string name="mochi_percent">%1$d%</string>
 </resources>

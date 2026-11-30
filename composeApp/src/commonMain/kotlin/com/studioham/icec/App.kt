@@ -17,6 +17,8 @@ import com.studioham.icec.feature.editor.EditorViewModel
 import com.studioham.icec.feature.editor.FaceAnalysisScreen
 import com.studioham.icec.feature.editor.FaceAnalysisViewModel
 import com.studioham.icec.feature.editor.PhotoPreviewScreen
+import com.studioham.icec.feature.editor.mochi.MochiEditScreen
+import com.studioham.icec.feature.editor.mochi.MochiEditViewModel
 import com.studioham.icec.feature.gallery.GalleryScreen
 import com.studioham.icec.feature.result.ResultScreen
 import com.studioham.icec.home.HomeScreen
@@ -104,8 +106,15 @@ fun App(
                         onSaved = { backStack.push(route, Route.Result(it)) },
                     )
                 }
-                // ponytail: empty placeholder until T7 wires MochiEditScreen here; system back pops it.
-                entry<Route.MochiEdit> { }
+                entry<Route.MochiEdit> { route ->
+                    MochiEditScreen(
+                        viewModel { MochiEditViewModel(route.photoId, graph.photoLibrary, graph.faceDetector) },
+                        onExit = { backStack.pop(route) },
+                        // Result sits on top, so `다시 편집하기` returns to the same session (AC-13).
+                        onSaved = { backStack.push(route, Route.Result(it)) },
+                        onOpenAppSettings = graph.photoPermission::openSettings,
+                    )
+                }
                 entry<Route.FaceAnalysis> { route ->
                     FaceAnalysisScreen(
                         viewModel { FaceAnalysisViewModel(route.photoId, graph.faceDetector, graph.photoLibrary) },
