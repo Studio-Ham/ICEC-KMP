@@ -36,11 +36,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.VertexMode
-import androidx.compose.ui.graphics.Vertices
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
@@ -78,8 +75,6 @@ import com.studioham.icec.feature.editor.resources.mochi_image_loading
 import com.studioham.icec.feature.editor.resources.mochi_original
 import com.studioham.icec.feature.editor.resources.mochi_selected_area
 import com.studioham.icec.feature.editor.resources.mochi_zoom_value
-import com.studioham.icec.media.graphics.createLinearImageShader
-import com.studioham.icec.media.graphics.drawMeshGrid
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -138,7 +133,7 @@ private fun Photo(
     val imageSize = Size(image.width.toFloat(), image.height.toFloat())
     val mode by rememberUpdatedState(state.toolMode)
     val send by rememberUpdatedState(onIntent)
-    val overlay = remember(simulation) { OverlayMesh(simulation) }
+    val canCenter by rememberUpdatedState(state.canAccessibilityAddCenterDeform)
     val paint = remember { Paint() }
     val density = LocalDensity.current
     val checker = if (state.hasTransparency) remember(density) { checkerBrush(with(density) { 8.dp.toPx() }) } else null
@@ -165,7 +160,12 @@ private fun Photo(
                 // AC-18: a deformation from start to save without a drag.
                 customActions =
                     listOfNotNull(
-                        action(center, state.canAccessibilityAddCenterDeform) { send(MochiIntent.AccessibilityAddCenterDeform) },
+                        // A stale call after the last grabbable point went away reports failure.
+                        if (state.canAccessibilityAddCenterDeform) {
+                            CustomAccessibilityAction(center) { canCenter.also { if (it) send(MochiIntent.AccessibilityAddCenterDeform) } }
+                        } else {
+                            null
+                        },
                         action(undo, state.canUndo) { send(MochiIntent.Undo) },
                         action(reset, state.canResetDeform) { send(MochiIntent.ResetDeform) },
                         CustomAccessibilityAction(zoomReset) {
@@ -221,7 +221,7 @@ private fun Photo(
             .zoomable(zoom, singleFingerPan = false, key = imageSize) { fitRect(imageSize, it) },
     ) {
         // Reading the tick here redraws after each frame, mesh or mask change without recomposing (spec 7절).
-        val tick = simulation.frameTick
+        simulation.frameTick
         val shown = zoom.photoRect(imageSize, size)
         checker?.let { drawRect(it, shown.topLeft, shown.size) }
         drawIntoCanvas { canvas ->
@@ -241,64 +241,11 @@ private fun Photo(
                         paint,
                     )
                 } else {
-                    overlay.draw(canvas, tick)
+                    simulation.maskRenderer.draw(canvas)
                 }
             }
             canvas.restore()
         }
-    }
-}
-
-/**
- * The mask overlay through the photo's mesh, so paint stays under the finger on a deformed photo. [MochiRenderer]
- * keeps its shader, and an iOS shader holds a copy of a mutable bitmap, so this one builds the shader and the
- * [Vertices] again after each frame, mesh or mask change, and reuses them while nothing changes.
- */
-private class OverlayMesh(
-    private val simulation: MochiSimulationState,
-) {
-    private val image = simulation.maskOverlay.image
-    private val mesh = simulation.deformer.mesh
-    private val paint = Paint()
-    private val textureCoordinates =
-        List(mesh.vertexCount) {
-            Offset((it % (mesh.cols + 1)) * image.width / mesh.cols.toFloat(), (it / (mesh.cols + 1)) * image.height / mesh.rows.toFloat())
-        }
-    private val colors = List(mesh.vertexCount) { Color.White }
-    private val indices =
-        buildList(mesh.cols * mesh.rows * 6) {
-            for (r in 0 until mesh.rows) {
-                for (c in 0 until mesh.cols) {
-                    val v00 = r * (mesh.cols + 1) + c
-                    val v01 = v00 + mesh.cols + 1
-                    addAll(listOf(v00, v00 + 1, v01, v01, v00 + 1, v01 + 1))
-                }
-            }
-        }
-    private val positions =
-        object : AbstractList<Offset>() {
-            override val size get() = mesh.vertexCount
-
-            override fun get(index: Int) = Offset(simulation.deformedPixels[index * 2], simulation.deformedPixels[index * 2 + 1])
-        }
-    private var tick = -1
-    private var vertices: Vertices? = null
-    private var shader: Shader? = null
-    private val verticesProvider = {
-        vertices ?: Vertices(VertexMode.Triangles, positions, textureCoordinates, colors, indices).also { vertices = it }
-    }
-    private val shaderProvider = { shader ?: createLinearImageShader(image).also { shader = it } }
-
-    fun draw(
-        canvas: Canvas,
-        frameTick: Int,
-    ) {
-        if (tick != frameTick) {
-            tick = frameTick
-            vertices = null
-            shader = null
-        }
-        canvas.drawMeshGrid(image, mesh.cols, mesh.rows, simulation.deformedPixels, paint, verticesProvider, shaderProvider)
     }
 }
 

@@ -78,6 +78,9 @@ interface PhotoLibrary {
         id: String,
         maxSidePx: Int,
     ): ImageBitmap = original(id)
+
+    /** Runs [block] so that leaving the app does not stop it: iOS asks for background time (UX-014). */
+    suspend fun <T> keepAlive(block: suspend () -> T): T = block()
 }
 
 sealed class SaveException(

@@ -19,7 +19,7 @@ private val MaskOverlayColor = IcecColors.NeonLime.copy(alpha = 0.45f)
  * The 60/120fps simulation of one loaded photo, outside `MochiUiState`, so a frame never re-emits it (spec 7절).
  *
  * [MochiEditViewModel] edits the pins and the mask and calls [refresh] or [flushMask]. The screen runs [runFrames]
- * while [runsFrameLoop] is true, and draws [renderer] and [maskOverlay] in the draw phase, where reading [frameTick]
+ * while [runsFrameLoop] is true, and draws [renderer] and [maskRenderer] in the draw phase, where reading [frameTick]
  * redraws them after each change. The native drawing objects are built on first use, so tests without native
  * bitmaps never build them. Not thread-safe: use it on the main thread only.
  */
@@ -36,6 +36,7 @@ internal class MochiSimulationState(
 
     /** The shown vertex positions in [image] pixels, the [MochiRenderer] format; rewritten in place. */
     val deformedPixels = FloatArray(mesh.vertexCount * 2)
+    private val pixel = IntArray(1)
 
     private val rendererLazy = lazy { MochiRenderer(image, mesh, deformedPixels) }
     val renderer by rendererLazy
@@ -49,6 +50,11 @@ internal class MochiSimulationState(
 
     /** The mask overlay over the upright photo, [MochiMaskBuffer] size. */
     val maskOverlay by overlayLazy
+
+    private val maskRendererLazy = lazy { MochiRenderer(maskOverlay.image, mesh, deformedPixels) }
+
+    /** [maskOverlay] through the photo's mesh, so paint stays under the finger on a deformed photo. */
+    val maskRenderer by maskRendererLazy
 
     /** True while a spring moves or a drag runs. */
     var isPhysicsActive by mutableStateOf(false)
@@ -93,6 +99,7 @@ internal class MochiSimulationState(
             deformedPixels[2 * k + 1] = (k / stride) * h / mesh.rows.toFloat() + offsets[2 * k + 1] * h
         }
         if (rendererLazy.isInitialized()) renderer.invalidate()
+        if (maskRendererLazy.isInitialized()) maskRenderer.invalidate()
         frameTick++
         isPhysicsActive = physics.isActive
     }
@@ -102,6 +109,7 @@ internal class MochiSimulationState(
         if (!mask.flush()) return
         if (overlayLazy.isInitialized()) {
             maskOverlay.update(mask.pixels, MaskOverlayColor, mask.changedLeft, mask.changedTop, mask.changedRight, mask.changedBottom)
+            if (maskRendererLazy.isInitialized()) maskRenderer.invalidate(imageChanged = true)
         }
         refresh()
     }
@@ -118,9 +126,52 @@ internal class MochiSimulationState(
     ): Offset? {
         if (u !in 0f..1f || v !in 0f..1f) return null
         val o = toOriginal(u, v, showsOriginal)
-        if (alphaMap != null && alphaMap.alphaAt(o.x, o.y) < MIN_WEIGHT) return null
-        if (mask.hasCustomMask && mask.weightAt(o.x, o.y) < MIN_WEIGHT) return null
-        return o
+        return o.takeIf { grabbable(it.x, it.y, alphaAt(it.x, it.y)) }
+    }
+
+    /**
+     * AC-18: the grabbable point on the original nearest the photo center, or null when there is none (transparent,
+     * or a custom mask only over transparent pixels).
+     */
+    fun accessibilityPoint(): Offset? {
+        if (grabbable(0.5f, 0.5f, alphaAt(0.5f, 0.5f))) return Offset(0.5f, 0.5f)
+        // At a map pixel center the alpha map holds the preview pixel there, so the scan agrees with grabPoint.
+        // ponytail: map resolution; an opaque area thinner than a map pixel goes unseen. Scan the preview if that matters.
+        var best: Offset? = null
+        var bestDistance = Float.MAX_VALUE
+        for (y in 0 until mask.height) {
+            for (x in 0 until mask.width) {
+                val u = (x + 0.5f) / mask.width
+                val v = (y + 0.5f) / mask.height
+                val du = (u - 0.5f) * physics.scaleX
+                val dv = (v - 0.5f) * physics.scaleY
+                val distance = du * du + dv * dv
+                if (distance < bestDistance && grabbable(u, v, alphaMap?.alphaAt(u, v) ?: 1f)) {
+                    best = Offset(u, v)
+                    bestDistance = distance
+                }
+            }
+        }
+        return best
+    }
+
+    /** A pin may start on original point (u, v) with this [alpha]: opaque enough and, with a custom mask, painted. */
+    private fun grabbable(
+        u: Float,
+        v: Float,
+        alpha: Float,
+    ) = alpha >= MIN_WEIGHT && (!mask.hasCustomMask || mask.weightAt(u, v) >= MIN_WEIGHT)
+
+    /** The preview alpha at (u, v), 0..1, from the pixel itself: the 512px alpha map misses thin areas (AC-14). */
+    private fun alphaAt(
+        u: Float,
+        v: Float,
+    ): Float {
+        if (alphaMap == null) return 1f
+        val x = (u * image.width).toInt().coerceIn(0, image.width - 1)
+        val y = (v * image.height).toInt().coerceIn(0, image.height - 1)
+        image.readPixels(pixel, startX = x, startY = y, width = 1, height = 1)
+        return (pixel[0] ushr 24) / 255f
     }
 
     fun toOriginal(

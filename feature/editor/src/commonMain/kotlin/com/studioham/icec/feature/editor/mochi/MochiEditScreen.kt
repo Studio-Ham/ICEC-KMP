@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -99,6 +100,10 @@ fun MochiEditScreen(
     val haptic = LocalHapticFeedback.current
     // One notice at a time; a new one, even the same text again, replaces it and restarts its 4 seconds (D6).
     var notice by remember { mutableStateOf<ShownNotice?>(null) }
+    // D6: a notice hidden by the exit dialog or saving never comes back, and one that arrives hidden never shows.
+    val hidden = state.showExitDialog || state.saving
+    val hiddenNow by rememberUpdatedState(hidden)
+    LaunchedEffect(hidden) { if (hidden) notice = null }
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = {
         viewModel.onIntent(MochiIntent.RequestBack)
     })
@@ -122,7 +127,7 @@ fun MochiEditScreen(
                     }
 
                     is MochiEffect.ShowNotice -> {
-                        notice = ShownNotice(it.notice)
+                        if (!hiddenNow) notice = ShownNotice(it.notice)
                     }
                 }
             }
@@ -145,7 +150,6 @@ fun MochiEditScreen(
         }
     }
     notice?.let {
-        // The timer runs while the exit dialog or saving hides the notice; it never comes back.
         LaunchedEffect(it) {
             delay(4.seconds)
             notice = null
@@ -235,8 +239,8 @@ internal fun MochiEditContent(
                 }
             }
         }
-        // D6: hidden behind the exit dialog and saving, so neither touch nor a screen reader acts from under them; the
-        // 4 seconds still run. One Snackbar at a time: a save error before a notice.
+        // D6: hidden behind the exit dialog and saving, so neither touch nor a screen reader acts from under them. A
+        // hidden notice is dropped; a save error keeps running its 4 seconds. One Snackbar at a time: an error first.
         if (!state.showExitDialog && !state.saving) {
             val bottom = Modifier.align(Alignment.BottomCenter)
             val error = state.saveError

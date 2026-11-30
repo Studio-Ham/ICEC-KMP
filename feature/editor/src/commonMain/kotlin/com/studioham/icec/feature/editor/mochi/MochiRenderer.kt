@@ -1,18 +1,22 @@
 package com.studioham.icec.feature.editor.mochi
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.VertexMode
 import androidx.compose.ui.graphics.Vertices
+import androidx.compose.ui.unit.IntSize
+import com.studioham.icec.media.graphics.MaskOverlaySurface
 import com.studioham.icec.media.graphics.createLinearImageShader
 import com.studioham.icec.media.graphics.drawMeshGrid
 
 /**
- * Draws [image] through [mesh] for the preview and the save (spec 6절).
+ * Draws [image] through [mesh] for the preview, the mask overlay and the save (spec 6절).
  *
  * [deformedPixels] holds row-major `(x, y)` per vertex in [image] pixels. The owner rewrites it in place and calls
  * [invalidate]. Texture coordinates are the same texels in [image] pixels, so a vertex left on its texel draws the
@@ -34,16 +38,7 @@ internal class MochiRenderer(
 
     // Android ignores the blend mode and always multiplies; white vertices keep the texture color on both platforms.
     private val colors = List(mesh.vertexCount) { Color.White }
-    private val indices =
-        buildList(mesh.cols * mesh.rows * 6) {
-            for (r in 0 until mesh.rows) {
-                for (c in 0 until mesh.cols) {
-                    val v00 = r * (mesh.cols + 1) + c
-                    val v01 = v00 + mesh.cols + 1
-                    addAll(listOf(v00, v00 + 1, v01, v01, v00 + 1, v01 + 1))
-                }
-            }
-        }
+    private val indices = mochiMeshIndices(mesh)
     private val positions =
         object : AbstractList<Offset>() {
             override val size get() = mesh.vertexCount
@@ -57,9 +52,11 @@ internal class MochiRenderer(
     }
     private val shaderProvider = { shader ?: createLinearImageShader(image).also { shader = it } }
 
-    /** [deformedPixels] changed; the next draw builds new [Vertices]. */
-    fun invalidate() {
+    /** [deformedPixels] changed; the next draw builds new [Vertices]. [imageChanged]: the pixels of [image] changed too. */
+    fun invalidate(imageChanged: Boolean = false) {
         vertices = null
+        // An iOS shader holds a copy of the bitmap pixels.
+        if (imageChanged) shader = null
     }
 
     fun draw(canvas: Canvas) {
@@ -86,10 +83,58 @@ internal fun renderMochiOffscreen(
     }
     val result = ImageBitmap(source.width, source.height)
     val canvas = Canvas(result)
-    canvas.drawRect(0f, 0f, source.width.toFloat(), source.height.toFloat(), Paint().apply { color = Color.White })
+    val width = source.width.toFloat()
+    val height = source.height.toFloat()
+    canvas.drawRect(0f, 0f, width, height, Paint().apply { color = Color.White })
     MochiRenderer(source, mesh, deformedPixels).draw(canvas)
+    snapshot.maskWeights?.let { weights ->
+        // A cell triangle across the mask edge also moves its weight-0 pixels; those get the original back (AC-12).
+        // The preview keeps the mesh alone, about a pixel off along that edge.
+        val maskWidth = snapshot.maskWidth
+        val maskHeight = weights.size / maskWidth
+        val deformed = MaskOverlaySurface(maskWidth, maskHeight)
+        deformed.update(ByteArray(weights.size) { if (weights[it].toInt() == 0) 0 else -1 }, Color.Black, 0, 0, maskWidth, maskHeight)
+        // Nearest sampling: a pixel whose bilinear weight is 0 lands on a 0 texel. DstIn keeps the mesh only where the
+        // mask moves; the original, then white, fill the rest from below.
+        canvas.drawImageRect(
+            deformed.image,
+            srcSize = IntSize(maskWidth, maskHeight),
+            dstSize = IntSize(source.width, source.height),
+            paint =
+                Paint().apply {
+                    filterQuality = FilterQuality.None
+                    blendMode = BlendMode.DstIn
+                },
+        )
+        canvas.drawImage(source, Offset.Zero, Paint().apply { blendMode = BlendMode.DstOver })
+        canvas.drawRect(
+            0f,
+            0f,
+            width,
+            height,
+            Paint().apply {
+                color = Color.White
+                blendMode = BlendMode.DstOver
+            },
+        )
+    }
     return result
 }
+
+/**
+ * Two triangles per cell, cut from top-left to bottom-right like AOSP `SkiaCanvas::drawBitmapMesh` on Android API
+ * 24–28, so every path draws the same pixels and [MochiMeshDeformer.toOriginal] inverts them.
+ */
+internal fun mochiMeshIndices(mesh: MeshSpec): List<Int> =
+    buildList(mesh.cols * mesh.rows * 6) {
+        for (r in 0 until mesh.rows) {
+            for (c in 0 until mesh.cols) {
+                val v00 = r * (mesh.cols + 1) + c
+                val v01 = v00 + mesh.cols + 1
+                addAll(listOf(v00, v01, v01 + 1, v00, v01 + 1, v00 + 1))
+            }
+        }
+    }
 
 /** Vertex [k]'s texel in [image] pixels; `drawBitmapMesh` samples the same point. */
 private fun texel(

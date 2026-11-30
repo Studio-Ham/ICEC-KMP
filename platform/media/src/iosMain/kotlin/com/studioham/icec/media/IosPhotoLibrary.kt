@@ -65,6 +65,7 @@ import platform.Photos.PHPhotosErrorAccessRestricted
 import platform.Photos.PHPhotosErrorAccessUserDenied
 import platform.Photos.PHPhotosErrorNotEnoughSpace
 import platform.UIKit.UIApplication
+import platform.UIKit.UIBackgroundTaskInvalid
 import platform.UIKit.UIGraphicsImageRenderer
 import platform.UIKit.UIGraphicsImageRendererFormat
 import platform.UIKit.UIImage
@@ -207,19 +208,34 @@ class IosPhotoLibrary : PhotoLibrary {
         }
     }
 
-    /** UX-014: asks iOS for background time so leaving the app does not stop a running save. */
-    override suspend fun save(image: ImageBitmap): String {
-        val data =
-            withContext(Dispatchers.Default) {
-                val bytes =
-                    Image.makeFromBitmap(image.asSkiaBitmap()).encodeToData(EncodedImageFormat.JPEG, JPEG_QUALITY)?.bytes
-                        ?: error("JPEG encode failed")
-                bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) }
-            }
+    /** UX-014: iOS background time from the start of [block] to its end; iOS ends it early when the time runs out. */
+    override suspend fun <T> keepAlive(block: suspend () -> T): T {
         val app = UIApplication.sharedApplication
-        val task = app.beginBackgroundTaskWithExpirationHandler(null)
+        var task = UIBackgroundTaskInvalid
+        // The handler and the finally both run on the main thread, so the task ends once.
+        task =
+            app.beginBackgroundTaskWithExpirationHandler {
+                app.endBackgroundTask(task)
+                task = UIBackgroundTaskInvalid
+            }
         try {
-            return suspendCancellableCoroutine { continuation ->
+            return block()
+        } finally {
+            if (task != UIBackgroundTaskInvalid) app.endBackgroundTask(task)
+        }
+    }
+
+    /** UX-014: leaving the app does not stop a running save. */
+    override suspend fun save(image: ImageBitmap): String =
+        keepAlive {
+            val data =
+                withContext(Dispatchers.Default) {
+                    val bytes =
+                        Image.makeFromBitmap(image.asSkiaBitmap()).encodeToData(EncodedImageFormat.JPEG, JPEG_QUALITY)?.bytes
+                            ?: error("JPEG encode failed")
+                    bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) }
+                }
+            suspendCancellableCoroutine { continuation ->
                 var created: String? = null
                 PHPhotoLibrary.sharedPhotoLibrary().performChanges({
                     val request = PHAssetCreationRequest.creationRequestForAsset()
@@ -234,10 +250,7 @@ class IosPhotoLibrary : PhotoLibrary {
                     }
                 }
             }
-        } finally {
-            app.endBackgroundTask(task)
         }
-    }
 
     private companion object {
         const val JPEG_QUALITY = 95

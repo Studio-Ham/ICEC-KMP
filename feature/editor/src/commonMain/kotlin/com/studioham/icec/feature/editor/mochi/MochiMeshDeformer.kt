@@ -80,12 +80,15 @@ internal class MochiMeshDeformer(
     private var boxRight = 0
     private var boxBottom = 0
 
+    /** The custom mask of the last [update], for [snapshot]. */
+    private var shownMask: MochiMaskBuffer? = null
+
     private var bestScore = 0f
     private var bestU = 0f
     private var bestV = 0f
 
-    /** Freezes the shown mesh for the save (spec 9절 ClickSave step 1). */
-    fun snapshot() = MochiSaveSnapshot(mesh, displacementUv.copyOf())
+    /** Freezes the shown mesh and its custom mask for the save (spec 9절 ClickSave step 1). */
+    fun snapshot() = MochiSaveSnapshot(mesh, displacementUv.copyOf(), shownMask?.copyWeights(), shownMask?.width ?: 0)
 
     /**
      * Recomputes [displacementUv] from the current pins, only over the vertices this or the last update touched. With
@@ -97,6 +100,7 @@ internal class MochiMeshDeformer(
         val sx = physics.scaleX
         val sy = physics.scaleY
         val custom = mask?.takeIf { it.hasCustomMask }
+        shownMask = custom
         var left = Int.MAX_VALUE
         var top = Int.MAX_VALUE
         var right = Int.MIN_VALUE
@@ -212,8 +216,9 @@ internal class MochiMeshDeformer(
                 val k10 = k00 + 1
                 val k01 = k00 + stride
                 val k11 = k01 + 1
-                tryTriangle(k00, k10, k01, u, v)
-                tryTriangle(k01, k10, k11, u, v)
+                // The drawn triangles of mochiMeshIndices.
+                tryTriangle(k00, k01, k11, u, v)
+                tryTriangle(k00, k11, k10, u, v)
                 if (bestScore >= 0f) return Offset(bestU, bestV)
             }
         }
@@ -267,13 +272,13 @@ internal class MochiMeshDeformer(
                 val y01 = candidateV(c, r + 1, alpha)
                 val x11 = candidateU(c + 1, r + 1, alpha)
                 val y11 = candidateV(c + 1, r + 1, alpha)
-                if (cross(x00, y00, x10, y10, x01, y01) < minCross ||
-                    cross(x01, y01, x10, y10, x11, y11) < minCross ||
-                    cross(x00, y00, x10, y10, x11, y11) < minCross ||
-                    cross(x00, y00, x11, y11, x01, y01) < minCross
-                ) {
-                    return false
-                }
+                val smallest =
+                    minOf(
+                        minOf(cross(x00, y00, x10, y10, x01, y01), cross(x01, y01, x10, y10, x11, y11)),
+                        minOf(cross(x00, y00, x10, y10, x11, y11), cross(x00, y00, x11, y11, x01, y01)),
+                    )
+                // NaN fails this test, so a non-finite offset is never shown.
+                if (!(smallest >= minCross)) return false
             }
         }
         return true

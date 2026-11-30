@@ -179,17 +179,17 @@ class MochiMeshDeformerTest {
             assertEquals((k / (cols + 1)).toFloat() / deformer.mesh.rows, original.y, 1e-4f, "vertex $k")
         }
 
-        // The centroid of a deformed triangle maps to the centroid of the original one.
+        // The centroid of a drawn triangle (top-left, bottom-left, bottom-right) maps to the centroid of the original one.
         val k00 = 22 * (cols + 1) + 27
-        val k10 = k00 + 1
         val k01 = k00 + cols + 1
+        val k11 = k01 + 1
         val centroid =
             deformer.toOriginal(
-                (deformer.u(k00) + deformer.u(k10) + deformer.u(k01)) / 3,
-                (deformer.v(k00) + deformer.v(k10) + deformer.v(k01)) / 3,
+                (deformer.u(k00) + deformer.u(k01) + deformer.u(k11)) / 3,
+                (deformer.v(k00) + deformer.v(k01) + deformer.v(k11)) / 3,
             )
         assertEquals((27 + 27 + 28) / 3f / cols, centroid.x, 1e-4f)
-        assertEquals((22 + 22 + 23) / 3f / deformer.mesh.rows, centroid.y, 1e-4f)
+        assertEquals((22 + 23 + 23) / 3f / deformer.mesh.rows, centroid.y, 1e-4f)
 
         // Outside the deformed area the point stays.
         val corner = deformer.toOriginal(0.02f, 0.97f)
@@ -202,6 +202,51 @@ class MochiMeshDeformerTest {
         assertTrue(engine.grab(origin.x, origin.y, deformer.u(pin), deformer.v(pin)))
         assertEquals(0, engine.dragIndex)
         assertEquals(1, engine.pinCount)
+    }
+
+    @Test
+    fun toOriginalSplitsCellsLikeDrawBitmapMesh() {
+        // AOSP SkiaCanvas::drawBitmapMesh cuts each cell from top-left to bottom-right; drawVertices takes the same indices.
+        assertEquals(listOf(0, 2, 3, 0, 3, 1), mochiMeshIndices(MeshSpec(1, 1)))
+        val engine = MochiPhysicsEngine(1000, 800) // a 50 x 40 mesh: (0.5, 0.5) is vertex (25, 20)
+        val deformer = MochiMeshDeformer(engine)
+        engine.grab(0.5f, 0.5f, 0.5f, 0.5f)
+        engine.drag(0.58f, 0.53f)
+        engine.release()
+        settle(engine, deformer)
+
+        val cols = deformer.mesh.cols
+        val rows = deformer.mesh.rows
+        var worst = 0f
+        for (r in 17 until 24) {
+            for (c in 22 until 29) {
+                val k00 = r * (cols + 1) + c
+                val k01 = k00 + cols + 1
+                val k11 = k01 + 1
+                // (0.3, 0.6) of the cell lies in the lower-left triangle (TL, BL, BR): weights 0.4, 0.3, 0.3.
+                val shown =
+                    deformer.toOriginal(
+                        0.4f * deformer.u(k00) + 0.3f * deformer.u(k01) + 0.3f * deformer.u(k11),
+                        0.4f * deformer.v(k00) + 0.3f * deformer.v(k01) + 0.3f * deformer.v(k11),
+                    )
+                worst = max(worst, max(abs(shown.x - (c + 0.3f) / cols), abs(shown.y - (r + 0.6f) / rows)))
+            }
+        }
+        assertTrue(worst < 1e-5f, "toOriginal off the drawn triangles by $worst")
+    }
+
+    @Test
+    fun theAreaGuardRejectsNonFiniteOffsets() {
+        val engine = MochiPhysicsEngine(1000, 1000)
+        engine.restore(listOf(PinnedDeformPoint(0.5f, 0.5f, 0.05f, 0f)))
+        val deformer = MochiMeshDeformer(engine)
+        deformer.update(null)
+        val valid = deformer.displacementUv.copyOf()
+
+        engine.curX[0] = Float.NaN
+        deformer.update(null)
+
+        assertContentEquals(valid, deformer.displacementUv) // the last valid mesh stays
     }
 
     @Test

@@ -69,6 +69,8 @@ data class MochiUiState(
     val brushRadiusRatio: Float = 0.08f,
     /** False: the whole photo deforms. True: only the painted area deforms. */
     val hasCustomMask: Boolean = false,
+    /** Some point can take a pin: opaque and, with a custom mask, painted (AC-18). */
+    val hasGrabbablePoint: Boolean = false,
     val autoMaskLoading: Boolean = false,
     val params: MochiParams = MochiParams(),
     /** 0..8. A pin inside a fixed area stays counted (D4). */
@@ -99,7 +101,7 @@ data class MochiUiState(
         get() = hasCustomMask && !autoMaskLoading && !saving
 
     val canAccessibilityAddCenterDeform: Boolean
-        get() = imageLoaded && !isFullyTransparent && !saving && !autoMaskLoading
+        get() = imageLoaded && hasGrabbablePoint && !isFullyTransparent && !saving && !autoMaskLoading
 }
 
 /** Every user and lifecycle event. `u`/`v` are 0f..1f on the shown photo. */
@@ -188,6 +190,7 @@ sealed interface MochiIntent {
 
     data object AccessibilityAddCenterDeform : MochiIntent
 
+    /** The screen owns the zoom and resets it itself; the view model ignores this intent. */
     data object AccessibilityResetZoom : MochiIntent
 }
 
@@ -223,12 +226,15 @@ internal data class MeshSpec(
  *
  * [displacementUv] holds `(du, dv)` per vertex, row-major over `mesh.vertexCount` vertices, in 0f..1f photo units.
  * Vertex `(c, r)` moves from `(c / cols, r / rows)` to that point plus its offset. A zero offset keeps the vertex on
- * its texel, so a fixed area saves unchanged (AC-12). The constructor is internal; only the type is public, for the
- * `renderForSave` parameter of the public `MochiEditViewModel`.
+ * its texel, so a fixed area saves unchanged (AC-12). [maskWeights], with a custom mask, is the blurred mask
+ * (`maskWidth` wide, row-major unsigned bytes); the save keeps the original wherever it is 0. The constructor is
+ * internal; only the type is public, for the `renderForSave` parameter of the public `MochiEditViewModel`.
  */
 class MochiSaveSnapshot internal constructor(
     internal val mesh: MeshSpec,
     internal val displacementUv: FloatArray,
+    internal val maskWeights: ByteArray? = null,
+    internal val maskWidth: Int = 0,
 )
 
 /** Decides the save decode size from the header size and the device cap (spec 9절, D5·D8). */
