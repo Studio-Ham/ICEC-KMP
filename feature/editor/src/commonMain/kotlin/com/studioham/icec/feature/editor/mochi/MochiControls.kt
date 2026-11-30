@@ -104,7 +104,22 @@ internal fun MochiControls(
 ) {
     // What the view model takes now; it ignores the rest, and the controls show it.
     val idle = state.imageLoaded && !state.autoMaskLoading
-    Column(modifier.verticalScroll(rememberScrollState())) {
+    // The save button stays in view; the rest scrolls when the window is short.
+    Column(modifier) {
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            Controls(state, idle, onIntent)
+        }
+        SaveButton(state.canSave, { onIntent(MochiIntent.ClickSave) })
+    }
+}
+
+@Composable
+private fun Controls(
+    state: MochiUiState,
+    idle: Boolean,
+    onIntent: (MochiIntent) -> Unit,
+) {
+    Column {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp), Arrangement.spacedBy(8.dp)) {
             val each = Modifier.weight(1f)
             MochiTool(Res.drawable.ic_mochi_undo, Res.string.mochi_undo, { onIntent(MochiIntent.Undo) }, each, idle && state.canUndo)
@@ -126,16 +141,24 @@ internal fun MochiControls(
             )
         }
         ModeTabs(state.toolMode, idle, { onIntent(MochiIntent.SelectToolMode(it)) })
-        // Gate 3: a 150ms EaseOut crossfade with the height changed at once; Reduce Motion switches at once.
-        AnimatedContent(state.toolMode, transitionSpec = { panelTransition(state.reduceMotion) }) { mode ->
-            when (mode) {
-                MochiToolMode.Deform -> DeformPanel(state.params, idle, onIntent)
-                MochiToolMode.Mask -> MaskPanel(state, idle, onIntent)
+        // Figma 651:387 · 651:454: one panel height for both modes, so the photo and the tools stay put.
+        Box(Modifier.heightIn(min = PanelHeight)) {
+            // Gate 3: a 150ms EaseOut crossfade with the height changed at once; Reduce Motion switches at once.
+            AnimatedContent(state.toolMode, transitionSpec = { panelTransition(state.reduceMotion) }) { mode ->
+                when (mode) {
+                    MochiToolMode.Deform -> DeformPanel(state.params, idle, onIntent)
+                    MochiToolMode.Mask -> MaskPanel(state, idle, onIntent)
+                }
             }
         }
-        SaveButton(state.canSave, { onIntent(MochiIntent.ClickSave) })
     }
 }
+
+/**
+ * Figma 651:387 · 651:454: 350dp from the mode tabs to the save button, less the button's own 16dp top padding. The
+ * taller mask panel (about 271dp) ends 80dp above the button, the last deform slider 184dp.
+ */
+private val PanelHeight = 334.dp
 
 private fun panelTransition(reduceMotion: Boolean): ContentTransform {
     val fade = tween<Float>(150, easing = EaseOut)
