@@ -38,6 +38,11 @@ sealed interface Route {
         val photoId: String,
     ) : Route
 
+    /** Mochi deformation (Wiki 모찌 이미지 변형). */
+    data class MochiEdit(
+        val photoId: String,
+    ) : Route
+
     data class FaceAnalysis(
         val photoId: String,
     ) : Route
@@ -87,6 +92,8 @@ fun App(
                         onEdit = { backStack.push(route, Route.BasicEdit(route.photoId)) },
                         // Mosaic replaces the palette, so every analysis or editor exit returns to the Gallery (UX-017~019, UX-038).
                         onMosaic = { backStack.replace(route, Route.FaceAnalysis(route.photoId)) },
+                        // Mochi stacks on the palette like basic edit, so leaving it returns here (AC-01).
+                        onMochi = { backStack.push(route, Route.MochiEdit(route.photoId)) },
                     )
                 }
                 entry<Route.BasicEdit> { route ->
@@ -97,6 +104,8 @@ fun App(
                         onSaved = { backStack.push(route, Route.Result(it)) },
                     )
                 }
+                // ponytail: empty placeholder until T7 wires MochiEditScreen here; system back pops it.
+                entry<Route.MochiEdit> { }
                 entry<Route.FaceAnalysis> { route ->
                     FaceAnalysisScreen(
                         viewModel { FaceAnalysisViewModel(route.photoId, graph.faceDetector, graph.photoLibrary) },

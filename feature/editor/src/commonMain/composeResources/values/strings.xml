@@ -38,4 +38,6 @@
     <string name="basic_edit_crop_area">Crop area</string>
     <string name="basic_edit_done">Done</string>
     <string name="basic_edit_exit_body">All edits on this photo\nwill be cleared.</string>
+    <!-- Mochi deformation -->
+    <string name="photo_edit_tool_mochi">Mochi</string>
 </resources>
