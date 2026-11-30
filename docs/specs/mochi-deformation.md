@@ -131,12 +131,14 @@ sealed interface MochiEffect {
 ### 성능·물리·저장 상한 제약 (디자인 동기화 수치)
 
 - **정착 곡선과 시간 (MAIN TASK 동기화 기준)**: 기본값(`변형 강도 50%`)은 감쇠비 `ζ = 0.75`, 고유 주파수 `f = 3.0Hz`, 약 `250ms` 정착입니다. `변형 강도 0~100%`에 따라 `f = 2.5~3.5Hz`, `ζ = 0.85~0.65`로 연동합니다.
-- **패널 전환·배치와 애니메이션 감소 (Gate 3 통과, D07·FIX2)**:
+- **패널 전환·배치와 애니메이션 감소 (Gate 3 통과, D07·FIX2·FIX3·FIX4)**:
   - 모드 패널 전환은 `tween(150ms, EaseOut)`(내용 crossfade, 높이 즉시 변경)을 적용합니다.
   - 세로 1단 배치에서 사진 영역은 남는 높이를 쓰는 유연한 요소이며 최소 높이 `PhotoMinHeight = 150.dp`(영역 라벨 `39dp` + 캔버스 여백 `32dp` + 사진 약 `80dp`)를 유지합니다(`MochiEditScreen.kt`).
-  - 조작 영역(이력 도구, 모드 탭, 모드 패널)은 자연 높이로 스크롤 없이 표시합니다. 사진이 최소 높이 `150dp`에 닿는 작은 창에서만 조작 영역이 스크롤합니다(`MochiEditScreen.kt`, `MochiControls.kt`).
-  - 저장 CTA(`SaveButton`)는 하단에 고정합니다(`MochiControls.kt`).
-  - 모드 패널 영역 높이는 커스텀 `Layout`이 `Deform`·`Mask` 두 패널을 측정해 큰 쪽 높이로 고정합니다. 측정용 패널은 배치·그리기·터치·접근성(`clearAndSetSemantics {}`)에서 제외합니다. Figma 간격(탭 하단→저장 `350dp`, 패널 최소 높이 `RoomyPanelHeight = 334.dp`)은 창 높이 `RoomyHeight = 828.dp` 이상(`roomy == true`)에서만 적용합니다(`MochiEditScreen.kt`, `MochiControls.kt`).
+  - 짧은 창 대응(`N03`, 순수 함수 `mochiControlsCap`·`mochiPinsSave`, `MochiLayoutTest` 0~1200dp 검증): `mochiControlsCap(areaHeight)`는 `areaHeight - 150.dp`가 저장 블록 `SaveBlockHeight = 96.dp`와 도구 한 줄 `MinScrollHeight = 68.dp`의 합(`164dp`) 이상일 때만 상한을 반환하고, 미만이면 `null`을 반환합니다. `null`이면 화면 전체를 한 세로 스크롤 열(사진 `150dp` → 조작 → 저장)로 배치합니다(`MochiEditScreen.kt`). `MochiControls`는 높이 제한이 없으면 자연 높이로, `164dp` 이상이면 저장 CTA 하단 고정 + 조작 영역 세로 스크롤로, `164dp` 미만이면 저장 CTA도 조작 영역과 함께 스크롤합니다(`MochiControls.kt`).
+  - 창 크기별 배치 예: `390×280dp`(본문 `224dp`)는 전체 스크롤, `390×480dp`(본문 `424dp`)는 사진 `150dp` + 조작 `274dp`(저장 `96dp` + 스크롤 `178dp`), iPhone 17 Pro(본문 `722dp`)는 조작 영역 자연 높이로 사진 열 약 `206dp`(캔버스 사진 약 `135dp`)를 유지합니다.
+  - 조작 영역(이력 도구, 모드 탭, 모드 패널)은 자연 높이로 스크롤 없이 표시하며, 사진이 최소 높이 `150dp`에 닿는 작은 창에서만 스크롤합니다.
+  - 모드 패널 영역 높이는 커스텀 `Layout`이 `Deform`·`Mask` 두 패널을 측정해 큰 쪽 높이로 고정합니다. 측정용 패널은 배치·그리기·터치·접근성(`clearAndSetSemantics {}`)에서 제외합니다.
+  - Figma 간격 기준(`N04`, MAIN TASK 결정, `mochiRoomy(areaHeight)`): Figma 간격(탭 하단→저장 `350dp`, 패널 최소 높이 `RoomyPanelHeight = 334.dp`)은 **본문 높이**(안전 영역·앱 바 제외) `RoomyHeight = 828.dp`(Figma 프레임 `884dp` − 상단 바 `56dp`) 이상에서만 적용합니다. iPhone 17 Pro(본문 `722dp`)에서는 적용하지 않고 사진 크기를 우선합니다(`MochiEditScreen.kt`, `MochiControls.kt`).
   - `reduceMotion == true`이면 놓기 반동 0회·1프레임 이내(`150ms` 이하) 정착을 적용하고, 모드 패널·도구 선택 표시·Snackbar 전환은 애니메이션 없이 즉시 표시합니다.
 - **실시간 루프 분리**: 60/120fps 물리 적분과 메쉬 갱신은 `MochiUiState` 밖의 `MochiSimulationState`에서 draw-phase `frameTick`으로 실행합니다. 정착하거나 백그라운드로 전환하면 `withFrameNanos`를 중단해 `0fps`를 유지합니다.
 - **메쉬 칸 수 시작안**: 짧은 변 `40`칸, 긴 변 최대 `60`칸입니다(최대 정점 `2,501`개 ≪ `Short.MAX_VALUE` `32,767`). AC-21 실측에서 `32×48`, `40×60`, `48×72`를 비교해 확정합니다.
@@ -277,7 +279,7 @@ flowchart TD
 - **놓기와 미이동 탭 취소**: `release()`는 Undo 기록 여부를 뜻하는 `Boolean`을 반환합니다. 드래그가 움직이지 않은 탭(`rawDelta == initialRawDelta`)은 `cancel()`로 취소해 고정점과 Undo 단계를 생성하지 않고 `false`를 반환합니다.
 - **8개 상한 (AC-03)**: 재잡기 대상이 없고 고정점이 8개이면 기존 상태를 유지하고 `MochiEffect.ShowNotice(MochiNotice.MaxPinnedPointsReached)`를 발행합니다.
 - **목표 변위 소프트 클램프**: `len = hypot(rawDelta.x, rawDelta.y)`에 대해 `target = if (len > 1e-6f) rawDelta / hypot(1f, len / L) else (0f, 0f)`를 적용합니다.
-- **비유한 입력 무시 (D09)**: `MochiPhysicsEngine.grab`·`drag`는 `NaN`·무한대 좌표를 무시합니다. `applyParams`는 `NaN` 파라미터를 기본값으로 대체합니다. `MochiEditViewModel`도 `MaskStrokeStart`·`MaskStrokeMove`·`PreviewParams`·`CommitParams`의 비유한 입력을 무시합니다.
+- **비유한 입력 무시 (D09 · FIX3)**: `MochiPhysicsEngine.grab`·`drag`는 `NaN`·무한대 좌표를 무시합니다. `applyParams`는 `NaN` 파라미터를 기본값으로 대체합니다. `MochiEditViewModel`도 `MaskStrokeStart`·`MaskStrokeMove`·`ChangeBrushSize`(`6d3a4d2`)·`PreviewParams`·`CommitParams`의 비유한 입력을 무시합니다.
 
 #### 고정 시간 간격 하위 스텝과 정착 조건
 
@@ -392,7 +394,7 @@ flowchart TD
    - `previewImage.hasAlpha == true`이면 `Dispatchers.Default`에서 1행 버퍼(`IntArray(width)`, ≤ 8KB)로 `readPixels`를 순회해 `hasTransparency`(`alpha < 255` 존재), `isFullyTransparent`(`alpha >= 13` 픽셀 0개), 512px `alphaMap: ByteArray`를 생성합니다.
    - 화면 미리보기에서 `hasTransparency == true`이면 클립된 `shown` 영역 안에 어두운 체커보드(`#1C1C1C` `gray/900` · `#242424` `gray/800`, 8dp 격자, Figma `652:493`)를 먼저 그립니다.
    - 오프스크린 저장(`renderMochiOffscreen(source, snapshot)`)에서는 `Canvas(result)` 전체를 `Color.White`(`#FFFFFF`)로 먼저 채운 뒤 `snapshot.displacementUv`를 `source` 픽셀 좌표로 변환해 미리보기와 동일한 `MochiRenderer`로 합성합니다.
-   - 커스텀 마스크(`snapshot.maskWeights != null`)가 있으면 가중치 `0` 픽셀을 0으로, 그 외 픽셀을 255로 채운 이진 `MaskOverlaySurface`를 `FilterQuality.None`·`BlendMode.DstIn`으로 적용해 변형 영역만 남긴 뒤 원본 `source`와 `#FFFFFF` 배경을 `BlendMode.DstOver`로 아래에 합성합니다(D02). 이로써 마스크 경계 셀에 걸쳐 있던 가중치 0 픽셀도 원본 그대로 보존됩니다. 미리보기는 메쉬만 사용하므로 가중치 0 경계에서 저장 결과와 약 1px 차이가 발생할 수 있습니다(알려진 제약).
+   - 커스텀 마스크(`snapshot.maskWeights != null`)가 있으면 가중치 `0` 픽셀을 0으로, 그 외 픽셀을 255로 채운 이진 `MaskOverlaySurface`를 `FilterQuality.None`·`BlendMode.DstIn`으로 적용해 변형 영역만 남긴 뒤 원본 `source`와 `#FFFFFF` 배경을 `BlendMode.DstOver`로 아래에 합성합니다(D02). 이로써 마스크 경계 셀에 걸쳐 있던 가중치 0 픽셀도 원본 그대로 보존됩니다. 미리보기는 프레임 비용 때문에 이 합성을 적용하지 않고 메쉬만 그리므로, 마스크 경계에서 저장 결과와 최대 약 4.6 미리보기 px(약 화면 1pt) 차이가 발생할 수 있습니다(N02, 알려진 제약, MAIN TASK 결정).
 
 #### 측정 근거 기반 고주사율 폴백 (선제 도입 금지)
 
@@ -437,8 +439,10 @@ flowchart TD
   - `MochiEditScreen`에서 Compose 공통 `rememberCoroutineScope().coroutineContext[MotionDurationScale]`의 `val reduceMotion = (motionScale?.scaleFactor ?: 1f) == 0f`를 읽습니다.
   - 읽기 결과는 composition 본문에서 직접 호출하지 않고 `LaunchedEffect(reduceMotion)` 안에서 `MochiIntent.UpdateReduceMotion(reduceMotion)`으로 전달합니다.
   - `ui-android:1.12.1`(`ANIMATOR_DURATION_SCALE`)과 `ui-iossimulatorarm64:1.12.2`(`UIAccessibilityIsReduceMotionEnabled()`) 모두 `MotionDurationScaleImpl.scaleFactor`(`MutableState<Float>`)를 갱신함을 바이트코드·klib IR로 확인했습니다. 단, iOS 앱 실행 중 설정 전환의 실시간 반영 여부는 실기기 검증(`NOT VERIFIED`)이 남아 있습니다.
-- **접근성 대체 액션 (`AccessibilityAddCenterDeform` · `AccessibilityResetZoom`, T6·D05)**:
-  - `AccessibilityAddCenterDeform`은 `MochiSimulationState.accessibilityPoint()`로 중앙 `(0.5, 0.5)` 또는 중앙에 가장 가까운 유효 지점(512px 맵 해상도 기준, 맵 1px보다 얇은 불투명 영역은 미감지 제약)을 찾아 영향 반경의 `50%`(`CENTER_PULL = 0.5f`)만큼 위로 당긴 고정점 1개를 생성합니다(MAIN TASK 승인).
+- **접근성 대체 액션 (`AccessibilityAddCenterDeform` · `AccessibilityResetZoom`, T6·D05·N01)**:
+  - `AccessibilityAddCenterDeform`은 `MochiSimulationState.accessibilityPoint()`로 중앙 `(0.5, 0.5)` 또는 중앙에 가장 가까운 유효 지점을 찾아 영향 반경의 `50%`(`CENTER_PULL = 0.5f`)만큼 위로 당긴 고정점 1개를 생성합니다(MAIN TASK 승인).
+  - `accessibilityPoint()`는 먼저 512px 맵에서 후보를 찾고, 후보가 없을 때만 미리보기 실제 알파와 마스크를 행 단위로 스캔하는 `previewPoint()` 폴백을 실행합니다(`6d3a4d2`, 얇은 불투명 영역 미감지 제약 해소).
+  - 512px 맵에 후보가 없는 드문 상태에서는 `publish()`마다 미리보기 전체 행 스캔 비용이 발생합니다.
   - 유효 지점이 없으면 `hasGrabbablePoint = false`로 `canAccessibilityAddCenterDeform`을 비활성화해 액션을 숨기고, stale 호출도 실패(`false`)를 반환합니다.
   - `AccessibilityResetZoom`은 `MochiIntent` 계약에 유지하되 줌은 화면(`MochiCanvas`)이 직접 1배로 초기화하고 `MochiEditViewModel`은 무시(no-op)합니다.
 - **화면 배치·리소스·효과 수집 (T7)**:
@@ -584,7 +588,7 @@ interface PhotoLibrary {
 
 | 계층 | 위치 / 검증 명령 | 검증 대상 |
 | --- | --- | --- |
-| **공통 단위 테스트 (`commonTest`)** | `feature/editor/src/commonTest/.../mochi/`, `composeApp/src/commonTest`, `core/designsystem/src/commonTest` (`./gradlew test allTests`) | `MochiPhysicsEngineTest`, `MochiMeshDeformerTest`, `MochiMaskBufferTest`, `SaveResolutionPolicyTest`, `MochiEditViewModelTest`(네이티브 비트맵 없이 `FakeImageBitmap`·`FakeLibrary`·주입 `renderForSave` 함수로 `NoSpace`/`NoPermission`/`Failed`·상태 전이 검증), `BackStackTest`, `AdaptiveTest`, `ZoomTest` |
+| **공통 단위 테스트 (`commonTest`)** | `feature/editor/src/commonTest/.../mochi/`, `composeApp/src/commonTest`, `core/designsystem/src/commonTest` (`./gradlew test allTests`) | `MochiPhysicsEngineTest`, `MochiMeshDeformerTest`, `MochiMaskBufferTest`, `SaveResolutionPolicyTest`, `MochiEditViewModelTest`(네이티브 비트맵 없이 `FakeImageBitmap`·`FakeLibrary`·주입 `renderForSave` 함수로 `NoSpace`/`NoPermission`/`Failed`·상태 전이 검증), `MochiLayoutTest`(짧은 창 `N03`·본문 높이 `N04` `0~1200dp` 구간 검증), `BackStackTest`, `AdaptiveTest`, `ZoomTest` |
 | **Android 디코딩 단위 테스트 (`androidHostTest`)** | `platform/media/src/androidHostTest/DecodeSizeTest.kt` (`./gradlew :platform:media:testAndroidHostTest`) | `deviceSaveCap()` 4GiB·API 29·저메모리 분기, `uprightSize()` EXIF 8방향 폭·높이 교환, `decode(maxSidePx)` API 24~27 `sampleSize`와 API 28+ `targetScale` |
 | **iOS Skia 픽셀·저장 테스트 (`iosTest`)** | `platform/media/src/iosTest/.../IosPhotoDecodeTest.kt`, `platform/media/src/iosTest/.../graphics/MeshCanvasTest.kt`, `feature/editor/src/iosTest/.../mochi/MochiRenderSaveTest.kt`, `MochiViewModelSaveTest.kt` (`./gradlew :platform:media:iosSimulatorArm64Test :feature:editor:iosSimulatorArm64Test`) | `decode()` PNG 알파 보존(`OPAQUE`/`PREMUL`), `MaskOverlaySurface` 반투명 오버레이 premultiplied RGB 오차 검증, `MochiRenderSaveTest`(Skia `drawVertices` + `SamplingMode.LINEAR` 변형 픽셀 이동·고정 영역 비압축 오차 `0` 및 원본 동일 JPEG 95 저장 결과 대비 `±2/255`·투명 PNG `#FFFFFF` `±2/255`·사전 축소 해상도 저장), `MochiViewModelSaveTest`(실제 `library.save()` 경유 오프스크린 저장·사전 축소 해상도·오류 복구) |
 | **iOS E2E UI 테스트 (`iosAppUITests`)** | `iosApp/iosAppUITests/IcecFlowUITests.swift` (`xcodebuild test`) | `testMochiEditFlow`: 팔레트 `Mochi` → 드래그 변형 → Undo/Redo → 원본 비교 → 저장 → Result → `Edit again` 복원 → 핀치 줌(`AC-06`) → 영역 지정·얼굴 자동 선택(`AC-08`) → 이탈 확인 Dialog → 팔레트 복귀. XCUITest는 `UIAccessibilityCustomAction` 실행 공개 API가 없어 `Add center bulge` 대체 경로는 자동화 불가 |
