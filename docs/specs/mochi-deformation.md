@@ -131,7 +131,13 @@ sealed interface MochiEffect {
 ### 성능·물리·저장 상한 제약 (디자인 동기화 수치)
 
 - **정착 곡선과 시간 (MAIN TASK 동기화 기준)**: 기본값(`변형 강도 50%`)은 감쇠비 `ζ = 0.75`, 고유 주파수 `f = 3.0Hz`, 약 `250ms` 정착입니다. `변형 강도 0~100%`에 따라 `f = 2.5~3.5Hz`, `ζ = 0.85~0.65`로 연동합니다.
-- **패널 전환·배치와 애니메이션 감소 (Gate 3 통과, D07)**: 모드 패널 전환은 `tween(150ms, EaseOut)`(내용 crossfade, 높이 즉시 변경)을 적용합니다. 모드 패널 영역은 `PanelHeight = 334.dp` 최소 높이로 고정해 모드 전환 시 레이아웃 이동을 막습니다(`MochiControls.kt`). CTA 하단 고정, 사진 영역 유연 높이(FIX2 진행 중)를 적용합니다. `reduceMotion == true`이면 놓기 반동 0회·1프레임 이내(`150ms` 이하) 정착을 적용하고, 모드 패널·도구 선택 표시·Snackbar 전환은 애니메이션 없이 즉시 표시합니다.
+- **패널 전환·배치와 애니메이션 감소 (Gate 3 통과, D07·FIX2)**:
+  - 모드 패널 전환은 `tween(150ms, EaseOut)`(내용 crossfade, 높이 즉시 변경)을 적용합니다.
+  - 세로 1단 배치에서 사진 영역은 남는 높이를 쓰는 유연한 요소이며 최소 높이 `PhotoMinHeight = 150.dp`(영역 라벨 `39dp` + 캔버스 여백 `32dp` + 사진 약 `80dp`)를 유지합니다(`MochiEditScreen.kt`).
+  - 조작 영역(이력 도구, 모드 탭, 모드 패널)은 자연 높이로 스크롤 없이 표시합니다. 사진이 최소 높이 `150dp`에 닿는 작은 창에서만 조작 영역이 스크롤합니다(`MochiEditScreen.kt`, `MochiControls.kt`).
+  - 저장 CTA(`SaveButton`)는 하단에 고정합니다(`MochiControls.kt`).
+  - 모드 패널 영역 높이는 커스텀 `Layout`이 `Deform`·`Mask` 두 패널을 측정해 큰 쪽 높이로 고정합니다. 측정용 패널은 배치·그리기·터치·접근성(`clearAndSetSemantics {}`)에서 제외합니다. Figma 간격(탭 하단→저장 `350dp`, 패널 최소 높이 `RoomyPanelHeight = 334.dp`)은 창 높이 `RoomyHeight = 828.dp` 이상(`roomy == true`)에서만 적용합니다(`MochiEditScreen.kt`, `MochiControls.kt`).
+  - `reduceMotion == true`이면 놓기 반동 0회·1프레임 이내(`150ms` 이하) 정착을 적용하고, 모드 패널·도구 선택 표시·Snackbar 전환은 애니메이션 없이 즉시 표시합니다.
 - **실시간 루프 분리**: 60/120fps 물리 적분과 메쉬 갱신은 `MochiUiState` 밖의 `MochiSimulationState`에서 draw-phase `frameTick`으로 실행합니다. 정착하거나 백그라운드로 전환하면 `withFrameNanos`를 중단해 `0fps`를 유지합니다.
 - **메쉬 칸 수 시작안**: 짧은 변 `40`칸, 긴 변 최대 `60`칸입니다(최대 정점 `2,501`개 ≪ `Short.MAX_VALUE` `32,767`). AC-21 실측에서 `32×48`, `40×60`, `48×72`를 비교해 확정합니다.
 - **사전 픽셀 상한 (D5·D8)**:

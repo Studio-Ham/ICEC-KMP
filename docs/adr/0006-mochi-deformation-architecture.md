@@ -77,15 +77,14 @@ ICEC는 `PhotoPreview`(도구 팔레트)의 3번째 도구로 "모찌 이미지 
 
 ## Verification
 
-### 확인 완료 (T1~T8 · FIX1, `feat/mochi-deformation` `937d8f1`)
+### 확인 완료 (T1~T8 · FIX1 · FIX2, `feat/mochi-deformation` `3abe2d3`)
 
-- `./gradlew spotlessCheck assembleDebug :androidApp:bundleRelease test allTests`: 총 240건 통과(`commonTest` 104건 × Android/iOS + `androidHostTest` 6건 + `iosTest` 26건). 모찌 단위 테스트(`SaveResolutionPolicyTest` 5, `MochiPhysicsEngineTest` 12, `MochiMeshDeformerTest` 7, `MochiMaskBufferTest` 10, `MochiEditViewModelTest` 23, `BackStackTest` 7, `AdaptiveTest` 4, `ZoomTest` 5), `DecodeSizeTest` 6건 통과.
+- `./gradlew spotlessCheck assembleDebug :androidApp:bundleRelease test allTests`: 총 240건 통과(`commonTest` 104건 × Android/iOS + `androidHostTest` 6건 + `iosTest` 26건). 모찌 단위 테스트(`SaveResolutionPolicyTest` 5, `MochiPhysicsEngineTest` 12, `MochiMeshDeformerTest` 7, `MochiMaskBufferTest` 10, `MochiEditViewModelTest` 23, `BackStackTest` 7, `AdaptiveTest` 4, `ZoomTest` 5), `DecodeSizeTest` 6건 통과. FIX2(`a12afa0`) 후 `:feature:editor` Android host 75건·iOS 시뮬레이터 90건 재확인 통과.
 - `./gradlew :platform:media:iosSimulatorArm64Test :feature:editor:iosSimulatorArm64Test`: `IosPhotoDecodeTest` 5건, `MeshCanvasTest` 4건(반투명 오버레이 premultiplied RGB 오차 포함), `MochiRenderSaveTest` 5건(마스크 가중치 0 픽셀 원본 복원 포함), `MochiViewModelSaveTest` 2건 통과.
-- iOS UI 테스트: `IcecFlowUITests.testMochiEditFlow` 통과(드래그 변형, Undo/Redo, 원본 비교, 저장, Result `Edit again`, 핀치 줌 AC-06, 얼굴 자동 선택 AC-08, 이탈 Dialog).
+- iOS UI 테스트: FIX2(`3abe2d3`) 기준 `IcecFlowUITests` 6/6 통과(iPhone 17 Pro, iOS 26.4.1, `testMochiEditFlow` 무변경 — 드래그 변형, Undo/Redo, 원본 비교, 저장, Result `Edit again`, 핀치 줌 AC-06, 얼굴 자동 선택 AC-08, 이탈 Dialog).
 
 ### 승격 전 확인 예정 · 미검증 (`NOT VERIFIED`)
 
-- FIX2(D07 사진 영역 유연 높이·조작 영역 스크롤 없이 표시·저장 CTA 하단 고정) 병합 후 `./gradlew spotlessCheck assembleDebug :androidApp:bundleRelease test allTests`, iOS 프레임워크 링크·Xcode 빌드, `testMochiEditFlow` 재확인.
 - Android API 24·27 에뮬레이터·실기기 수동 검증(`NOT VERIFIED`): 크래시 0건, 경계 줄 0px, 기준 렌더 대비 채널 색 오차 `≤ ±2/255`.
 - AC-21 실기기 벤치마크(`NOT VERIFIED`, Pixel_10_Pro API 37 에뮬레이터 참고값 `p95 21ms`·유휴 `0fps`만 확보): 60Hz ≥ 55fps(`p95 ≤ 16.7ms`), 120Hz ≥ 90fps(`p95 ≤ 11.1ms`), 유휴 `0fps`, 12MP 저장 ≤ 1.5초, 48MP·파노라마 OOM 0건, 메쉬 칸 수(`32×48`·`40×60`·`48×72`) 확정 실험.
 - TalkBack/VoiceOver 수동 점검, iOS 글자 200%, iOS Reduce Motion 실시간 반영, iOS `keepAlive` 백그라운드 연장(`NOT VERIFIED`).
