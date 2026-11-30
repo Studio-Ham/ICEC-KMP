@@ -38,4 +38,6 @@
     <string name="basic_edit_crop_area">자르기 영역</string>
     <string name="basic_edit_done">편집 완료</string>
     <string name="basic_edit_exit_body">현재 사진에서 작업 중인\n편집 내역이 모두 초기화됩니다.</string>
+    <!-- Mochi deformation -->
+    <string name="photo_edit_tool_mochi">모찌</string>
 </resources>

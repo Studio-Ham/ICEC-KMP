@@ -73,4 +73,23 @@ class BackStackTest {
 
         assertEquals(listOf(Route.Home, gallery, palette), backStack)
     }
+
+    @Test
+    fun mochiStacksOnThePaletteAndResultReturnsToIt() {
+        val palette = Route.PhotoPreview("photo")
+        val mochi = Route.MochiEdit("photo")
+        val result = Route.Result("saved")
+        val backStack = mutableListOf(Route.Home, gallery, palette)
+
+        backStack.push(palette, mochi) // AC-01
+        backStack.push(palette, Route.MochiEdit("photo")) // a second tap from the covered palette
+        assertEquals(listOf(Route.Home, gallery, palette, mochi), backStack)
+
+        backStack.push(mochi, result) // AC-13: a saved deformation
+        backStack.pop(result) // `다시 편집하기` restores the same session
+        assertEquals(listOf(Route.Home, gallery, palette, mochi), backStack)
+
+        backStack.pop(mochi) // no change, or `나가기` in the exit dialog
+        assertEquals(listOf(Route.Home, gallery, palette), backStack)
+    }
 }

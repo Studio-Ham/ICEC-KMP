@@ -50,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.studioham.icec.designsystem.IcecColors
@@ -60,9 +61,11 @@ import com.studioham.icec.designsystem.separatingHinges
 import com.studioham.icec.feature.editor.resources.Res
 import com.studioham.icec.feature.editor.resources.ic_mosaic
 import com.studioham.icec.feature.editor.resources.ic_tool_edit
+import com.studioham.icec.feature.editor.resources.ic_tool_mochi
 import com.studioham.icec.feature.editor.resources.palette_background
 import com.studioham.icec.feature.editor.resources.photo_edit_title
 import com.studioham.icec.feature.editor.resources.photo_edit_tool_edit
+import com.studioham.icec.feature.editor.resources.photo_edit_tool_mochi
 import com.studioham.icec.feature.editor.resources.photo_edit_tool_mosaic
 import com.studioham.icec.media.PhotoLibrary
 import org.jetbrains.compose.resources.DrawableResource
@@ -71,8 +74,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Wiki 기본 사진 편집: the chosen photo with the tool palette. [onEdit] opens basic edit and [onMosaic] the existing face
- * analysis; both start from the original photo. Back returns to the Gallery's previous position (D1).
+ * Wiki 기본 사진 편집: the chosen photo with the tool palette. [onEdit] opens basic edit, [onMosaic] the existing face
+ * analysis and [onMochi] the mochi deformation; all start from the original photo. Back returns to the Gallery's previous
+ * position (D1).
  */
 @Composable
 fun PhotoPreviewScreen(
@@ -81,10 +85,11 @@ fun PhotoPreviewScreen(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onMosaic: () -> Unit,
+    onMochi: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val image by produceState<ImageBitmap?>(null, photoId) { value = library.preview(photoId, PREVIEW_PX) }
-    PhotoPreviewContent(image, separatingHinges(), onBack, onEdit, onMosaic, modifier)
+    PhotoPreviewContent(image, separatingHinges(), onBack, onEdit, onMosaic, onMochi, modifier)
 }
 
 /**
@@ -98,6 +103,7 @@ internal fun PhotoPreviewContent(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onMosaic: () -> Unit,
+    onMochi: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val beside = isSideBySide()
@@ -108,14 +114,14 @@ internal fun PhotoPreviewContent(
             val px = LocalDensity.current
             val width = maxWidth
             val split = hingeSplit(area, hinges, with(px) { MinHingePane.toPx() })
-            // A short window (under about 330dp) keeps 40% for the photo; the palette then falls back to its two buttons.
+            // A short window (under about 330dp) keeps 40% for the photo; the palette then falls back to its three buttons.
             val paletteHeight = (maxHeight * 0.45f).coerceIn(PaletteMinHeight, PaletteMaxHeight).coerceAtMost(maxHeight * 0.6f)
             when {
                 split?.vertical == true -> {
                     Row {
                         PreviewPhoto(image, Modifier.width(with(px) { split.first.toDp() }).fillMaxHeight())
                         Spacer(Modifier.width(with(px) { split.gap.toDp() }))
-                        ToolPalette(onEdit, onMosaic, Modifier.weight(1f).fillMaxHeight())
+                        ToolPalette(onEdit, onMosaic, onMochi, Modifier.weight(1f).fillMaxHeight())
                     }
                 }
 
@@ -123,7 +129,7 @@ internal fun PhotoPreviewContent(
                     Column {
                         PreviewPhoto(image, Modifier.height(with(px) { split.first.toDp() }).fillMaxWidth())
                         Spacer(Modifier.height(with(px) { split.gap.toDp() }))
-                        ToolPalette(onEdit, onMosaic, Modifier.weight(1f).fillMaxWidth())
+                        ToolPalette(onEdit, onMosaic, onMochi, Modifier.weight(1f).fillMaxWidth())
                     }
                 }
 
@@ -132,7 +138,7 @@ internal fun PhotoPreviewContent(
                     Row {
                         PreviewPhoto(image, Modifier.weight(1f).fillMaxHeight())
                         // Like basic edit: at most half the width, so a window near 580dp keeps room for the photo.
-                        ToolPalette(onEdit, onMosaic, Modifier.width(minOf(PaletteColumn, width / 2)).fillMaxHeight())
+                        ToolPalette(onEdit, onMosaic, onMochi, Modifier.width(minOf(PaletteColumn, width / 2)).fillMaxHeight())
                     }
                 }
 
@@ -142,6 +148,7 @@ internal fun PhotoPreviewContent(
                         ToolPalette(
                             onEdit,
                             onMosaic,
+                            onMochi,
                             Modifier.fillMaxWidth().height(paletteHeight),
                         )
                     }
@@ -168,45 +175,70 @@ private fun PreviewPhoto(
 }
 
 /**
- * The palette vector (Figma 623:101) with separate round buttons at its anchors. It scales as one piece, so a hinge never
- * passes between the palette and its buttons; scale 0.75 or more keeps every button at least 48dp and apart.
+ * The 3-slot palette vector (Figma 648:436) with separate round buttons over its slots (anchors 652:385). It scales as one
+ * piece, so a hinge never passes between the palette and its buttons; scale 0.75 or more keeps every button at least 48dp
+ * and 25dp x scale apart. Below that the buttons stand alone: in a row from [MinHingePane] wide, else in a column.
  */
 @Composable
 internal fun ToolPalette(
     onEdit: () -> Unit,
     onMosaic: () -> Unit,
+    onMochi: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val tools =
+        listOf(
+            PaletteTool(Res.drawable.ic_tool_edit, Res.string.photo_edit_tool_edit, DpOffset(28.dp, 61.dp), onEdit),
+            PaletteTool(Res.drawable.ic_mosaic, Res.string.photo_edit_tool_mosaic, DpOffset(137.dp, 60.dp), onMosaic),
+            PaletteTool(Res.drawable.ic_tool_mochi, Res.string.photo_edit_tool_mochi, DpOffset(246.dp, 61.dp), onMochi),
+        )
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val fit = minOf((maxWidth - 32.dp) / PaletteWidth, (maxHeight - 32.dp) / PaletteHeight)
-        if (fit < MIN_SCALE) {
-            // Too small for the palette with 48dp buttons (a short window): keep just the two buttons, scrolling with large fonts.
-            Row(Modifier.verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                ToolButton(Res.drawable.ic_tool_edit, Res.string.photo_edit_tool_edit, MIN_SCALE, onEdit)
-                ToolButton(Res.drawable.ic_mosaic, Res.string.photo_edit_tool_mosaic, MIN_SCALE, onMosaic)
+        when {
+            fit >= MIN_SCALE -> {
+                val s = fit.coerceAtMost(1.25f)
+                Box(Modifier.requiredSize(PaletteWidth * s, PaletteHeight * s)) {
+                    Image(painterResource(Res.drawable.palette_background), null, Modifier.fillMaxSize())
+                    tools.forEach { ToolButton(it, s, Modifier.offset(it.anchor.x * s, it.anchor.y * s)) }
+                }
             }
-            return@BoxWithConstraints
-        }
-        val s = fit.coerceAtMost(1.25f)
-        Box(Modifier.requiredSize(PaletteWidth * s, PaletteHeight * s)) {
-            Image(painterResource(Res.drawable.palette_background), null, Modifier.fillMaxSize())
-            ToolButton(Res.drawable.ic_tool_edit, Res.string.photo_edit_tool_edit, s, onEdit, Modifier.offset(42.dp * s, 61.dp * s))
-            ToolButton(Res.drawable.ic_mosaic, Res.string.photo_edit_tool_mosaic, s, onMosaic, Modifier.offset(126.dp * s, 60.dp * s))
+
+            // Too small for the palette with 48dp buttons (a short or narrow window): the buttons alone, scrolling with large fonts.
+            maxWidth >= MinHingePane -> {
+                Row(
+                    Modifier.padding(horizontal = 16.dp).verticalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    tools.forEach { ToolButton(it, MIN_SCALE) }
+                }
+            }
+
+            else -> {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    tools.forEach { ToolButton(it, MIN_SCALE) }
+                }
+            }
         }
     }
 }
 
+/** A palette tool; [anchor] is its button's offset on the unscaled palette. */
+private class PaletteTool(
+    val icon: DrawableResource,
+    val label: StringResource,
+    val anchor: DpOffset,
+    val onClick: () -> Unit,
+)
+
 /** Figma 623:103 / 623:109: a 64dp circle and its name, scaled with the palette. Both are one named button. */
 @Composable
 private fun ToolButton(
-    icon: DrawableResource,
-    label: StringResource,
+    tool: PaletteTool,
     s: Float,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier.requiredWidth(84.dp * s).clip(RoundedCornerShape(12.dp * s)).clickable(role = Role.Button, onClick = onClick),
+        modifier.requiredWidth(84.dp * s).clip(RoundedCornerShape(12.dp * s)).clickable(role = Role.Button, onClick = tool.onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
@@ -217,10 +249,10 @@ private fun ToolButton(
                 .border((1.2f * s).dp, ButtonStroke, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Image(painterResource(icon), null, Modifier.size(24.dp * s))
+            Image(painterResource(tool.icon), null, Modifier.size(24.dp * s))
         }
         BasicText(
-            stringResource(label),
+            stringResource(tool.label),
             Modifier.padding(top = 9.dp * s),
             style = TextStyle(Color.White, (16 * s).sp, FontWeight.SemiBold, fontFamily = Pretendard(), textAlign = TextAlign.Center),
         )
@@ -232,8 +264,8 @@ private val PaletteWidth = 358.dp
 private val PaletteHeight = 222.dp
 private val PaletteColumn = 390.dp
 
-/** A hinge pane must fit the two-button palette (2 x 63dp + 16dp at scale 0.75) or the photo with its 16dp padding. */
-private val MinHingePane = 160.dp
+/** The three buttons in a row at scale 0.75 (3 x 63dp + 2 x 16dp gaps + 2 x 16dp sides): the narrowest row fallback and hinge pane. */
+private val MinHingePane = 253.dp
 
 /** At this scale the buttons are 48dp and still apart. */
 private const val MIN_SCALE = 0.75f
@@ -245,11 +277,21 @@ private val ButtonStroke = Color(0xFF737373)
 @Preview
 @Composable
 private fun PhotoPreviewPreview() {
-    PhotoPreviewContent(null, emptyList(), {}, {}, {})
+    PhotoPreviewContent(null, emptyList(), {}, {}, {}, {})
 }
 
 @Preview
 @Composable
 private fun ToolPalettePreview() {
-    ToolPalette({}, {}, Modifier.size(390.dp, 254.dp))
+    ToolPalette({}, {}, {}, Modifier.size(390.dp, 254.dp))
+}
+
+/** The row fallback of a short window and the column fallback of a window under 253dp wide. */
+@Preview
+@Composable
+private fun ToolPaletteFallbackPreview() {
+    Column {
+        ToolPalette({}, {}, {}, Modifier.size(300.dp, 160.dp))
+        ToolPalette({}, {}, {}, Modifier.size(220.dp, 420.dp))
+    }
 }
