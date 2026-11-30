@@ -12,8 +12,7 @@ import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.Vertices
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.nativeCanvas
-
-// P5-T1 minimal actual; P5-T4 owns and verifies it.
+import androidx.compose.ui.graphics.nativePaint
 
 actual fun createLinearImageShader(image: ImageBitmap): Shader = ImageShader(image, TileMode.Clamp, TileMode.Clamp)
 
@@ -31,7 +30,9 @@ actual fun Canvas.drawMeshGrid(
     // D11: hardware drawVertices needs API 29; drawBitmapMesh is hardware-accelerated from API 18.
     // An offscreen Canvas(ImageBitmap) is a software canvas, so the save always takes drawVertices.
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q && nativeCanvas.isHardwareAccelerated) {
-        nativeCanvas.drawBitmapMesh(image.asAndroidBitmap(), cols, rows, deformedPixels, 0, null, 0, paint.asFrameworkPaint())
+        // The bitmap itself is the texture; a shader left by an earlier drawVertices would replace it.
+        paint.shader = null
+        nativeCanvas.drawBitmapMesh(image.asAndroidBitmap(), cols, rows, deformedPixels, 0, null, 0, paint.nativePaint)
     } else {
         paint.shader = shaderProvider()
         drawVertices(verticesProvider(), BlendMode.Modulate, paint)

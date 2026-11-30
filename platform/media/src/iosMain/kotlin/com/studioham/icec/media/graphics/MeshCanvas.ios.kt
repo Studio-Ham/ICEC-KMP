@@ -11,8 +11,6 @@ import androidx.compose.ui.graphics.asSkiaBitmap
 import org.jetbrains.skia.FilterTileMode
 import org.jetbrains.skia.SamplingMode
 
-// P5-T1 minimal actual; P5-T4 owns and verifies it.
-
 actual fun createLinearImageShader(image: ImageBitmap): Shader =
     image.asSkiaBitmap().makeShader(FilterTileMode.CLAMP, FilterTileMode.CLAMP, SamplingMode.LINEAR).asComposeShader()
 
