@@ -14,7 +14,7 @@ ICEC는 `PhotoPreview`(도구 팔레트)의 3번째 도구로 "모찌 이미지 
 1. **모듈 및 Navigation 경계**: [모듈 경계](../architecture/module-boundaries.md)와 [애플리케이션 아키텍처](../architecture/application-architecture.md)에 `Route.MochiEdit(photoId)`를 추가합니다. 신규 `:feature:mochi` 모듈을 만들지 `:feature:editor` 하위 패키지로 둘지 결정해야 합니다. 또한 `Architecture v1`은 feature 모듈의 네이티브 `Bitmap`/`UIImage`/`CGImage` 직접 의존을 금지합니다.
 2. **메쉬 변형 렌더링 경로**: Compose Multiplatform 1.12.2에는 `DrawScope.drawVertices`가 없고 `Canvas.drawVertices`만 있습니다. Android 공식 Hardware Acceleration 문서와 `android.jar` 검증 결과, `Canvas.drawVertices` 하드웨어 가속은 API 29부터 지원하고 `Canvas.drawBitmapMesh` 하드웨어 가속은 API 18부터 지원합니다. 또한 iOS `ImageShader`는 Skiko `SamplingMode.DEFAULT`(최근접 보간)를 사용합니다.
 3. **고주사율 상태 분리**: 60/120fps 물리 적분 결과를 매 프레임 `StateFlow<UiState>`에 복사하면 전체 화면 recomposition과 GC 부하가 발생합니다.
-4. **대용량 이미지 사전 상한과 iOS 투명 PNG 보존**: Gate 2 결정 D5는 사후 `OutOfMemoryError` catch 대신 이미지 로드 시 플랫폼별 사전 픽셀 상한으로 저장 해상도를 결정합니다. 기존 `IosPhotoLibrary.kt:222`의 `UIImageJPEGRepresentation` 변환은 PNG 알파를 손실하지만, 기존 화면의 회귀를 막아야 합니다(D12).
+4. **대용량 이미지 사전 상한과 iOS 투명 PNG 보존**: Gate 2 결정 D5는 사후 `OutOfMemoryError` catch 대신 이미지 로드 시 플랫폼별 사전 픽셀 상한으로 저장 해상도를 결정합니다. 기존 `IosPhotoLibrary.kt:330`의 `toImageBitmap()`(`UIImageJPEGRepresentation`) 변환은 PNG 알파를 손실하지만, 기존 화면의 회귀를 막아야 합니다(D12).
 
 ## Options
 
@@ -44,19 +44,19 @@ ICEC는 `PhotoPreview`(도구 팔레트)의 3번째 도구로 "모찌 이미지 
 
 각 결정에서 **2번**을 선택합니다.
 
-1. **모듈 경계**: 모찌 변형 기능은 `:feature:editor`의 `com.studioham.icec.feature.editor.mochi` 패키지에 두고 `MochiEditScreen`과 `MochiEditViewModel`만 공개합니다. `Route.MochiEdit(photoId)`는 `PhotoPreview` 위에 `push`하고, 저장 성공 시 기존 `Route.Result(savedPhotoId)`를 변경 없이 `push`합니다. 네이티브 이미지·캔버스 어댑터(`MeshCanvas`, `MaskOverlaySurface`)는 `:platform:media`의 하위 패키지 `com.studioham.icec.media.graphics`에 격리해 `:feature:editor`를 100% `commonMain`으로 유지합니다.
+1. **모듈 경계**: 모찌 변형 기능은 `:feature:editor`의 `com.studioham.icec.feature.editor.mochi` 패키지에 둡니다. 공개 표면은 `MochiEditScreen`, `MochiEditViewModel`, 그 공개 시그니처가 요구하는 계약 타입(`MochiToolMode`, `MaskBrushTool`, `MochiParams`, `MochiNotice`, `MochiUiState`, `MochiIntent`, `MochiEffect`)과 `MochiSaveSnapshot`(`public` 클래스, 생성자·속성 `internal`)으로 제한합니다. `Route.MochiEdit(photoId)`는 `PhotoPreview` 위에 `push`하고, 저장 성공 시 기존 `Route.Result(savedPhotoId)`를 변경 없이 `push`합니다. 네이티브 이미지·캔버스 어댑터(`MeshCanvas`, `MaskOverlaySurface`)는 `:platform:media`의 하위 패키지 `com.studioham.icec.media.graphics`에 격리해 `:feature:editor`를 100% `commonMain`으로 유지합니다(`expect class MaskOverlaySurface`를 위해 `:platform:media`에 `-Xexpect-actual-classes` 설정).
 2. **공통 물리·메쉬와 렌더링**:
-   - 감쇠 스프링 물리(`MochiPhysicsEngine`), 메쉬 변형·안티폴드(`MochiMeshDeformer`), 8비트 마스크(`MochiMaskBuffer`)는 순수 Kotlin(`commonMain`)으로 구현합니다.
+   - 감쇠 스프링 물리(`MochiPhysicsEngine`), 메쉬 변형·안티폴드(`MochiMeshDeformer`, `displacementUv` 정본), 8비트 마스크(`MochiMaskBuffer`, `vertexWeights` 소유)는 순수 Kotlin(`commonMain`)으로 구현합니다.
    - 화면 미리보기(Android API 29+, iOS)와 오프스크린 저장(Android API 24~37, iOS)은 공통 `Canvas.drawVertices(vertices, BlendMode.Modulate, paint)` + `Color.White` 정점 색을 사용합니다.
-   - Android API 24~28 화면 미리보기는 `com.studioham.icec.media.graphics.drawMeshGrid`에서 지연 평가로 `Vertices`와 `BitmapShader` 생성을 건너뛰고 `shader == null`, `isFilterBitmap = true`인 `Paint`로 `nativeCanvas.drawBitmapMesh`를 호출합니다(API 18+ 하드웨어 가속, 추가 비트맵 없음).
-   - iOS `ImageShader`는 `com.studioham.icec.media.graphics.createLinearImageShader`에서 `SamplingMode.LINEAR`를 명시합니다.
+   - Android API 24~28 화면 미리보기는 `com.studioham.icec.media.graphics.drawMeshGrid`에서 지연 평가로 `Vertices`와 `BitmapShader` 생성을 건너뛰고 `paint.shader = null`, `FilterQuality.Low`(`isFilterBitmap = true`)로 `nativeCanvas.drawBitmapMesh`를 호출합니다(API 18+ 하드웨어 가속, 추가 비트맵 없음).
+   - iOS `ImageShader`는 `com.studioham.icec.media.graphics.createLinearImageShader`에서 `SamplingMode.LINEAR`를 명시하고 `.asComposeShader()`로 변환합니다.
    - 마스크 오버레이는 `com.studioham.icec.media.graphics.MaskOverlaySurface`가 단일 버퍼를 재사용해 프레임당 힙 할당을 0으로 유지합니다(Android는 dirty rect `setPixels`, iOS는 dirty rect만 Kotlin 버퍼에 premultiplied `BGRA_8888`로 기록한 뒤 전체 `ByteArray`를 `installPixels`로 재연결).
    - Reduce Motion 감지는 Compose 공통 `MotionDurationScale.scaleFactor == 0f`를 읽고 `LaunchedEffect(reduceMotion)` 안에서 `MochiIntent.UpdateReduceMotion`으로 전달합니다(별도 `expect/actual` 없음, D13).
-3. **고주사율 상태 분리**: `MochiUiState`(`StateFlow`)와 60/120fps 시뮬레이션 버퍼(`MochiSimulationState`, draw-phase `frameTick`)를 분리합니다. `withFrameNanos` 루프는 물리 활성 및 포그라운드 상태에서만 실행하고 정착·백그라운드 시 `0fps`로 중단합니다.
+3. **고주사율 상태 분리**: `MochiUiState`(`StateFlow`)와 60/120fps 시뮬레이션 버퍼(`MochiSimulationState`, draw-phase `frameTick`, `MochiRenderer` 내부 `Vertices`·`Shader` 캐시)를 분리합니다. `withFrameNanos` 루프는 물리 활성 및 포그라운드 상태에서만 실행하고 정착·백그라운드 시 `0fps`로 중단합니다.
 4. **사전 픽셀 상한과 iOS 알파 보존**:
    - `PhotoLibrary`에 기본 구현이 있는 `saveResolutionCap`, `dimensions(id)`, `decode(id, maxSidePx)`를 추가합니다.
-   - 플랫폼 사전 픽셀 상한은 일반 기기 `16,777,216px` / `4,096px`, 저메모리·구버전 기기 `12,600,000px` / `4,096px`로 정합니다.
-   - `IosPhotoLibrary.toImageBitmap()`은 수정하지 않고, 신규 `decode()`에서만 `CGBitmapContext` → Skia `ColorType.RGBA_8888`(`OPAQUE`/`PREMUL`) 변환을 사용합니다.
+   - 플랫폼 사전 픽셀 상한은 일반 기기(4GiB 이상) `16,777,216px` / `4,096px`, 저메모리·구버전 기기 `12,600,000px` / `4,096px`로 정합니다.
+   - `IosPhotoLibrary.toImageBitmap()`은 수정하지 않고, 신규 `decode()`에서만 회전 전 원본 `CGImage` 알파 판별 후 `CGBitmapContext`(`kCGImageAlphaPremultipliedLast`) → Skia `ColorType.RGBA_8888`(`OPAQUE`/`PREMUL`) 변환을 사용합니다.
 
 ## Consequences
 

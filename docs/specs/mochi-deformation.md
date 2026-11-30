@@ -27,7 +27,7 @@ data class MochiParams(
     val radiusRatio: Float = 0.20f, // 0.12f..0.30f (영향 범위, 짧은 변 비율)
 )
 
-data class PinnedDeformPoint(
+internal data class PinnedDeformPoint(
     val originU: Float,             // 0f..1f 원본 정규화 X
     val originV: Float,             // 0f..1f 원본 정규화 Y
     val rawDeltaX: Float,           // 물리 좌표계, 소프트 클램프 전 원본 드래그 변위 X
@@ -134,8 +134,8 @@ sealed interface MochiEffect {
 - **실시간 루프 분리**: 60/120fps 물리 적분과 메쉬 갱신은 `MochiUiState` 밖의 `MochiSimulationState`에서 draw-phase `frameTick`으로 실행합니다. 정착하거나 백그라운드로 전환하면 `withFrameNanos`를 중단해 `0fps`를 유지합니다.
 - **메쉬 칸 수 시작안**: 짧은 변 `40`칸, 긴 변 최대 `60`칸입니다(최대 정점 `2,501`개 ≪ `Short.MAX_VALUE` `32,767`). AC-21 실측에서 `32×48`, `40×60`, `48×72`를 비교해 확정합니다.
 - **사전 픽셀 상한 (D5·D8)**:
-  - 일반 기기(Android API 29+ 및 RAM ≥ 4GB, iOS RAM ≥ 4GB): `16,777,216px`(~16.7MP), 긴 변 `4,096px`.
-  - 저메모리·구버전 기기(Android API 24~28 또는 RAM < 4GB·`isLowRamDevice`, iOS RAM < 4GB): `12,600,000px`(12.6MP, iPhone `4032×3024`·Pixel `4080×3072` 원본 보존), 긴 변 `4,096px`.
+  - 일반 기기(Android API 29+ 및 RAM ≥ `4GiB` 보수적 기준, iOS RAM ≥ `4GiB`): `16,777,216px`(~16.7MP), 긴 변 `4,096px`.
+  - 저메모리·구버전 기기(Android API 24~28 또는 RAM < `4GiB`·`isLowRamDevice`, iOS RAM < `4GiB`): `12,600,000px`(12.6MP, iPhone `4032×3024`·Pixel `4080×3072` 원본 보존), 긴 변 `4,096px`.
   - 저장 상한은 `PhotoLibrary.saveResolutionCap`(`platform/media`)이 제공합니다. 로드 시 헤더 크기만으로 초과 여부를 판정하고, 초과 시 저장 전에 비차단 Snackbar(`WillDownscaleOnSave`)를 1회 표시합니다.
 - **안내 Snackbar와 이탈 Dialog (D6, Gate 3 통과)**:
   - 모든 `MochiNotice` 안내는 `Tone=Neutral`(액션 없음, `SaveErrorSnackbar`와 동일한 위치·크기) 비차단 Snackbar를 4초간 표시합니다(`liveRegion = Polite`).
@@ -144,10 +144,11 @@ sealed interface MochiEffect {
   - 이탈 확인은 기존 `ExitDialog`를 재사용하고 본문(`body`)에 신규 문자열 키 `mochi_exit_body`를 전달합니다.
 - **도구 팔레트와 힌지 임계값 (Gate 3 통과)**:
   - 3슬롯 팔레트(`358×222dp`, Figma `648:436`·`652:385`)의 버튼 앵커 `offset(x, y)`은 편집 `(28, 61)`, 모자이크 `(137, 60)`, 모찌 `(246, 61)`입니다.
-  - 3버튼 가로 폴백 최소 폭과 `MinHingePane`은 **`253.dp`**(`ToolButton` `63dp × 3` + 간격 `16dp × 2` + 좌우 여백 `16dp × 2`)로 채택해 기존 `160.dp`를 대체합니다. 초안 `192.dp`는 폐기합니다.
+  - `palette_background.xml`은 디자인 핸드오프 기준에 따라 기존 채움 `#242424`와 선 `#3F3F3F`(`1.5dp`)을 유지합니다(Figma `648:436`의 `#1E1E1E`/`#333333`과 다름).
+  - 3버튼 가로 폴백 최소 폭과 `MinHingePane`(`PhotoPreviewScreen.kt`의 `private` 상수)은 **`253.dp`**(`ToolButton` `63dp × 3` + 간격 `16dp × 2` + 좌우 여백 `16dp × 2`)로 채택해 기존 `160.dp`를 대체합니다. 초안 `192.dp`는 폐기합니다.
   - `PhotoPreviewScreen` 가로 폴백 `Row`에 `padding(horizontal = 16.dp)`를 추가해 `253.dp` 계산의 좌우 여백 `16dp`와 일치시킵니다.
   - 팔레트 원형 도구 버튼 색은 기존 `ButtonFill`(`#2C2C2C`)과 `ButtonStroke`(`#737373`)을 그대로 유지합니다.
-  - 폭 `253.dp` 미만 영역은 3버튼 세로 `Column` 폴백(세로 스크롤 적용)을 사용합니다.
+  - 폭 `253.dp` 미만 영역은 3버튼 세로 `Column` 폴백(가로 `Row`와 동일한 `16.dp` 간격, 세로 스크롤 적용)을 사용합니다.
 - **MVP 제외 확인 (D1~D3)**: `순간 포착`, `탄성 복원` 모드 토글, `전체 채우기`, MP4·GIF 녹화는 MVP에 포함하지 않습니다.
 
 ---
@@ -187,7 +188,16 @@ sealed interface MochiEffect {
   1. `Architecture v1`은 feature 모듈이 `Bitmap`, `UIImage`, `CGImage` 같은 네이티브 타입에 직접 의존하지 않도록 금지합니다.
   2. `:platform:media`는 이미 `api(compose.ui)`와 `asAndroidBitmap()`·`asSkiaBitmap()`을 소유합니다. 따라서 네이티브 이미지 어댑터(`PhotoLibrary` 상한·디코딩, `com.studioham.icec.media.graphics`의 `MeshCanvas`·`MaskOverlaySurface`)를 `:platform:media`에 두면 `:feature:editor`는 `androidMain`/`iosMain` 없이 **100% 순수 `commonMain`**을 유지합니다.
   3. `:feature:editor`는 모찌 변형에 필요한 의존성(`core:designsystem`, `platform:media`, `platform:face-detection`, `navigationevent-compose`)과 공용 `internal` UI(`SaveButton`, `ExitDialog`, `Saving`, `SaveErrorSnackbar`, `SaveError`, `saveOrError`)를 이미 소유합니다.
-- **공개 표면 제한**: `com.studioham.icec.feature.editor.mochi` 패키지는 `MochiEditScreen`과 `MochiEditViewModel`만 `public`으로 노출합니다. 물리 엔진, 메쉬, 마스크, 렌더러는 `internal`로 격리합니다.
+- **공개 표면 제한**: `com.studioham.icec.feature.editor.mochi` 패키지는 `MochiEditScreen`, `MochiEditViewModel`, 그 공개 시그니처에 쓰이는 계약 타입(`MochiToolMode`, `MaskBrushTool`, `MochiParams`, `MochiNotice`, `MochiUiState`, `MochiIntent`, `MochiEffect`)과 `MochiSaveSnapshot`만 `public`으로 노출합니다. `PinnedDeformPoint`, `MeshSpec`, `SaveResolutionPolicy`와 물리 엔진, 메쉬, 마스크, 알파, 렌더러는 `internal`로 격리합니다.
+- **`MochiSaveSnapshot` 계약 (MAIN TASK 승인)**:
+  ```kotlin
+  class MochiSaveSnapshot internal constructor(
+      internal val mesh: MeshSpec,
+      internal val displacementUv: FloatArray,
+  )
+  ```
+  - `MochiEditViewModel`의 공개 `renderForSave: (ImageBitmap, MochiSaveSnapshot) -> ImageBitmap` 매개변수를 위해 타입만 `public`으로 두고 생성자와 속성(`mesh`, `displacementUv`)은 `internal`로 제한합니다.
+  - `displacementUv`는 행 우선 정점별 `(du, dv)`를 `0..1` 사진 단위로 보관합니다.
 - **`MochiEditViewModel` 생성자 시그니처**:
   ```kotlin
   class MochiEditViewModel(
@@ -198,7 +208,7 @@ sealed interface MochiEffect {
       private val renderForSave: (source: ImageBitmap, snapshot: MochiSaveSnapshot) -> ImageBitmap = ::renderMochiOffscreen,
   ) : ViewModel()
   ```
-  - `App.kt`의 `Route.MochiEdit` 엔트리에서 `graph.photoLibrary`와 `graph.faceDetector`를 주입합니다.
+  - `App.kt`의 `Route.MochiEdit` 엔트리에서 `graph.photoLibrary`와 `graph.faceDetector`를 주입합니다. T5 단계에서는 `App.kt`에 빈 자리표시 엔트리(`entry<Route.MochiEdit> { }`)를 먼저 배선했으며, T7이 이를 `MochiEditScreen`으로 교체합니다.
   - `renderForSave`는 새 인터페이스 계층 없이 함수 매개변수 하나로 저장 렌더링을 주입해 `commonTest`에서 네이티브 `ImageBitmap` 생성 없이 `NoSpace`/`NoPermission`/`Failed` 저장 오류 분기를 검증하게 합니다.
   - 저장 권한 설정 이동(`MochiEffect.OpenAppSettings`)은 `MochiEditScreen` 콜백으로 `graph.photoPermission.openSettings()`에 연결합니다.
 - **2차 확장 시 분리 경로**: 2차 확장(v2)에서 영상·GIF 녹화(`AnimatedMediaExporter`)가 추가되면 `com.studioham.icec.feature.editor.mochi`를 `:feature:mochi`로, `com.studioham.icec.media.graphics`를 `:platform:image`로 분리할 수 있습니다.
@@ -238,6 +248,7 @@ flowchart TD
 - 각 고정점은 소프트 클램프 전의 원본 변위 `rawDelta = (rawDeltaX, rawDeltaY)`를 보관합니다.
 - 현재 적용 목표 변위 `targetDelta`는 항상 현재 파라미터의 `L`로 `rawDelta`를 재클램프해 계산합니다.
   - 따라서 `변형 강도`나 `영향 범위`를 줄였다가 다시 키워도 기존 고정점의 당김 정보가 손실되지 않고 즉시 실시간 미리보기에 반영됩니다.
+  - 파라미터 변경(`params` 대입) 시 드래그 중이 아닌 모든 고정점은 애니메이션 없이 즉시 새 목표 변위로 이동합니다(`settle`).
 - `MochiParams(intensity = p ∈ [0, 1], radiusRatio = r ∈ [0.12, 0.30])`의 물리 매핑은 다음과 같습니다.
 
 | 내부 물리 항목 | 수식 | 기본값 (`p = 0.5, r = 0.20`) | 역할 |
@@ -254,12 +265,14 @@ flowchart TD
 - 새 잡기 시작 시 역변환 원본 좌표 `origPx`는 이미지 내부, 알파 ≥ `0.05`, 활성 마스크 ≥ `0.05` 조건을 만족해야 합니다.
 - **재잡기 판정 (AC-04)**: 기존 고정점 중 `distance(origPx, pin.originPx) <= params.radiusRatio * 0.5f`를 만족하는 가장 가까운 점이 있으면 새 점을 추가하지 않고 해당 고정점을 재잡기합니다.
   - 시작 시 `dragStartFingerPx`와 `initialRawDelta`를 기록하고 드래그 중 `rawDelta = initialRawDelta + (fingerPx - dragStartFingerPx)`로 갱신합니다.
+- **놓기와 미이동 탭 취소**: `release()`는 Undo 기록 여부를 뜻하는 `Boolean`을 반환합니다. 드래그가 움직이지 않은 탭(`rawDelta == initialRawDelta`)은 `cancel()`로 취소해 고정점과 Undo 단계를 생성하지 않고 `false`를 반환합니다.
 - **8개 상한 (AC-03)**: 재잡기 대상이 없고 고정점이 8개이면 기존 상태를 유지하고 `MochiEffect.ShowNotice(MochiNotice.MaxPinnedPointsReached)`를 발행합니다.
 - **목표 변위 소프트 클램프**: `len = hypot(rawDelta.x, rawDelta.y)`에 대해 `target = if (len > 1e-6f) rawDelta / hypot(1f, len / L) else (0f, 0f)`를 적용합니다.
 
 #### 고정 시간 간격 하위 스텝과 정착 조건
 
-- 프레임 경과 시간은 `dt = ((frameNanos - prevNanos) * 1e-9f).coerceIn(0f, 1f / 30f)`로 제한합니다.
+- 프레임 루프의 첫 프레임은 기준 시각만 기록해 `dt = 0`으로 처리합니다(루프가 중단되면 기준 시각을 초기화).
+- 이후 프레임 경과 시간은 `dt = ((frameNanos - prevNanos) * 1e-9f).coerceIn(0f, 1f / 30f)`로 제한합니다.
 - 누적 시간을 고정 하위 스텝 `FIXED_DT = 1f / 240f`초(프레임당 최대 8회)로 적분합니다.
 - 적분은 반암시적 오일러(Semi-implicit Euler) 방식을 사용합니다.
   ```kotlin
@@ -270,24 +283,28 @@ flowchart TD
   curX += vx * FIXED_DT
   curY += vy * FIXED_DT
   ```
-- **정착 판정 (AC-05)**: `!isDragging`, `hypot(targetX - curX, targetY - curY) < 0.0008f`, `hypot(vx, vy) < 0.015f`를 모두 만족하면 `cur = target`, `v = (0, 0)`, `settled = true`로 확정합니다.
+- **정착 판정 (AC-05)**: `!isDragging`, `ramp >= 1f`, `hypot(targetX - curX, targetY - curY) < 0.0008f`, `hypot(vx, vy) < 0.015f`를 모두 만족하면 `cur = target`, `v = (0, 0)`, `settled = true`로 확정합니다.
 - **애니메이션 감소 (`reduceMotion == true`, AC-19)**: `DeformDragEnd` 시 즉시 `cur = target`, `v = (0, 0)`, `settled = true`로 설정합니다. 반동은 0회이고 1프레임 이내(`150ms` 이하)에 정착합니다.
 - 모든 고정점이 `settled == true`이고 드래그 중인 점이 없으면 최종 정착 메쉬를 1회 그린 뒤 프레임 루프를 종료합니다(`0fps`).
 
 ### 3. 메쉬 구조와 찢어짐 방지 (`MochiMeshDeformer`)
 
-- **메쉬 칸 수 (`MeshSpec`)**: 기본값은 짧은 변 `40`칸, 긴 변 최대 `60`칸입니다.
-  - `W <= H`: `cols = 40`, `rows = min(60, round(40 * H / W))`
-  - `W > H`: `rows = 40`, `cols = min(60, round(40 * W / H))`
-  - 최대 정점 수는 `(40 + 1) × (60 + 1) = 2,501`개, 삼각형은 `4,800`개, 인덱스는 `14,400`개입니다.
-  - 생성자에서 `require(vertexCount <= Short.MAX_VALUE)`(`32,767`)를 검증해 `Vertices`의 `Short` 변환 오버플로를 차단합니다.
+- **메쉬 명세 (`MeshSpec`)와 칸 수 계산 (`mochiMeshSpec`)**:
+  - `MeshSpec(cols, rows)`(`MochiContract.kt`)는 `cols`, `rows`, `vertexCount` 데이터와 `cols > 0`, `rows > 0`, `vertexCount <= Short.MAX_VALUE`(`32,767`) 검증만 담당합니다(`Vertices`의 `Short` 변환 오버플로 차단).
+  - 메쉬 칸 수 계산은 `MochiMeshDeformer.kt`의 `mochiMeshSpec(width, height)`가 담당합니다. 기본값은 짧은 변 `40`칸, 긴 변 최대 `60`칸입니다.
+    - `W <= H`: `cols = 40`, `rows = min(60, round(40 * H / W))`
+    - `W > H`: `rows = 40`, `cols = min(60, round(40 * W / H))`
+    - 최대 정점 수는 `(40 + 1) × (60 + 1) = 2,501`개, 삼각형은 `4,800`개, 인덱스는 `14,400`개입니다.
+- **메쉬 정본 (`displacementUv`)과 픽셀 좌표 소유권**:
+  - 메쉬 정본은 `MochiMeshDeformer.displacementUv: FloatArray(mesh.vertexCount * 2)`입니다. 행 우선 정점별 `(du, dv)`를 `0..1` 사진 단위로 보관합니다.
+  - `MochiMeshDeformer`는 `deformedPixels`를 보관하지 않습니다. 미리보기 픽셀 좌표 변환은 렌더러 소유자(`MochiSimulationState`)가 수행하고, 저장 스냅샷은 `snapshot()`이 `displacementUv` 복사본으로 `MochiSaveSnapshot`을 생성합니다.
 - **가장자리 고정 가중치**: 최외곽 행·열 정점(`r == 0 || r == rows || c == 0 || c == cols`)의 `edgeWeight`는 `0f`입니다. 가장자리에서 물리 거리 `0.02f`(짧은 변 2%)까지는 3차 smoothstep으로 `0f → 1f` 페이드합니다.
 - **정점 변위 계산**:
   - 이전 프레임과 현재 프레임 영향 경계 상자(dirty bbox)의 합집합에 속한 정점만 갱신합니다.
   - 각 고정점 `i`의 유효 반경은 `R_i = r * (1f + 0.30f * (|curDelta_i| / L).coerceIn(0f, 1f))`입니다.
   - 거리 비율 `t = (d / R_i).coerceIn(0f, 1f)`에 대해 3차 감쇠 `w_i = (1f - 3t² + 2t³) * ramp_i`와 반지름 방향 팽창 `bulge * |curDelta_i| * (6.75f * t * (1f - t)²)`를 계산합니다.
-  - 커스텀 마스크 활성 시 각 고정점 위치의 마스크 가중치(`raw < 0.05f`이면 `0f`)와 정점 마스크 가중치(`vertexMaskWeights[k]`)를 함께 곱합니다. 고정 영역에 들어간 고정점은 목록에 유지되지만 렌더링 변위가 `0`으로 수렴합니다(D4).
-  - 중첩 정규화: `delta = (Σ w_i * d_i) / max(1f, Σ w_i) * edgeWeight[k] * vertexMaskWeight[k]`.
+  - 커스텀 마스크 활성 시 각 고정점 위치의 마스크 가중치(`raw < 0.05f`이면 `0f`)와 `MochiMaskBuffer`가 소유한 정점 마스크 가중치(`vertexWeights[k]`)를 함께 곱합니다. 고정 영역에 들어간 고정점은 목록에 유지되지만 렌더링 변위가 `0`으로 수렴합니다(D4).
+  - 중첩 정규화: `delta = (Σ w_i * d_i) / max(1f, Σ w_i) * edgeWeight[k] * vertexWeights[k]`.
 - **삼각형 뒤집힘·찢어짐 방지 (AC-09)**:
   - 영향 받은 정점에 인접한 모든 사각형 셀의 두 대각선 분할 삼각형 4개(`(v00, v10, v01)`, `(v01, v10, v11)`, `(v00, v10, v11)`, `(v00, v11, v01)`)의 부호 있는 면적을 검사합니다.
   - 두 대각선을 모두 검사하므로 `drawVertices`와 Android `drawBitmapMesh`의 삼각형 분할 방향 차이와 무관하게 모든 삼각형이 `signedArea >= 0.15f * originalArea`를 보장합니다.
@@ -302,19 +319,20 @@ flowchart TD
   - 페더링 경계(`0.60 * R < r < R`): `u = (r - 0.60 * R) / (0.40 * R)`, `a = 1f - (3u² - 2u³)`.
     - 브러시: `old + round((255 - old) * a)`.
     - 지우개: `next = old * (1f - a)`. `next < 0.5f`이면 `0`으로 확정합니다. `a >= 0.05f`이고 `old > 0`이면 최소 1 감소시켜 `1/255` 정체를 막습니다.
+    - 알려진 제약(MVP 허용): 같은 크기 지우개로 같은 위치를 지울 때 스탬프 최외곽 링(약 `r > 0.95R`, 값 ≤ `13/255`)이 남을 수 있습니다. 가중치 약 5% 이하로 시각 영향이 미미하고 잡기 판정 기준도 `MIN_WEIGHT`(`0.05`)이므로 MVP에서 허용하며, UX 검증에서 문제가 발견되면 `a >= 0.05` 조건을 재검토합니다.
   - 스트로크 보간: 연속 포인터 이동을 `max(1f, brushRadiusPx / 3f)` 이하 간격으로 재샘플링합니다.
-  - 취소 복구: 스트로크 시작 시 단일 재사용 `strokeBackupBuffer`에 복사합니다. `MaskStrokeCancel` 시 원복합니다.
+  - 취소 복구: 스트로크 시작 시 단일 재사용 `strokeBackup` 버퍼에 복사합니다. `MaskStrokeCancel` 시 원복합니다.
 - **블러와 정점 가중치 캐시**:
-  - 변경된 경계 상자(블러 반경 `max(2, round(maxSide * 0.008f))` = 2~4px 확장)에만 분리형 2패스 박스 블러를 적용해 `blurredMaskBuffer`를 갱신합니다.
-  - 변경 경계 상자 안의 메쉬 정점만 이중선형 보간해 `vertexMaskWeights: FloatArray(V)`를 갱신합니다.
+  - 변경된 경계 상자(블러 반경 `max(2, round(maxSide * 0.008f))` = 2~4px 확장)에만 분리형 2패스 박스 블러를 적용해 `blurred` 버퍼를 갱신합니다.
+  - 변경 경계 상자 안의 메쉬 정점만 이중선형 보간해 `MochiMaskBuffer`가 소유하는 `vertexWeights: FloatArray(mesh.vertexCount)`를 갱신합니다.
 - **재사용 마스크 오버레이 (`MaskOverlaySurface`, `:platform:media` `com.studioham.icec.media.graphics`)**:
   - `Mask` 모드에서만 `NeonLime`(`#E6FA00`, 최대 알파 `0.45f`) 반투명 오버레이를 표시합니다.
-  - 매 프레임 `ImageBitmap`을 새로 만들지 않습니다. `MaskOverlaySurface(width, height)`가 단일 `ImageBitmap`과 단일 픽셀 버퍼를 최초 1회 할당합니다(칠하기 중 프레임당 힙 할당 0바이트).
-  - Android는 dirty rect 구간만 `reusedIntArray`에 기록한 뒤 `Bitmap.setPixels`로 부분 갱신합니다.
+  - 매 프레임 `ImageBitmap`을 새로 만들지 않습니다. `expect class MaskOverlaySurface(width, height)`(`image: ImageBitmap`, `update(mask, color, left, top, right, bottom)`)가 단일 `ImageBitmap`과 단일 픽셀 버퍼를 최초 1회 할당합니다(칠하기 중 프레임당 힙 할당 0바이트).
+  - Android는 dirty rect 구간만 `IntArray`에 기록한 뒤 `Bitmap.setPixels`로 부분 갱신합니다.
   - iOS Skia `Bitmap.installPixels`는 부분 업로드를 지원하지 않습니다. 따라서 dirty rect 픽셀만 재사용 Kotlin `ByteArray`에서 갱신한 뒤 전체 `ByteArray`를 `installPixels`로 다시 연결합니다. `ColorType.BGRA_8888`과 `ColorAlphaType.PREMUL`을 사용하므로 각 픽셀을 premultiplied 바이트(`rgb * alpha / 255`)로 계산해 `[B, G, R, A]` 순서로 기록합니다.
 - **얼굴 자동 선택 (`RunAutoFaceMask`, AC-08)**:
   - `FaceDetector.detect(photoId)`를 `withTimeout(10.seconds)`로 호출합니다.
-  - 얼굴 ≥ 1이면 각 `FaceBounds`에 내접하는 부드러운 타원(중심 `0.70` 반경 `255`, 바깥 `0.30` 반경 페더링)의 합집합으로 마스크를 채우고 Undo 1단계를 기록합니다.
+  - 얼굴 ≥ 1이면 각 `FaceBounds`에 내접하는 부드러운 타원(중심 `0.70` 반경 `255`, 바깥 `0.30` 반경 페더링)을 기존 마스크와 픽셀별 `max` 합집합으로 합치고(`fillFaces`), 변경이 있을 때만 Undo 1단계를 기록합니다.
   - 얼굴 0개이면 `MochiNotice.AutoFaceNoFace`, 예외·10초 초과이면 `MochiNotice.AutoFaceFailed` 비차단 Snackbar를 발행하고 기존 마스크와 `Mask` 모드를 유지합니다.
 
 ### 5. 좌표 변환과 제스처 우선순위
@@ -344,22 +362,24 @@ flowchart TD
    - 정착 후 2손가락 줌·팬 중에는 `Vertices`를 재생성하지 않고 캐시된 `Vertices`를 0할당으로 재사용합니다.
 4. **iOS `ImageShader` 최근접 보간 결함 대응 (klib IR 검증 완료)**:
    - Compose 1.12.2 iOS의 `ImageShader(image)`는 Skiko `SamplingMode.DEFAULT`(`FilterMode.NEAREST`)를 사용합니다.
-   - `com.studioham.icec.media.graphics.createLinearImageShader(image: ImageBitmap): Shader`가 iOS에서 `image.asSkiaBitmap().makeShader(FilterTileMode.CLAMP, FilterTileMode.CLAMP, SamplingMode.LINEAR)`를 반환합니다. Android는 `ImageShader(image, TileMode.Clamp, TileMode.Clamp)`와 `Paint.filterQuality = FilterQuality.Low`를 사용합니다.
-5. **Android API 24~28 화면 미리보기: `Canvas.drawBitmapMesh` 채택 (D11)**:
+   - `com.studioham.icec.media.graphics.createLinearImageShader(image: ImageBitmap): Shader`가 iOS에서 `image.asSkiaBitmap().makeShader(FilterTileMode.CLAMP, FilterTileMode.CLAMP, SamplingMode.LINEAR).asComposeShader()`를 반환합니다. Android는 `ImageShader(image, TileMode.Clamp, TileMode.Clamp)`를 반환하고 `drawMeshGrid`에서 `paint.filterQuality = FilterQuality.Low`를 설정합니다.
+5. **Android API 24~28 화면 미리보기: `Canvas.drawBitmapMesh` 채택 (D11) 및 공통 `MochiRenderer`**:
    - **근거**: Android 공식 Hardware Acceleration 문서([developer.android.com/develop/ui/views/graphics/hardware-accel](https://developer.android.com/develop/ui/views/graphics/hardware-accel))와 `android-37.2/android.jar` `javap`에서 다음 사실을 확인했습니다.
      - `Canvas.drawVertices()` 하드웨어 가속은 **API 29**부터 지원합니다.
      - `Canvas.drawBitmapMesh(Bitmap, int meshWidth, int meshHeight, float[] verts, int vertOffset, int[] colors, int colorOffset, Paint)`는 **API 18**부터 하드웨어 가속을 지원합니다.
-   - **적용 구조 (`com.studioham.icec.media.graphics.Canvas.drawMeshGrid(...)`)**:
-     - `MochiMeshDeformer`는 규칙 격자(`cols × rows`)의 행 우선 `deformedPixels: FloatArray((cols + 1) * (rows + 1) * 2)`를 유지합니다.
-     - `drawMeshGrid`는 `verticesProvider: () -> Vertices`와 `shaderProvider: () -> Shader`를 지연 평가 매개변수로 받습니다. 플랫폼 분기 안에서 실제로 `drawVertices`를 실행할 때만 `Vertices`와 `BitmapShader`를 생성합니다.
-     - **Android API 24~28 화면 미리보기**: `Vertices`와 `BitmapShader`를 만들지 않습니다. `shader == null`, `isFilterBitmap = true`인 재사용 `Paint`로 `nativeCanvas.drawBitmapMesh(image.asAndroidBitmap(), cols, rows, deformedPixels, 0, null, 0, frameworkPaint)`를 호출합니다. 추가 비트맵, 클리어, 좌표 재스케일이 필요 없고, API 29+와 동일한 `canvas.translate`/`scale` 변환을 공유합니다.
-     - **Android API 29+ 화면 미리보기, iOS 화면 미리보기, 모든 플랫폼 오프스크린 저장**: `verticesProvider()`와 `shaderProvider()`를 호출해 공통 `Canvas.drawVertices(vertices, BlendMode.Modulate, paint)`를 실행합니다. 오프스크린 `Canvas(ImageBitmap)`은 Android 모든 API(24~37)에서 소프트웨어 Skia 캔버스이므로 `drawVertices`가 그대로 동작합니다.
+   - **적용 구조 (`com.studioham.icec.media.graphics.Canvas.drawMeshGrid`와 `MochiRenderer`)**:
+     - `Canvas.drawMeshGrid(image, cols, rows, deformedPixels, paint, verticesProvider, shaderProvider)`는 `verticesProvider: () -> Vertices`와 `shaderProvider: () -> Shader`를 지연 평가 매개변수로 받습니다. 플랫폼 분기 안에서 실제로 `drawVertices`를 실행할 때만 `Vertices`와 `Shader`를 생성합니다.
+     - `MochiMeshDeformer`는 정규화 변위 `displacementUv`만 보관합니다. 미리보기 픽셀 좌표 배열 `deformedPixels: FloatArray((cols + 1) * (rows + 1) * 2)`는 렌더러 소유자(`MochiSimulationState`)가 변환해 유지합니다.
+     - 공통 렌더러 `MochiRenderer(image, mesh, deformedPixels)`는 사각형 셀을 `(v00, v10, v01)`, `(v01, v10, v11)` 두 삼각형으로 분할하고, `Vertices`와 `Shader`를 `verticesProvider`·`shaderProvider` 내부에서 지연 생성·캐시합니다. `deformedPixels`가 바뀔 때 소유자가 `invalidate()`를 호출해 캐시된 `Vertices`를 비웁니다.
+     - **Android API 24~28 화면 미리보기**: `nativeCanvas.isHardwareAccelerated`가 참이면 `Vertices`와 `BitmapShader`를 만들지 않습니다. `paint.shader = null`, `paint.filterQuality = FilterQuality.Low`(`isFilterBitmap = true`)를 설정하고 `nativeCanvas.drawBitmapMesh(image.asAndroidBitmap(), cols, rows, deformedPixels, 0, null, 0, paint.nativePaint)`를 호출합니다. 추가 비트맵, 클리어, 좌표 재스케일이 필요 없고, API 29+와 동일한 `canvas.translate`/`scale` 변환을 공유합니다.
+     - **Android API 29+ 화면 미리보기, iOS 화면 미리보기, 모든 플랫폼 오프스크린 저장**: `paint.shader = shaderProvider()`를 설정하고 `drawVertices(verticesProvider(), BlendMode.Modulate, paint)`를 실행합니다. 오프스크린 `Canvas(ImageBitmap)`은 Android 모든 API(24~37)에서 소프트웨어 캔버스이므로 `drawVertices`가 그대로 동작합니다.
+     - `:platform:media`의 `expect class MaskOverlaySurface` 선언을 위해 `platform/media/build.gradle.kts`에 `-Xexpect-actual-classes` 컴파일러 인자를 설정합니다.
      - **2차 비상 폴백**: T8의 API 24~27 에뮬레이터·실기기 수동 검증에서 `drawBitmapMesh`에 HWUI 경계 결함이 발견되면, 소프트웨어 재사용 `scratchBitmap`(긴 변 ≤ 1024px, 프레임 시작 시 `BlendMode.Clear` 초기화, `scratchW / previewW` 축소 스케일 적용 후 `drawVertices`, 화면 출력 시 `drawImage`)으로 전환합니다.
 6. **투명 PNG 처리 (AC-14)**:
    - `MochiEditViewModel`은 미리보기를 `library.decode(photoId, PREVIEW_PX)`로 읽습니다(D12: iOS 알파 보존 경로 사용).
    - `previewImage.hasAlpha == true`이면 `Dispatchers.Default`에서 1행 버퍼(`IntArray(width)`, ≤ 8KB)로 `readPixels`를 순회해 `hasTransparency`(`alpha < 255` 존재), `isFullyTransparent`(`alpha >= 13` 픽셀 0개), 512px `alphaMap: ByteArray`를 생성합니다.
    - 화면 미리보기에서 `hasTransparency == true`이면 클립된 `shown` 영역 안에 어두운 체커보드(`#1C1C1C` `gray/900` · `#242424` `gray/800`, 8dp 격자, Figma `652:493`)를 먼저 그립니다.
-   - 오프스크린 저장에서는 `Canvas(result)` 전체를 `Color.White`(`#FFFFFF`)로 먼저 채운 뒤 `drawVertices`로 합성합니다.
+   - 오프스크린 저장(`renderMochiOffscreen(source, snapshot)`)에서는 `Canvas(result)` 전체를 `Color.White`(`#FFFFFF`)로 먼저 채운 뒤 `snapshot.displacementUv`를 `source` 픽셀 좌표로 변환해 미리보기와 동일한 `MochiRenderer`로 합성합니다.
 
 #### 측정 근거 기반 고주사율 폴백 (선제 도입 금지)
 
@@ -374,9 +394,9 @@ flowchart TD
 #### 상태 이중 구조와 프레임 루프
 
 - `MochiEditViewModel.state: StateFlow<MochiUiState>`: 저빈도 UI 상태. `collectAsStateWithLifecycle()`로 수집합니다.
-- `MochiEditViewModel.simulation: MochiSimulationState`: 고빈도 시뮬레이션 버퍼(`previewImage`, `topology`, `physics`, `mask`, `alphaMap`, `isPhysicsActive`, `frameTick`, `cachedVertices`, `maskOverlay`).
+- `MochiEditViewModel.simulation: MochiSimulationState`: 고빈도 시뮬레이션 버퍼(`previewImage`, `topology`, `physics`, `mask`, `alphaMap`, `isPhysicsActive`, `frameTick`, `renderer`, `maskOverlay`). 기존 설계의 `MochiSimulationState.cachedVertices` 요구사항은 `MochiRenderer` 내부의 `Vertices`·`Shader` 지연 캐시(`invalidate()`로 무효화)로 충족합니다(MAIN TASK 승인).
 - `LaunchedEffect(simulation.isPhysicsActive, isForeground)`가 둘 다 `true`일 때만 `withFrameNanos` 루프를 실행합니다.
-- 물리·메쉬·마스크 내부 배열은 사전 할당 버퍼를 재사용합니다. 활성 프레임에서 Compose `Vertices` 생성자 내부 배열 할당량은 `40×60` 기준 약 **`79KB`**(`20,008 + 20,008 + 10,004 + 28,800 = 78,820B`)입니다. 정착 후에는 `cachedVertices` 재사용으로 0바이트입니다.
+- 물리·메쉬·마스크 내부 배열은 사전 할당 버퍼를 재사용합니다. 활성 프레임에서 Compose `Vertices` 생성자 내부 배열 할당량은 `40×60` 기준 약 **`79KB`**(`20,008 + 20,008 + 10,004 + 28,800 = 78,820B`)입니다. 정착 후에는 `MochiRenderer` 내부 캐시 재사용으로 0바이트입니다.
 
 #### Undo / Redo · 슬라이더 · `autoMaskLoading` · 햅틱 규칙
 
@@ -443,35 +463,36 @@ interface PhotoLibrary {
 #### 플랫폼 구현 규칙 (D12·B4)
 
 - **Android (`AndroidPhotoLibrary`)**:
-  - `saveResolutionCap`: `Build.VERSION.SDK_INT >= 29`, `!activityManager.isLowRamDevice`, `memInfo.totalMem >= 4L * 1024 * 1024 * 1024`를 모두 만족하면 `SaveResolutionCap(16_777_216L, 4096)`, 아니면 `SaveResolutionCap(12_600_000L, 4096)`을 반환합니다.
-  - `dimensions(id)`: `BitmapFactory.Options(inJustDecodeBounds = true)`와 `ExifInterface` 8방향 판정으로 폭·높이만 읽습니다(픽셀 할당 0KB).
-  - `decode(id, maxSidePx)`: `maxSidePx == Int.MAX_VALUE`이면 `decodeUpright(uri)`, 아니면 `decodeUpright(uri, minShort = maxSidePx, maxLong = maxSidePx)`를 호출합니다. Android `BitmapFactory`/`ImageDecoder`는 PNG 알파를 기본 보존합니다.
+  - `saveResolutionCap`: 순수 함수 `deviceSaveCap(sdk, lowRam, totalMem)`로 판정합니다. `Build.VERSION.SDK_INT >= 29`, `!activityManager.isLowRamDevice`, `memInfo.totalMem >= 4L * 1024 * 1024 * 1024`(`4GiB`, 보수적 기준)을 모두 만족하면 `SaveResolutionCap(16_777_216L, 4096)`, 아니면 `SaveResolutionCap(12_600_000L, 4096)`을 반환합니다.
+  - `dimensions(id)`: `BitmapFactory.Options(inJustDecodeBounds = true)`와 `ExifInterface` 8방향 판정을 순수 함수 `uprightSize(width, height, orientation)`로 계산해 폭·높이만 읽습니다(픽셀 할당 0KB).
+  - `decode(id, maxSidePx)`: `decodeUpright(uri, maxSidePx, maxSidePx)`를 호출합니다(`Int.MAX_VALUE`이면 원본 크기 유지). Android `BitmapFactory`/`ImageDecoder`는 PNG 알파를 기본 보존합니다. 단, API 24~27에서는 2의 거듭제곱 `inSampleSize`를 사용하므로 저장 해상도가 상한보다 작아질 수 있습니다(예: `8000×6000`, 상한 `4096` → `inSampleSize = 2` → `4000×3000`).
 - **iOS (`IosPhotoLibrary`, D12 회귀 방지 격리)**:
   - **기존 `UIImage.toImageBitmap()`(thumbnail·preview·original 공용)은 수정하지 않습니다.** 기존 Gallery·PhotoPreview·Editor·BasicEdit·Result 동작을 그대로 유지합니다.
-  - `saveResolutionCap`: `NSProcessInfo.processInfo.physicalMemory >= 4UL * 1024UL * 1024UL * 1024UL`이면 `SaveResolutionCap(16_777_216L, 4096)`, 아니면 `SaveResolutionCap(12_600_000L, 4096)`을 반환합니다.
+  - `saveResolutionCap`: `NSProcessInfo.processInfo.physicalMemory >= 4UL * 1024UL * 1024UL * 1024UL`(`4GiB`, 보수적 기준)이면 `SaveResolutionCap(16_777_216L, 4096)`, 아니면 `SaveResolutionCap(12_600_000L, 4096)`을 반환합니다.
   - `dimensions(id)`: `PHAsset`의 `pixelWidth`·`pixelHeight`를 `IntSize`로 반환합니다(자산이 없거나 0 이하이면 `null`).
   - `decode(id, maxSidePx)`: 신규 전용 경로로 다음 규칙을 따릅니다.
-    1. `maxSidePx == Int.MAX_VALUE`이거나 자산 긴 변 이상이면 `PHImageManagerMaximumSize.readValue()`와 `PHImageContentModeDefault`로 요청합니다. 그 외에는 `CGSizeMake(maxSidePx.toDouble(), maxSidePx.toDouble())`, `PHImageContentModeAspectFit`, `PHImageRequestOptionsResizeModeExact`, `networkAccessAllowed = true`로 요청합니다.
-    2. `uprightIfNeeded()` 적용 후 전용 헬퍼 `toAlphaPreservingImageBitmap()`으로 변환합니다.
-    3. `val cgImage = CGImage ?: return null`로 `CGImage == null`을 방어합니다.
-    4. `CGImageGetAlphaInfo(cgImage)`가 `kCGImageAlphaNone`, `kCGImageAlphaNoneSkipFirst`, `kCGImageAlphaNoneSkipLast` 중 하나이면 불투명(`OPAQUE`), 그 외에는 알파 포함(`PREMUL`)으로 판별합니다.
-    5. `CGBitmapContextCreate`(`kCGColorSpaceSRGB`, 8bpc, `width * 4u`, `kCGImageAlphaNoneSkipLast` 또는 `kCGImageAlphaPremultipliedLast`)로 RGBA8888 바이트를 추출합니다.
+    1. `requestsFullSize(maxSidePx, dimensions(id))`가 참(`maxSidePx == Int.MAX_VALUE`이거나 자산 긴 변 이상)이면 `PHImageManagerMaximumSize.readValue()`와 `PHImageContentModeDefault`로 요청합니다. 그 외에는 `CGSizeMake(maxSidePx.toDouble(), maxSidePx.toDouble())`, `PHImageContentModeAspectFit`, `PHImageRequestOptionsResizeModeExact`, `networkAccessAllowed = true`로 요청합니다.
+    2. PhotoKit 원본 `UIImage`에 전용 헬퍼 `toAlphaPreservingImageBitmap()`을 직접 호출합니다.
+    3. 알파 유무 판별은 회전 처리(`uprightIfNeeded()`) **이전** 원본 `UIImage.CGImage`에서 수행합니다(`upright()`의 `UIGraphicsImageRenderer` 렌더 결과는 항상 알파 채널을 가지므로). 원본 `CGImage == null`이면 `null`을 반환해 방어합니다.
+    4. `CGImageGetAlphaInfo(CGImage)`가 `kCGImageAlphaNone`, `kCGImageAlphaNoneSkipFirst`, `kCGImageAlphaNoneSkipLast` 중 하나이면 불투명(`OPAQUE`), 그 외에는 알파 포함(`PREMUL`)으로 판별합니다.
+    5. 이후 `uprightIfNeeded().CGImage`를 얻어 `CGBitmapContextCreate`(`kCGColorSpaceSRGB`, 8bpc, `width * 4u`, 불투명·알파 공통 `kCGImageAlphaPremultipliedLast`)로 RGBA8888 바이트를 추출합니다(불투명 이미지는 모든 알파 바이트가 `255`로 채워집니다).
     6. Skia `Bitmap`에 `ImageInfo(w, h, ColorType.RGBA_8888, if (opaque) ColorAlphaType.OPAQUE else ColorAlphaType.PREMUL, ColorSpace.sRGB)`로 `installPixels` 후 `asComposeImageBitmap()`을 반환합니다.
 
 #### 사전 픽셀 상한 판정과 저장 흐름 (`SaveResolutionPolicy`)
 
+- 시그니처: `SaveResolutionPolicy.resolve(dimensions: IntSize?, cap: SaveResolutionCap): Resolution(saveMaxSidePx, willDownscale)`.
 - `dimensions == null` 폴백 규칙: `SaveResolutionPolicy.resolve(dimensions = null, cap)`은 `saveMaxSidePx = cap.maxLongSidePx`(`4096`), `willDownscale = false`를 반환합니다. 원본 크기를 모르는 상태에서 거짓 축소 안내를 띄우지 않고 상한만 방어적으로 적용합니다.
 - `dimensions != null`:
-  - `pixelScale = if (w * h > cap.maxPixels) sqrt(cap.maxPixels / (w * h)) else 1f`
-  - `sideScale = if (max(w, h) > cap.maxLongSidePx) cap.maxLongSidePx / max(w, h) else 1f`
-  - `scale = minOf(1f, pixelScale, sideScale)`
-  - `willDownscale = scale < 1f`, `saveMaxSidePx = if (willDownscale) (max(w, h) * scale).toInt().coerceAtLeast(1) else Int.MAX_VALUE`.
+  - `longSide = max(w, h)`, `pixels = w.toLong() * h`
+  - `pixelScale = if (pixels > cap.maxPixels) sqrt(cap.maxPixels.toDouble() / pixels) else 1.0`
+  - `side = min(longSide * pixelScale, cap.maxLongSidePx.toDouble())`
+  - `side < longSide`이면 `Resolution(side.toInt().coerceAtLeast(1), willDownscale = true)`, 아니면 `Resolution(Int.MAX_VALUE, willDownscale = false)`를 반환합니다.
 - `ClickSave`와 `RetrySave` 처리 규칙 (AC-15):
   - `showExitDialog == true`이거나 `!canSave`이면 즉시 무시합니다(`EditorViewModel`·`BasicEditViewModel`과 동일하게 이탈 Dialog와 저장이 동시에 열리지 않습니다).
   - `ClickSave` 통과 시 다음 순서로 실행합니다.
-    1. 현재 화면의 `currentDelta` 스냅샷을 고정합니다.
+    1. 현재 화면의 메쉬 변위 스냅샷(`MochiSaveSnapshot(mesh, displacementUv)`)을 고정합니다.
     2. `Dispatchers.Default`에서 `src = library.decode(photoId, saveMaxSidePx)`를 읽습니다.
-    3. `renderForSave(src, snapshot)`(기본 `renderMochiOffscreen`: `ImageBitmap(src.width, src.height)`에 `#FFFFFF` 배경과 동일 `MochiMeshDeformer` + `Canvas.drawVertices`)를 실행합니다.
+    3. `renderForSave(src, snapshot)`(기본 `renderMochiOffscreen`: `ImageBitmap(src.width, src.height)`에 `#FFFFFF` 배경을 채운 뒤 `snapshot.displacementUv`를 `src` 픽셀 좌표로 변환해 동일 `MochiRenderer`로 그림)을 실행합니다.
     4. `savedId = library.save(result)`(JPEG 95, 메타데이터 제거, 원본 무변경)를 호출하고 `MochiEffect.Saved(savedId)`를 발행합니다.
     5. `Route.Result(savedId)`로 `push`합니다. `ResultScreen`과 `Route.Result`는 변경하지 않습니다.
 
@@ -507,25 +528,25 @@ interface PhotoLibrary {
 | `DrawScope.drawVertices` | `androidx.compose.ui:ui-graphics-android:1.12.1` (`classes.jar` `javap`) | **존재하지 않음** | `drawIntoCanvas`와 `Canvas(ImageBitmap)`에서 `Canvas.drawVertices` 호출 |
 | `Canvas.drawVertices` | `ui-graphics-android:1.12.1` (`AndroidCanvas`), `ui-graphics-iossimulatorarm64:1.12.2` (`SkiaBackedCanvas`) | **공통 지원**. `AndroidCanvas.drawVertices` 바이트코드는 `blendMode`를 무시함 | `Color.White` + `BlendMode.Modulate` 고정 |
 | `Vertices` 생성자 | `ui-graphics-android:1.12.1` (`Vertices.class` `javap`) | `textureCoordinates`/`colors` 길이 일치 강제, `indices`를 `i2s`로 `ShortArray` 변환, 호출마다 약 `79KB`(`40×60`) 할당 | 정점 수 ≤ `32,767` 강제(`40×60` = 2,501), 정착 후 `Vertices` 캐싱 |
-| `ImageShader` / `Bitmap.makeShader` | `ui-graphics-iossimulatorarm64:1.12.2` (`SkiaShader.skiko.kt`), `skiko-iossimulatorarm64:0.156.0` (`SamplingMode.kt`) | iOS `ActualImageShader`가 `SamplingMode.DEFAULT`(`FilterMode.NEAREST`) 사용 | `:platform:media` `createLinearImageShader`에서 iOS `SamplingMode.LINEAR` 명시 |
+| `ImageShader` / `Bitmap.makeShader` | `ui-graphics-iossimulatorarm64:1.12.2` (`SkiaShader.skiko.kt`), `skiko-iossimulatorarm64:0.156.0` (`SamplingMode.kt`) | iOS `ActualImageShader`가 `SamplingMode.DEFAULT`(`FilterMode.NEAREST`) 사용 | `:platform:media` `createLinearImageShader`에서 iOS `SamplingMode.LINEAR` + `.asComposeShader()` 명시 |
 | Android `Canvas.drawVertices` vs `Canvas.drawBitmapMesh` | Android 공식 Hardware Acceleration 문서 (`developer.android.com/develop/ui/views/graphics/hardware-accel`) + `android-37.2/android.jar` `javap` | `drawVertices` HW 가속은 **API 29+**. `drawBitmapMesh(Bitmap, int, int, float[], int, int[], int, Paint)` HW 가속은 **API 18+** | `:platform:media` `drawMeshGrid`에서 Android API 24~28 화면 미리보기는 `drawBitmapMesh`, API 29+·iOS·오프스크린 저장은 `drawVertices` 사용 |
 | `ImageBitmap.readPixels` / `hasAlpha` | `ui-graphics-android:1.12.1`, `ui-graphics-iossimulatorarm64:1.12.2` | **공통 지원** | 1행 버퍼(≤ 8KB) 순회로 알파 스캔 및 512px `alphaMap` 생성 |
 | `withFrameNanos` / `LifecycleResumeEffect` | `runtime:1.12.1`, `lifecycle-runtime-compose:2.11.0` (Android jar · iOS klib) | **공통 지원** | `isPhysicsActive && isForeground` 조건에서만 프레임 루프 실행 |
 | `MotionDurationScale` (Reduce Motion) | `ui-android:1.12.1` (`WindowRecomposer_androidKt`), `ui-iossimulatorarm64:1.12.2` (`MotionDurationScaleImpl` + `UIAccessibilityIsReduceMotionEnabled`) | 양 플랫폼 모두 `MotionDurationScaleImpl.scaleFactor`(`MutableState<Float>`) 갱신 확인 | `commonMain` `coroutineContext[MotionDurationScale]?.scaleFactor == 0f` 직접 사용(expect/actual 제거, iOS 실행 중 토글 반영은 T8 확인) |
 | 접근성 `customActions` · `progressBarRangeInfo` · `setProgress` | `ui-android:1.12.1`, `ui-iossimulatorarm64:1.12.2` | **공통 지원** | 캔버스 대체 액션 및 슬라이더 10% 증감 공통 구현 |
-| iOS PNG 알파 디코딩 | `platform/media/src/iosMain/.../IosPhotoLibrary.kt:222` (코드 확인) | 기존 `toImageBitmap()`은 `UIImageJPEGRepresentation` 경유로 PNG 알파 손실 | 기존 `toImageBitmap()` 무변경 유지, 신규 `decode()`에만 `CGBitmapContext` → Skia `ColorType.RGBA_8888` (`OPAQUE`/`PREMUL`) 적용 |
+| iOS PNG 알파 디코딩 | `platform/media/src/iosMain/.../IosPhotoLibrary.kt:330` (코드 확인) | 기존 `toImageBitmap()`은 `UIImageJPEGRepresentation` 경유로 PNG 알파 손실 | 기존 `toImageBitmap()` 무변경 유지, 신규 `decode()`에만 회전 전 알파 판별 + `CGBitmapContext`(`kCGImageAlphaPremultipliedLast`) → Skia `ColorType.RGBA_8888` (`OPAQUE`/`PREMUL`) 적용 |
 
 ### Android / iOS 구현 차이 요약
 
 | 항목 | Android | iOS |
 | --- | --- | --- |
-| 선형 `ImageShader` (`com.studioham.icec.media.graphics`) | `ImageShader(image, Clamp, Clamp)` + `FilterQuality.Low` | `asSkiaBitmap().makeShader(CLAMP, CLAMP, SamplingMode.LINEAR)` |
-| 화면 메쉬 그리기 (`com.studioham.icec.media.graphics`) | API 29+: `drawVertices`. API 24~28: `Vertices`/`BitmapShader` 미생성 + `shader == null`, `isFilterBitmap = true` `Paint`로 `nativeCanvas.drawBitmapMesh` | 모든 버전(15.5+): `drawVertices` (Skia/Metal) |
-| 오프스크린 저장 메쉬 | 모든 API(24~37): 소프트웨어 `Canvas(ImageBitmap).drawVertices` | 모든 버전(15.5+): `Canvas(ImageBitmap).drawVertices` |
+| 선형 `ImageShader` (`com.studioham.icec.media.graphics`) | `ImageShader(image, Clamp, Clamp)` + `FilterQuality.Low` | `asSkiaBitmap().makeShader(CLAMP, CLAMP, SamplingMode.LINEAR).asComposeShader()` |
+| 화면 메쉬 그리기 (`com.studioham.icec.media.graphics`) | API 29+: `drawVertices`. API 24~28: `Vertices`/`BitmapShader` 미생성 + `paint.shader = null`, `FilterQuality.Low`(`isFilterBitmap = true`)로 `nativeCanvas.drawBitmapMesh` | 모든 버전(15.5+): `drawVertices` (Skia/Metal) |
+| 오프스크린 저장 메쉬 | 모든 API(24~37): 소프트웨어 `Canvas(ImageBitmap)` + 동일 `MochiRenderer` (`drawVertices`) | 모든 버전(15.5+): `Canvas(ImageBitmap)` + 동일 `MochiRenderer` (`drawVertices`) |
 | 마스크 오버레이 (`com.studioham.icec.media.graphics`) | 단일 재사용 `ARGB_8888` `Bitmap` + `IntArray`, dirty rect `setPixels` | 단일 재사용 Skia `Bitmap` + `ByteArray`, dirty rect만 버퍼에 premultiplied(`rgb * a / 255`) `BGRA_8888` 기록 후 전체 `ByteArray`를 `installPixels`로 재연결 |
-| 사전 저장 상한 (`PhotoLibrary.saveResolutionCap`) | `SDK_INT >= 29 && !isLowRamDevice && totalMem >= 4GB` → 16.7MP, 그 외 12.6MP (긴 변 4,096px) | `physicalMemory >= 4GB` → 16.7MP, 그 외 12.6MP (긴 변 4,096px) |
-| 원본 크기 조회 (`dimensions`) | `BitmapFactory(inJustDecodeBounds)` + `ExifInterface` 방향 보정 | `PHAsset.pixelWidth` / `pixelHeight` |
-| 알파 보존 디코딩 (`decode`) | API 28+: `ImageDecoder`, API 24~27: `inSampleSize` + `upright` | `PHImageManager` + `CGBitmapContext` → Skia `RGBA_8888` (`OPAQUE`/`PREMUL`) |
+| 사전 저장 상한 (`PhotoLibrary.saveResolutionCap`) | `deviceSaveCap`: `SDK_INT >= 29 && !isLowRamDevice && totalMem >= 4GiB` → 16.7MP, 그 외 12.6MP (긴 변 4,096px) | `physicalMemory >= 4GiB` → 16.7MP, 그 외 12.6MP (긴 변 4,096px) |
+| 원본 크기 조회 (`dimensions`) | `BitmapFactory(inJustDecodeBounds)` + `ExifInterface` (`uprightSize` 방향 보정) | `PHAsset.pixelWidth` / `pixelHeight` |
+| 알파 보존 디코딩 (`decode`) | `decodeUpright(uri, maxSidePx, maxSidePx)` — API 28+: `ImageDecoder`, API 24~27: 2의 거듭제곱 `inSampleSize`(상한보다 작게 저장될 수 있음) + `upright` | `PHImageManager` + `uprightIfNeeded()` 전 원본 `CGImage` 알파 판별 + `CGBitmapContext`(`kCGImageAlphaPremultipliedLast`) → Skia `RGBA_8888` (`OPAQUE`/`PREMUL`) |
 
 ---
 
@@ -538,7 +559,7 @@ interface PhotoLibrary {
 | 계층 | 위치 / 검증 명령 | 검증 대상 |
 | --- | --- | --- |
 | **공통 단위 테스트 (`commonTest`)** | `feature/editor/src/commonTest/.../mochi/`, `composeApp/src/commonTest`, `core/designsystem/src/commonTest` (`./gradlew test allTests`) | `MochiPhysicsEngineTest`, `MochiMeshDeformerTest`, `MochiMaskBufferTest`, `SaveResolutionPolicyTest`, `MochiEditViewModelTest`(네이티브 비트맵 없이 `FakeImageBitmap`·`FakeLibrary`·주입 `renderForSave` 함수로 `NoSpace`/`NoPermission`/`Failed`·상태 전이 검증), `BackStackTest`, `AdaptiveTest`, `ZoomTest` |
-| **Android 디코딩 단위 테스트 (`androidHostTest`)** | `platform/media/src/androidHostTest/DecodeSizeTest.kt` (`./gradlew :platform:media:testAndroidHostTest`) | EXIF 8방향 `dimensions()` 폭·높이 교환, `decode(maxSidePx)` API 24~27 `sampleSize`와 API 28+ `targetScale` |
+| **Android 디코딩 단위 테스트 (`androidHostTest`)** | `platform/media/src/androidHostTest/DecodeSizeTest.kt` (`./gradlew :platform:media:testAndroidHostTest`) | `deviceSaveCap()` 4GiB·API 29·저메모리 분기, `uprightSize()` EXIF 8방향 폭·높이 교환, `decode(maxSidePx)` API 24~27 `sampleSize`와 API 28+ `targetScale` |
 | **iOS Skia 픽셀·저장 테스트 (`iosTest`)** | `platform/media/src/iosTest/.../IosPhotoDecodeTest.kt`, `platform/media/src/iosTest/.../graphics/MeshCanvasTest.kt`, `feature/editor/src/iosTest/.../mochi/MochiRenderSaveTest.kt`, `MochiViewModelSaveTest.kt` (`./gradlew :platform:media:iosSimulatorArm64Test :feature:editor:iosSimulatorArm64Test`) | `decode()` PNG 알파 보존(`OPAQUE`/`PREMUL`), `MaskOverlaySurface` 반투명 오버레이 premultiplied RGB 오차 검증, `MochiRenderSaveTest`(Skia `drawVertices` + `SamplingMode.LINEAR` 변형·고정 영역 보존 ±2/255·투명 PNG `#FFFFFF` ±2/255), `MochiViewModelSaveTest`(실제 `library.save()` 경유 오프스크린 저장·사전 축소 해상도·오류 복구) |
 | **iOS E2E UI 테스트 (`iosAppUITests`)** | `iosApp/iosAppUITests/IcecFlowUITests.swift` (`xcodebuild test`) | `testMochiEditFlow`: 팔레트 `Mochi` → 드래그 변형 → Undo/Redo → 원본 비교 → 저장 → Result → `Edit again` 복원 → 이탈 확인 Dialog |
 | **Android API 24~27 수동 호환성 프로토콜 (T8)** | API 24·27 에뮬레이터/실기기 수동 실행 (실행 불가 시 `NOT VERIFIED` 보고, D13) | `drawBitmapMesh` 미리보기와 소프트웨어 `drawVertices` 저장 대조: 크래시 0건, 경계 줄 0px, 채널 색 오차 ≤ ±2/255 |
@@ -554,7 +575,7 @@ interface PhotoLibrary {
 | `AC-04` | `MochiPhysicsEngineTest`, `MochiEditViewModelTest` | 반경 `radiusRatio * 0.5f` 내 드래그 시 고정점 수 불변, 대상 고정점의 `rawDelta`만 갱신 |
 | `AC-05` | `MochiPhysicsEngineTest` | 놓기 후 스프링(`f=3Hz, ζ=0.75`) 정착 조건 도달 시 `currentDelta == targetDelta`, `isPhysicsActive == false`(`0fps`) |
 | `AC-06` | `MochiEditViewModelTest`, `ZoomTest`, `testMochiEditFlow` | 2손가락 감지 시 `DeformDragCancel`/`MaskStrokeCancel`로 직전 상태 원복, `ZoomState.scale in 1f..4f`, 빈 영역 `0px` |
-| `AC-07` | `MochiMaskBufferTest`, `MochiMeshDeformerTest` | 브러시 `> 0`, 지우개 중심 1회 `0`, 페더링 경계 반복 `0` 도달(`< 0.5/255`), 고정 영역 정점 변위 `== 0f`, 전부 `0` 시 `hasCustomMask == false` |
+| `AC-07` | `MochiMaskBufferTest`, `MochiMeshDeformerTest` | 브러시 `> 0`, 지우개 중심 1회 `0`, 페더링 `a >= 0.05` 구간 반복 `0` 도달(최외곽 링 제약은 4절 참조), 고정 영역 정점 변위 `== 0f`, 전부 `0` 시 `hasCustomMask == false` |
 | `AC-08` | `MochiEditViewModelTest` (Fake `FaceDetector`) | 검출 성공 시 `FaceBounds` 내부 마스크 `> 0`, 얼굴 0개·예외·10초 초과 3분기 비차단 Snackbar 발행 및 `Mask` 모드 유지 |
 | `AC-09` | `MochiMeshDeformerTest` | `intensity=1.0`, `radius=0.30`, 8점 중첩 전수 검사: 외곽 정점 변위 `== 0f`, 모든 셀의 4개 대각선 삼각형 `signedArea >= 0.15 * originalArea` |
 | `AC-10` | `MochiEditViewModelTest` | Undo 20단계 상한(21번째 추가 시 가장 오래된 항목 삭제), Redo 초기화, `ZoomState`·모드 유지, `isComparingOriginal` 해제, `ResetDeform` 마스크 유지 + `Undo` 복원 |
