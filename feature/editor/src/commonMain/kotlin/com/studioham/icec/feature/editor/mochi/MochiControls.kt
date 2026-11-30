@@ -47,8 +47,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.selected
@@ -95,19 +97,23 @@ import kotlin.math.roundToInt
 
 // The controls under the photo: Figma 651:387 (변형) and 651:454 (영역 지정), Wiki ui-ux-spec 편집 화면 배치.
 
-/** History tools, mode tabs, the mode panel and `저장`, scrolling when the window is short or the font large. */
+/**
+ * History tools, mode tabs, the mode panel and `저장`, scrolling only when [modifier] caps them under their height.
+ * [roomy]: the window is as tall as the Figma frame, so the panel keeps the Figma gap above `저장`.
+ */
 @Composable
 internal fun MochiControls(
     state: MochiUiState,
     onIntent: (MochiIntent) -> Unit,
     modifier: Modifier = Modifier,
+    roomy: Boolean = false,
 ) {
     // What the view model takes now; it ignores the rest, and the controls show it.
     val idle = state.imageLoaded && !state.autoMaskLoading
     // The save button stays in view; the rest scrolls when the window is short.
     Column(modifier) {
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-            Controls(state, idle, onIntent)
+            Controls(state, idle, roomy, onIntent)
         }
         SaveButton(state.canSave, { onIntent(MochiIntent.ClickSave) })
     }
@@ -117,6 +123,7 @@ internal fun MochiControls(
 private fun Controls(
     state: MochiUiState,
     idle: Boolean,
+    roomy: Boolean,
     onIntent: (MochiIntent) -> Unit,
 ) {
     Column {
@@ -141,15 +148,27 @@ private fun Controls(
             )
         }
         ModeTabs(state.toolMode, idle, { onIntent(MochiIntent.SelectToolMode(it)) })
-        // Figma 651:387 · 651:454: one panel height for both modes, so the photo and the tools stay put.
-        Box(Modifier.heightIn(min = PanelHeight)) {
-            // Gate 3: a 150ms EaseOut crossfade with the height changed at once; Reduce Motion switches at once.
-            AnimatedContent(state.toolMode, transitionSpec = { panelTransition(state.reduceMotion) }) { mode ->
+        val panel =
+            @Composable { mode: MochiToolMode ->
                 when (mode) {
                     MochiToolMode.Deform -> DeformPanel(state.params, idle, onIntent)
                     MochiToolMode.Mask -> MaskPanel(state, idle, onIntent)
                 }
             }
+        // Figma 651:387 · 651:454: both modes get the taller panel's height, so the photo and the tools stay put.
+        Layout(
+            content = {
+                // Gate 3: a 150ms EaseOut crossfade with the height changed at once; Reduce Motion switches at once.
+                AnimatedContent(state.toolMode, transitionSpec = { panelTransition(state.reduceMotion) }) { panel(it) }
+                // Measured only, never placed: not drawn, not touched, and hidden from screen readers.
+                MochiToolMode.entries.forEach { Box(Modifier.clearAndSetSemantics {}) { panel(it) } }
+            },
+        ) { measurables, constraints ->
+            val free = constraints.copy(minHeight = 0)
+            val tallest = measurables.drop(1).maxOf { it.measure(free).height }
+            val height = if (roomy) maxOf(tallest, RoomyPanelHeight.roundToPx()) else tallest
+            val shown = measurables.first().measure(constraints.copy(minHeight = height, maxHeight = maxOf(height, constraints.maxHeight)))
+            layout(shown.width, height) { shown.place(0, 0) }
         }
     }
 }
@@ -158,7 +177,7 @@ private fun Controls(
  * Figma 651:387 · 651:454: 350dp from the mode tabs to the save button, less the button's own 16dp top padding. The
  * taller mask panel (about 271dp) ends 80dp above the button, the last deform slider 184dp.
  */
-private val PanelHeight = 334.dp
+private val RoomyPanelHeight = 334.dp
 
 private fun panelTransition(reduceMotion: Boolean): ContentTransform {
     val fade = tween<Float>(150, easing = EaseOut)

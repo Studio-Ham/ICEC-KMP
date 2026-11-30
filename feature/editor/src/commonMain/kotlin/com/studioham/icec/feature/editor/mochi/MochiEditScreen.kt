@@ -202,12 +202,13 @@ internal fun MochiEditContent(
                 val width = maxWidth
                 val height = maxHeight
                 val split = hingeSplit(area, hinges, with(px) { MinHingePane.toPx() })
+                val roomy = height >= RoomyHeight
                 when {
                     split?.vertical == true -> {
                         Row {
                             photo(Modifier.width(with(px) { split.first.toDp() }).fillMaxHeight())
                             Spacer(Modifier.width(with(px) { split.gap.toDp() }))
-                            MochiControls(state, onIntent, Modifier.weight(1f))
+                            MochiControls(state, onIntent, Modifier.weight(1f), roomy)
                         }
                     }
 
@@ -215,7 +216,7 @@ internal fun MochiEditContent(
                         Column {
                             photo(Modifier.height(with(px) { split.first.toDp() }).fillMaxWidth())
                             Spacer(Modifier.height(with(px) { split.gap.toDp() }))
-                            MochiControls(state, onIntent, Modifier.weight(1f))
+                            MochiControls(state, onIntent, Modifier.weight(1f), roomy)
                         }
                     }
 
@@ -224,16 +225,16 @@ internal fun MochiEditContent(
                         Row {
                             photo(Modifier.weight(1f))
                             Box(Modifier.width(minOf(390.dp, width / 2)).fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
-                                MochiControls(state, onIntent)
+                                MochiControls(state, onIntent, roomy = roomy)
                             }
                         }
                     }
 
-                    // The photo keeps at least 40% of the height; the controls scroll.
+                    // The photo takes the height the controls leave; the controls scroll only to keep the photo's minimum.
                     else -> {
                         Column {
                             photo(Modifier.weight(1f))
-                            MochiControls(state, onIntent, Modifier.heightIn(max = height * 0.6f))
+                            MochiControls(state, onIntent, Modifier.heightIn(max = (height - PhotoMinHeight).coerceAtLeast(0.dp)), roomy)
                         }
                     }
                 }
@@ -313,6 +314,12 @@ internal fun NoticeSnackbar(
 
 /** The narrowest pane the tool rows and the 48dp sliders fit: the tool palette's hinge pane (spec 도구 팔레트와 힌지). */
 private val MinHingePane = 253.dp
+
+/** The area label, the canvas padding and about 80dp of photo. */
+private val PhotoMinHeight = 150.dp
+
+/** The Figma frame (884dp) under the 56dp top bar: from here the panel keeps the Figma gap above `저장`. */
+private val RoomyHeight = 828.dp
 private val SnackbarFill = Color(0xFF1C1C1C)
 
 @Preview
