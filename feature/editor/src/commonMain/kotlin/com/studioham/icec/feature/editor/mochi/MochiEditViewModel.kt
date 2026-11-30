@@ -118,7 +118,10 @@ class MochiEditViewModel(
             }
 
             is MochiIntent.ChangeBrushSize -> {
-                if (editable() != null) _state.update { it.copy(brushRadiusRatio = intent.ratio.coerceIn(0.03f, 0.20f)) }
+                // coerceIn keeps a NaN, and the slider's rounded percent throws on it.
+                if (editable() != null && intent.ratio.isFinite()) {
+                    _state.update { it.copy(brushRadiusRatio = intent.ratio.coerceIn(0.03f, 0.20f)) }
+                }
             }
 
             MochiIntent.RunAutoFaceMask -> {

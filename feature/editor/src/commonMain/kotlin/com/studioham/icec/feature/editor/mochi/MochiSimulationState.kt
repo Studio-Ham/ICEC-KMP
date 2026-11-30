@@ -136,7 +136,6 @@ internal class MochiSimulationState(
     fun accessibilityPoint(): Offset? {
         if (grabbable(0.5f, 0.5f, alphaAt(0.5f, 0.5f))) return Offset(0.5f, 0.5f)
         // At a map pixel center the alpha map holds the preview pixel there, so the scan agrees with grabPoint.
-        // ponytail: map resolution; an opaque area thinner than a map pixel goes unseen. Scan the preview if that matters.
         var best: Offset? = null
         var bestDistance = Float.MAX_VALUE
         for (y in 0 until mask.height) {
@@ -147,6 +146,32 @@ internal class MochiSimulationState(
                 val dv = (v - 0.5f) * physics.scaleY
                 val distance = du * du + dv * dv
                 if (distance < bestDistance && grabbable(u, v, alphaMap?.alphaAt(u, v) ?: 1f)) {
+                    best = Offset(u, v)
+                    bestDistance = distance
+                }
+            }
+        }
+        return best ?: previewPoint()
+    }
+
+    /**
+     * N01: the same search over the preview pixels, row by row, for an opaque area thinner than a map pixel. It runs
+     * only when the map finds nothing; without alpha the mask, at map size, has nothing finer to find.
+     */
+    private fun previewPoint(): Offset? {
+        if (alphaMap == null || alphaMap.isFullyTransparent) return null
+        val row = IntArray(image.width)
+        var best: Offset? = null
+        var bestDistance = Float.MAX_VALUE
+        for (y in 0 until image.height) {
+            image.readPixels(row, startY = y, height = 1)
+            val v = (y + 0.5f) / image.height
+            val dv = (v - 0.5f) * physics.scaleY
+            for (x in 0 until image.width) {
+                val u = (x + 0.5f) / image.width
+                val du = (u - 0.5f) * physics.scaleX
+                val distance = du * du + dv * dv
+                if (distance < bestDistance && grabbable(u, v, (row[x] ushr 24) / 255f)) {
                     best = Offset(u, v)
                     bestDistance = distance
                 }
