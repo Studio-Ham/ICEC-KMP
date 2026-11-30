@@ -14,7 +14,7 @@ ICEC는 `PhotoPreview`(도구 팔레트)의 3번째 도구로 "모찌 이미지 
 1. **모듈 및 Navigation 경계**: [모듈 경계](../architecture/module-boundaries.md)와 [애플리케이션 아키텍처](../architecture/application-architecture.md)에 `Route.MochiEdit(photoId)`를 추가합니다. 신규 `:feature:mochi` 모듈을 만들지 `:feature:editor` 하위 패키지로 둘지 결정해야 합니다. 또한 `Architecture v1`은 feature 모듈의 네이티브 `Bitmap`/`UIImage`/`CGImage` 직접 의존을 금지합니다.
 2. **메쉬 변형 렌더링 경로**: Compose Multiplatform 1.12.2에는 `DrawScope.drawVertices`가 없고 `Canvas.drawVertices`만 있습니다. Android 공식 Hardware Acceleration 문서와 `android.jar` 검증 결과, `Canvas.drawVertices` 하드웨어 가속은 API 29부터 지원하고 `Canvas.drawBitmapMesh` 하드웨어 가속은 API 18부터 지원합니다. 또한 iOS `ImageShader`는 Skiko `SamplingMode.DEFAULT`(최근접 보간)를 사용합니다.
 3. **고주사율 상태 분리**: 60/120fps 물리 적분 결과를 매 프레임 `StateFlow<UiState>`에 복사하면 전체 화면 recomposition과 GC 부하가 발생합니다.
-4. **대용량 이미지 사전 상한과 iOS 투명 PNG 보존**: Gate 2 결정 D5는 사후 `OutOfMemoryError` catch 대신 이미지 로드 시 플랫폼별 사전 픽셀 상한으로 저장 해상도를 결정합니다. 기존 `IosPhotoLibrary.kt:330`의 `toImageBitmap()`(`UIImageJPEGRepresentation`) 변환은 PNG 알파를 손실하지만, 기존 화면의 회귀를 막아야 합니다(D12).
+4. **대용량 이미지 사전 상한과 iOS 투명 PNG 보존**: Gate 2 결정 D5는 사후 `OutOfMemoryError` catch 대신 이미지 로드 시 플랫폼별 사전 픽셀 상한으로 저장 해상도를 결정합니다. 기존 `IosPhotoLibrary.kt:343`의 `toImageBitmap()`(`UIImageJPEGRepresentation`) 변환은 PNG 알파를 손실하지만, 기존 화면의 회귀를 막아야 합니다(D12).
 
 ## Options
 
@@ -44,14 +44,19 @@ ICEC는 `PhotoPreview`(도구 팔레트)의 3번째 도구로 "모찌 이미지 
 
 각 결정에서 **2번**을 선택합니다.
 
-1. **모듈 경계**: 모찌 변형 기능은 `:feature:editor`의 `com.studioham.icec.feature.editor.mochi` 패키지에 둡니다. 공개 표면은 `MochiEditScreen`, `MochiEditViewModel`, 그 공개 시그니처가 요구하는 계약 타입(`MochiToolMode`, `MaskBrushTool`, `MochiParams`, `MochiNotice`, `MochiUiState`, `MochiIntent`, `MochiEffect`)과 `MochiSaveSnapshot`(`public` 클래스, 생성자·속성 `internal`)으로 제한합니다. `Route.MochiEdit(photoId)`는 `PhotoPreview` 위에 `push`하고, 저장 성공 시 기존 `Route.Result(savedPhotoId)`를 변경 없이 `push`합니다. 네이티브 이미지·캔버스 어댑터(`MeshCanvas`, `MaskOverlaySurface`)는 `:platform:media`의 하위 패키지 `com.studioham.icec.media.graphics`에 격리해 `:feature:editor`를 100% `commonMain`으로 유지합니다(`expect class MaskOverlaySurface`를 위해 `:platform:media`에 `-Xexpect-actual-classes` 설정).
+1. **모듈 경계**:
+   - 모찌 변형 기능은 `:feature:editor`의 `com.studioham.icec.feature.editor.mochi` 패키지에 둡니다.
+   - 공개 표면은 `MochiEditScreen`, `MochiEditViewModel`, `MochiSaveSnapshot`(`public` 클래스, 생성자·속성 `internal`)과 공개 시그니처 계약 타입으로 제한합니다. 계약 타입은 `MochiToolMode`, `MaskBrushTool`, `MochiParams`, `MochiNotice`, `MochiUiState`, `MochiIntent`, `MochiEffect`입니다.
+   - `Route.MochiEdit(photoId)`는 `PhotoPreview` 위에 `push`하고, 저장 성공 시 기존 `Route.Result(savedPhotoId)`를 변경 없이 `push`합니다.
+   - 네이티브 이미지·캔버스 어댑터(`MeshCanvas`, `MaskOverlaySurface`)는 `:platform:media`의 `com.studioham.icec.media.graphics`에 격리합니다. 이로써 `:feature:editor`는 100% `commonMain`을 유지합니다(`expect class MaskOverlaySurface`용 `-Xexpect-actual-classes` 설정).
 2. **공통 물리·메쉬와 렌더링**:
    - 감쇠 스프링 물리(`MochiPhysicsEngine`), 메쉬 변형·안티폴드(`MochiMeshDeformer`, `displacementUv` 정본), 8비트 마스크(`MochiMaskBuffer`, `vertexWeights` 소유)는 순수 Kotlin(`commonMain`)으로 구현합니다.
    - 공통 삼각형 인덱스 `mochiMeshIndices`와 역변환 `toOriginal`은 Android `drawBitmapMesh`와 같은 좌상–우하 분할 `(v00, v01, v11)`·`(v00, v11, v10)`으로 통일합니다(D01).
    - 화면 미리보기(Android API 29+, iOS)와 오프스크린 저장(Android API 24~37, iOS)은 공통 `Canvas.drawVertices(vertices, BlendMode.Modulate, paint)` + `Color.White` 정점 색을 사용합니다. 커스텀 마스크 저장 시 `MochiSaveSnapshot`의 `maskWeights`로 가중치 0 픽셀을 원본으로 복원하는 이진 합성(`DstIn`·`DstOver`)을 추가합니다(D02).
-   - Android API 24~28 화면 미리보기는 `com.studioham.icec.media.graphics.drawMeshGrid`에서 지연 평가로 `Vertices`와 `BitmapShader` 생성을 건너뛰고 `paint.shader = null`, `FilterQuality.Low`(`isFilterBitmap = true`)로 `nativeCanvas.drawBitmapMesh`를 호출합니다(API 18+ 하드웨어 가속, 추가 비트맵 없음).
+   - Android API 24~28 화면 미리보기는 `com.studioham.icec.media.graphics.drawMeshGrid`에서 지연 평가로 `Vertices`와 `BitmapShader` 생성을 건너뜁니다. `paint.shader = null`과 `FilterQuality.Low`(`isFilterBitmap = true`)를 설정해 `nativeCanvas.drawBitmapMesh`를 호출합니다(API 18+ 하드웨어 가속, 추가 비트맵 없음).
    - iOS `ImageShader`는 `com.studioham.icec.media.graphics.createLinearImageShader`에서 `SamplingMode.LINEAR`를 명시하고 `.asComposeShader()`로 변환합니다.
-   - 마스크 오버레이는 `com.studioham.icec.media.graphics.MaskOverlaySurface`가 단일 버퍼를 재사용해 프레임당 힙 할당을 0으로 유지합니다(Android는 dirty rect `setPixels`, iOS는 dirty rect만 Kotlin 버퍼에 premultiplied `BGRA_8888`로 기록한 뒤 전체 `ByteArray`를 `installPixels`로 재연결). 변형 사진 위 오버레이 렌더링은 두 번째 `MochiRenderer`(`MochiSimulationState.maskRenderer`)를 공유하며, iOS 픽셀 변경 시 `invalidate(imageChanged = true)`로 셰이더를 재생성합니다(D01).
+   - 마스크 오버레이는 `com.studioham.icec.media.graphics.MaskOverlaySurface`가 단일 버퍼를 재사용해 프레임당 힙 할당을 0으로 유지합니다. Android는 dirty rect `setPixels`를 사용하고, iOS는 dirty rect만 Kotlin 버퍼에 premultiplied `BGRA_8888`로 기록한 뒤 전체 `ByteArray`를 `installPixels`로 재연결합니다.
+   - 변형 사진 위 오버레이 렌더링은 두 번째 `MochiRenderer`(`MochiSimulationState.maskRenderer`)를 공유하며, iOS 픽셀 변경 시 `invalidate(imageChanged = true)`로 셰이더를 재생성합니다(D01).
    - Reduce Motion 감지는 Compose 공통 `MotionDurationScale.scaleFactor == 0f`를 읽고 `LaunchedEffect(reduceMotion)` 안에서 `MochiIntent.UpdateReduceMotion`으로 전달합니다(별도 `expect/actual` 없음, D13).
 3. **고주사율 상태 분리**: `MochiUiState`(`StateFlow`)와 60/120fps 시뮬레이션 버퍼(`MochiSimulationState`, draw-phase `frameTick`, `runsFrameLoop`/`runFrames`, `MochiRenderer` 내부 `Vertices`·`Shader` 캐시)를 분리합니다. `withFrameNanos` 루프는 물리 활성 및 포그라운드 상태에서만 실행하고 정착·백그라운드 시 `0fps`로 중단합니다.
 4. **사전 픽셀 상한, 백그라운드 저장 유지와 iOS 알파 보존**:
@@ -79,12 +84,18 @@ ICEC는 `PhotoPreview`(도구 팔레트)의 3번째 도구로 "모찌 이미지 
 
 ### 확인 완료 (T1~T8 · FIX1~FIX4, `feat/mochi-deformation` `3f7323e`, P6-A3 Gate PASS WITH ISSUES)
 
-- `./gradlew spotlessCheck assembleDebug :androidApp:bundleRelease test allTests`: 총 246건 통과(`commonTest` 107건 × Android/iOS + `androidHostTest` 6건 + `iosTest` 26건). 모찌 단위 테스트(`SaveResolutionPolicyTest` 5, `MochiPhysicsEngineTest` 12, `MochiMeshDeformerTest` 7, `MochiMaskBufferTest` 10, `MochiEditViewModelTest` 24, `MochiLayoutTest` 2, `BackStackTest` 7, `AdaptiveTest` 4, `ZoomTest` 5), `DecodeSizeTest` 6건 통과.
-- `./gradlew :platform:media:iosSimulatorArm64Test :feature:editor:iosSimulatorArm64Test`: `IosPhotoDecodeTest` 5건, `MeshCanvasTest` 4건(반투명 오버레이 premultiplied RGB 오차 포함), `MochiRenderSaveTest` 5건(마스크 가중치 0 픽셀 원본 복원 포함), `MochiViewModelSaveTest` 2건 통과.
-- iOS UI 테스트: `IcecFlowUITests` 6/6 통과(iPhone 17 Pro, iOS 26.4.1, `testMochiEditFlow` 무변경 — 드래그 변형, Undo/Redo, 원본 비교, 저장, Result `Edit again`, 핀치 줌 AC-06, 얼굴 자동 선택 AC-08, 이탈 Dialog).
+- `./gradlew spotlessCheck assembleDebug :androidApp:bundleRelease test allTests`: 총 246건 통과(`commonTest` 107건 × Android/iOS + `androidHostTest` 6건 + `iosTest` 26건).
+  - 모찌 공통 단위 테스트: `SaveResolutionPolicyTest` 5, `MochiPhysicsEngineTest` 12, `MochiMeshDeformerTest` 7, `MochiMaskBufferTest` 10, `MochiEditViewModelTest` 24, `MochiLayoutTest` 2.
+  - 연동·Android 테스트: `BackStackTest` 7, `AdaptiveTest` 4, `ZoomTest` 5, `DecodeSizeTest` 6건 통과.
+- `./gradlew :platform:media:iosSimulatorArm64Test :feature:editor:iosSimulatorArm64Test`:
+  - `IosPhotoDecodeTest` 5건, `MeshCanvasTest` 4건(반투명 오버레이 premultiplied RGB 오차 포함) 통과.
+  - `MochiRenderSaveTest` 5건(마스크 가중치 0 픽셀 원본 복원 포함), `MochiViewModelSaveTest` 2건 통과.
+- iOS UI 테스트 (iPhone 17 Pro, iOS 26.4.1): FIX3 후 `IcecFlowUITests` 6/6 통과, FIX4 후 `testMochiEditFlow` 통과(Swift 파일 무변경). 검증 흐름은 드래그 변형, Undo/Redo, 원본 비교, 저장, Result `Edit again`, 핀치 줌 AC-06, 얼굴 자동 선택 AC-08, 이탈 Dialog입니다.
 
 ### 승격 전 확인 예정 · 미검증 (`NOT VERIFIED`)
 
 - Android API 24·27 에뮬레이터·실기기 수동 검증(`NOT VERIFIED`): 크래시 0건, 경계 줄 0px, 기준 렌더 대비 채널 색 오차 `≤ ±2/255`.
-- AC-21 실기기 벤치마크(`NOT VERIFIED`, Pixel_10_Pro API 37 에뮬레이터 참고값 `p95 21ms`·유휴 `0fps`만 확보): 60Hz ≥ 55fps(`p95 ≤ 16.7ms`), 120Hz ≥ 90fps(`p95 ≤ 11.1ms`), 유휴 `0fps`, 12MP 저장 ≤ 1.5초, 48MP·파노라마 OOM 0건, 메쉬 칸 수(`32×48`·`40×60`·`48×72`) 확정 실험.
+- AC-21 실기기 벤치마크(`NOT VERIFIED`, Pixel_10_Pro API 37 에뮬레이터 참고값 `p95 21ms`·유휴 `0fps`만 확보):
+  - 목표: 60Hz ≥ 55fps(`p95 ≤ 16.7ms`), 120Hz ≥ 90fps(`p95 ≤ 11.1ms`), 유휴 `0fps`, 12MP 저장 ≤ 1.5초, 48MP·파노라마 OOM 0건.
+  - 메쉬 칸 수(`32×48`·`40×60`·`48×72`) 확정 실험.
 - TalkBack/VoiceOver 수동 점검, iOS 글자 200%, iOS Reduce Motion 실시간 반영, iOS `keepAlive` 백그라운드 연장(`NOT VERIFIED`).
