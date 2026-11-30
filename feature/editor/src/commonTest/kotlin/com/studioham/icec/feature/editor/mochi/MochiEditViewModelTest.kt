@@ -650,6 +650,22 @@ class MochiEditViewModelTest {
         }
 
     @Test
+    fun theAccessibilityPinFindsAnOpaqueLineThinnerThanTheMap() =
+        runTest {
+            // N01: only the column x = 500 of 2048 px is opaque; the 512px map samples x = 498 and 502.
+            val screen = open(FakeLibrary(FakeImage(2048, 512) { x, _ -> if (x == 500) 255 else 0 }))
+            assertTrue(screen.state.canAccessibilityAddCenterDeform)
+            screen.send(AccessibilityAddCenterDeform)
+            assertEquals(1, screen.state.pinnedPointCount)
+            val pin =
+                screen.sim.physics
+                    .pins()
+                    .single()
+            assertEquals(500.5f / 2048, pin.originU, 1e-4f)
+            assertEquals(0.5f, pin.originV, 0.01f)
+        }
+
+    @Test
     fun aThinOpaqueAreaGrabs() =
         runTest {
             // AC-14: only the column x = 0 of 2048 px is opaque; the 512px alpha map samples past it.
@@ -676,7 +692,10 @@ class MochiEditViewModelTest {
                 MaskStrokeMove(0.5f, Float.NaN),
                 MaskStrokeEnd,
             )
+            // The slider shows the size as a rounded percent; a NaN there throws.
+            screen.send(ChangeBrushSize(Float.NaN), ChangeBrushSize(Float.POSITIVE_INFINITY))
 
+            assertEquals(0.08f, screen.state.brushRadiusRatio)
             assertEquals(pins, screen.sim.physics.pins())
             assertEquals(MochiParams(), screen.state.params)
             assertFalse(screen.state.hasCustomMask)
