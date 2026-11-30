@@ -124,6 +124,9 @@ internal class MochiMaskBuffer(
     private var lastX = 0f
     private var lastY = 0f
 
+    /** A copy of the blurred mask, the [weightAt] source, for the save. */
+    fun copyWeights(): ByteArray = blurred.copyOf()
+
     /** The blurred mask at photo point (u, v), 0..1. */
     fun weightAt(
         u: Float,

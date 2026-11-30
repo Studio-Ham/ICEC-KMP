@@ -137,12 +137,12 @@ class MochiPhysicsEngineTest {
             var time = 0f
             val samples = mutableListOf(0.10f, 0.15f)
             var frame = 0L
-            engine.step(0L)
+            engine.step(0L) // The loop's first frame integrates one 60Hz frame.
             while (engine.isActive && time < 2f) {
                 frame++
                 val nanos = frame * 1_000_000_000L / 240 // 240Hz frames, to see the peak
                 engine.step(nanos)
-                time = nanos * 1e-9f
+                time = nanos * 1e-9f + 1f / 60
                 peak = max(peak, engine.curX[0])
                 if (samples.isNotEmpty() && time >= samples.first()) {
                     assertEquals(response(time), engine.curX[0] / target, 0.05f, "t = $time, p = $p")
@@ -179,6 +179,37 @@ class MochiPhysicsEngineTest {
         val capped = engineAfterGap(100_000_000L)
         assertTrue(capped > 0f)
         assertEquals(capped, engineAfterGap(5_000_000_000L))
+    }
+
+    @Test
+    fun theFirstFrameAfterRestMovesTheDraggedPin() {
+        // AC-02: the frame loop starts on the drag, so its first frame must move the pin; no earlier step primes it.
+        val engine = MochiPhysicsEngine(1000, 1000)
+        engine.grab(0.5f, 0.5f, 0.5f, 0.5f)
+        engine.drag(0.55f, 0.5f)
+        engine.step(123_456_789L)
+        assertTrue(engine.curX[0] > 0f, "first frame moved ${engine.curX[0]}")
+    }
+
+    @Test
+    fun nonFiniteInputChangesNothing() {
+        val engine = MochiPhysicsEngine(1000, 1000)
+        assertFalse(engine.grab(Float.NaN, 0.5f, 0.5f, 0.5f))
+        assertFalse(engine.grab(0.5f, 0.5f, Float.POSITIVE_INFINITY, 0.5f))
+        assertEquals(0, engine.pinCount)
+
+        engine.pin(0.5f, 0.5f, 0.05f, 0f)
+        val pins = engine.pins()
+        assertTrue(engine.grab(0.5f, 0.5f, 0.5f, 0.5f))
+        engine.drag(Float.NaN, 0.5f)
+        engine.drag(0.5f, Float.NEGATIVE_INFINITY)
+        assertFalse(engine.release()) // still where it started: no change, no Undo step
+        assertEquals(pins, engine.pins())
+
+        engine.params = MochiParams(intensity = Float.NaN, radiusRatio = Float.POSITIVE_INFINITY)
+        assertTrue(engine.radius.isFinite() && engine.maxDelta.isFinite() && engine.bulge.isFinite())
+        engine.run(1f)
+        assertTrue(engine.curX[0].isFinite() && engine.curY[0].isFinite())
     }
 
     @Test

@@ -610,6 +610,93 @@ class MochiEditViewModelTest {
             assertEquals(0, screen.state.pinnedPointCount)
         }
 
+    @Test
+    fun theAccessibilityPinTakesTheGrabbablePointNearestTheCenter() =
+        runTest {
+            // AC-18: a transparent center gives the pin to the nearest opaque point (x = 220 of 400).
+            val hole = open(FakeLibrary(FakeImage(400, 300) { x, _ -> if (x in 120 until 220) 0 else 255 }))
+            assertTrue(hole.state.canAccessibilityAddCenterDeform)
+            hole.send(AccessibilityAddCenterDeform)
+            assertEquals(1, hole.state.pinnedPointCount)
+            val pin =
+                hole.sim.physics
+                    .pins()
+                    .single()
+            assertEquals(220.5f / 400, pin.originU, 0.003f)
+            assertEquals(0.5f, pin.originV, 0.01f)
+
+            // A center outside the painted area: the pin goes to the nearest painted point.
+            val masked = open()
+            masked.send(SelectToolMode(MochiToolMode.Mask), MaskStrokeStart(0.85f, 0.5f), MaskStrokeEnd)
+            assertTrue(masked.state.canAccessibilityAddCenterDeform)
+            masked.send(AccessibilityAddCenterDeform)
+            assertEquals(1, masked.state.pinnedPointCount)
+            val origin =
+                masked.sim.physics
+                    .pins()
+                    .single()
+            assertTrue(masked.sim.mask.weightAt(origin.originU, origin.originV) >= MIN_WEIGHT)
+            assertTrue(origin.originU in 0.6f..0.85f, "nearest painted point ${origin.originU}")
+
+            // Paint over transparent pixels only: nothing can move, so the action goes away.
+            val none = open(FakeLibrary(FakeImage(400, 300) { x, _ -> if (x < 200) 0 else 255 }))
+            none.send(SelectToolMode(MochiToolMode.Mask), MaskStrokeStart(0.2f, 0.5f), MaskStrokeEnd)
+            assertTrue(none.state.hasCustomMask)
+            assertFalse(none.state.canAccessibilityAddCenterDeform)
+            none.send(AccessibilityAddCenterDeform)
+            assertEquals(0, none.state.pinnedPointCount)
+            none.send(ClearMaskAll)
+            assertTrue(none.state.canAccessibilityAddCenterDeform)
+        }
+
+    @Test
+    fun aThinOpaqueAreaGrabs() =
+        runTest {
+            // AC-14: only the column x = 0 of 2048 px is opaque; the 512px alpha map samples past it.
+            val screen = open(FakeLibrary(FakeImage(2048, 512) { x, _ -> if (x == 0) 255 else 0 }))
+            assertFalse(screen.state.isFullyTransparent)
+            screen.drag(0.0002f, 0.5f)
+            assertEquals(1, screen.state.pinnedPointCount)
+            screen.drag(0.5f, 0.5f)
+            assertEquals(1, screen.state.pinnedPointCount)
+        }
+
+    @Test
+    fun nonFiniteInputLeavesTheEditAsItWas() =
+        runTest {
+            val screen = open()
+            screen.drag(0.3f, 0.5f)
+            val pins = screen.sim.physics.pins()
+
+            screen.send(DeformDragStart(0.3f, 0.5f), DeformDragMove(Float.NaN, 0.5f), DeformDragEnd)
+            screen.send(PreviewParams(MochiParams(intensity = Float.NaN)), CommitParams(MochiParams(radiusRatio = Float.NaN)))
+            screen.send(
+                SelectToolMode(MochiToolMode.Mask),
+                MaskStrokeStart(Float.NaN, 0.5f),
+                MaskStrokeMove(0.5f, Float.NaN),
+                MaskStrokeEnd,
+            )
+
+            assertEquals(pins, screen.sim.physics.pins())
+            assertEquals(MochiParams(), screen.state.params)
+            assertFalse(screen.state.hasCustomMask)
+            assertTrue(
+                screen.sim.deformer.displacementUv
+                    .all { it.isFinite() },
+            )
+        }
+
+    @Test
+    fun theSaveKeepsTheAppAliveFromDecodeToTheLibrary() =
+        runTest {
+            val library = FakeLibrary()
+            val screen = open(library)
+            screen.drag(0.3f, 0.5f)
+            screen.save()
+            // The load decodes once; the save decodes, renders and writes inside one keepAlive.
+            assertEquals(listOf("decode", "begin", "decode", "save", "end"), library.calls)
+        }
+
     private class Screen(
         val viewModel: MochiEditViewModel,
         val effects: List<MochiEffect>,
@@ -695,6 +782,7 @@ class MochiEditViewModelTest {
         private val saveGate: CompletableDeferred<Unit>? = null,
     ) : PhotoLibrary {
         val decodeSizes = mutableListOf<Int>()
+        val calls = mutableListOf<String>()
 
         override val saveResolutionCap = SaveResolutionCap(maxPixels = 12_600_000L, maxLongSidePx = 4096)
 
@@ -724,10 +812,21 @@ class MochiEditViewModelTest {
             maxSidePx: Int,
         ): ImageBitmap {
             decodeSizes += maxSidePx
+            calls += "decode"
             return image ?: error("unreadable")
         }
 
+        override suspend fun <T> keepAlive(block: suspend () -> T): T {
+            calls += "begin"
+            try {
+                return block()
+            } finally {
+                calls += "end"
+            }
+        }
+
         override suspend fun save(image: ImageBitmap): String {
+            calls += "save"
             saveGate?.await()
             saveFailure?.let { throw it }
             return "new"

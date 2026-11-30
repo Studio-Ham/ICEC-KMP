@@ -68,6 +68,33 @@ class MochiRenderSaveTest {
     }
 
     @Test
+    fun everyPixelTheMaskFixesSavesUnchanged() {
+        // AC-12: a cell triangle across the mask edge moves its weight-0 pixels too; the save must keep them.
+        // A busy texture, so a shift under a pixel changes the color.
+        val source = image(WIDTH, HEIGHT) { x, y -> Color(x * 37 % 256, y * 53 % 256, x * y % 256) }
+        val original = source.argb()
+        val physics = MochiPhysicsEngine(WIDTH, HEIGHT)
+        physics.restore(listOf(PinnedDeformPoint(0.35f, 0.5f, rawDeltaX = 0.08f, rawDeltaY = 0.04f)))
+        val deformer = MochiMeshDeformer(physics)
+        val mask =
+            MochiMaskBuffer(WIDTH, HEIGHT, deformer.mesh).apply {
+                assertTrue(fillFaces(listOf(FaceBounds(0.25f, 0.3f, 0.45f, 0.7f))))
+                assertTrue(flush())
+            }
+        deformer.update(mask)
+        val snapshot = deformer.snapshot()
+
+        val saved = renderMochiOffscreen(source, snapshot).argb()
+
+        val fixed = BooleanArray(WIDTH * HEIGHT) { mask.weightAt((it % WIDTH + 0.5f) / WIDTH, (it / WIDTH + 0.5f) / HEIGHT) == 0f }
+        val stillCells = snapshot.fixedPixels(WIDTH, HEIGHT)
+        assertTrue(fixed.indices.count { fixed[it] && !stillCells[it] } > 0, "Some weight-0 pixels sit in moving cells")
+        assertTrue(saved.indices.count { !fixed[it] && saved[it] != original[it] } > 100, "Painted pixels must move")
+        val changed = saved.indices.filter { fixed[it] && saved[it] != original[it] }
+        assertEquals(emptyList(), changed.map { "${it % WIDTH},${it / WIDTH}" }, "Weight-0 pixels changed")
+    }
+
+    @Test
     fun transparentPixelsSaveWhite() {
         // Transparent left half, a 50% blue band, then opaque gradient; the pin sits in the opaque part.
         val source =

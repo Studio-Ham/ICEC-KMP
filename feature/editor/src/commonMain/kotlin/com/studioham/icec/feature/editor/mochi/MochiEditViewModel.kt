@@ -85,6 +85,7 @@ class MochiEditViewModel(
             }
 
             is MochiIntent.DeformDragMove -> {
+                // The engine ignores a non-finite finger.
                 simulation?.physics?.drag(intent.u, intent.v)
             }
 
@@ -97,11 +98,11 @@ class MochiEditViewModel(
             }
 
             is MochiIntent.MaskStrokeStart -> {
-                maskStrokeStart(intent.u, intent.v)
+                if (intent.u.isFinite() && intent.v.isFinite()) maskStrokeStart(intent.u, intent.v)
             }
 
             is MochiIntent.MaskStrokeMove -> {
-                maskStrokeMove(intent.u, intent.v)
+                if (intent.u.isFinite() && intent.v.isFinite()) maskStrokeMove(intent.u, intent.v)
             }
 
             MochiIntent.MaskStrokeEnd -> {
@@ -129,11 +130,11 @@ class MochiEditViewModel(
             }
 
             is MochiIntent.PreviewParams -> {
-                previewParams(intent.params)
+                if (intent.params.isFinite()) previewParams(intent.params)
             }
 
             is MochiIntent.CommitParams -> {
-                commitParams(intent.params)
+                if (intent.params.isFinite()) commitParams(intent.params)
             }
 
             MochiIntent.ToggleCompareOriginal -> {
@@ -197,7 +198,7 @@ class MochiEditViewModel(
                 addCenterDeform()
             }
 
-            // The screen owns the ZoomState.
+            // The canvas action resets the ZoomState it owns and never sends this intent (see MochiIntent).
             MochiIntent.AccessibilityResetZoom -> {
                 Unit
             }
@@ -231,6 +232,7 @@ class MochiEditViewModel(
         _state.update {
             it.copy(
                 imageLoaded = true,
+                hasGrabbablePoint = simulation.accessibilityPoint() != null,
                 hasTransparency = transparent,
                 isFullyTransparent = fullyTransparent,
                 willDownscaleOnSave = resolution.willDownscale,
@@ -418,20 +420,20 @@ class MochiEditViewModel(
         record(history.copy(pins = emptyList(), params = MochiParams()), endComparison = true)
     }
 
-    /** AC-18: a pin at the photo center without a drag. */
+    /** AC-18: a pin without a drag, at the photo center or the grabbable point nearest it. */
     private fun addCenterDeform() {
         val simulation = editable() ?: return
         if (!_state.value.canAccessibilityAddCenterDeform) return
+        val origin = simulation.accessibilityPoint() ?: return
         cancelGesture(simulation)
         _state.update { it.copy(isComparingOriginal = false) }
-        // ponytail: the center only; a transparent or fixed center adds nothing. Search for a grabbable point if users hit it.
-        val origin = simulation.grabPoint(0.5f, 0.5f, showsOriginal = false) ?: return
         val physics = simulation.physics
-        if (!physics.grab(origin.x, origin.y, 0.5f, 0.5f)) {
+        // The finger only gives the drag its direction, so it starts on the origin.
+        if (!physics.grab(origin.x, origin.y, origin.x, origin.y)) {
             notice(MochiNotice.MaxPinnedPointsReached)
             return
         }
-        physics.drag(0.5f, 0.5f - physics.radius * CENTER_PULL / physics.scaleY)
+        physics.drag(origin.x, origin.y - physics.radius * CENTER_PULL / physics.scaleY)
         physics.release()
         record(history.copy(pins = physics.pins()))
         simulation.refresh()
@@ -448,9 +450,14 @@ class MochiEditViewModel(
         viewModelScope.launch {
             val error =
                 saveOrError {
-                    val result =
-                        withContext(Dispatchers.Default) { renderForSave(library.decode(photoId, saveMaxSidePx), snapshot) }
-                    _effects.send(MochiEffect.Saved(library.save(result)))
+                    // UX-014: leaving the app keeps the whole save going, the decode and the render too.
+                    val id =
+                        library.keepAlive {
+                            val result =
+                                withContext(Dispatchers.Default) { renderForSave(library.decode(photoId, saveMaxSidePx), snapshot) }
+                            library.save(result)
+                        }
+                    _effects.send(MochiEffect.Saved(id))
                 }
             // UX-016: a failure keeps every edit and shows its Snackbar here.
             _state.update { it.copy(saving = false, saveError = error, saveFailures = it.saveFailures + if (error != null) 1 else 0) }
@@ -500,11 +507,14 @@ class MochiEditViewModel(
                 params = history.params,
                 pinnedPointCount = history.pins.size,
                 hasCustomMask = history.mask != null,
+                hasGrabbablePoint = simulation?.accessibilityPoint() != null,
                 canUndo = undoStack.isNotEmpty(),
                 canRedo = redoStack.isNotEmpty(),
                 isComparingOriginal = it.isComparingOriginal && !endComparison,
             )
         }
+
+    private fun MochiParams.isFinite() = intensity.isFinite() && radiusRatio.isFinite()
 
     private fun MochiSimulationState.maskCopy(): ByteArray? = if (mask.hasCustomMask) mask.copyPixels() else null
 

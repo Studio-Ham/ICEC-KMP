@@ -13,6 +13,9 @@ internal const val MAX_PIN_POINTS = 8
 internal const val FIXED_DT = 1f / 240f
 
 private const val MAX_FRAME_DT = 1f / 30f
+
+/** The first frame of a loop has no earlier frame time: it integrates one nominal 60Hz frame (AC-02). */
+private const val FIRST_FRAME_DT = 1f / 60f
 private const val RAMP_SECONDS = 0.055f
 private const val DRAG_OMEGA = 60f
 private const val DRAG_ZETA = 0.90f
@@ -129,6 +132,7 @@ internal class MochiPhysicsEngine(
         fingerU: Float,
         fingerV: Float,
     ): Boolean {
+        if (!origU.isFinite() || !origV.isFinite() || !fingerU.isFinite() || !fingerV.isFinite()) return false
         if (dragIndex >= 0) release()
         var index = -1
         var best = radius * 0.5f
@@ -174,7 +178,7 @@ internal class MochiPhysicsEngine(
         fingerV: Float,
     ) {
         val i = dragIndex
-        if (i < 0) return
+        if (i < 0 || !fingerU.isFinite() || !fingerV.isFinite()) return
         rawX[i] = initialRawX + fingerU * scaleX - startFingerX
         rawY[i] = initialRawY + fingerV * scaleY - startFingerY
     }
@@ -216,9 +220,8 @@ internal class MochiPhysicsEngine(
 
     /** Advances to the `withFrameNanos` time [frameNanos] in [FIXED_DT] steps and returns [isActive]. */
     fun step(frameNanos: Long): Boolean {
-        if (lastFrameNanos != NO_FRAME) {
-            pendingTime += ((frameNanos - lastFrameNanos) * 1e-9f).coerceIn(0f, MAX_FRAME_DT)
-        }
+        pendingTime +=
+            if (lastFrameNanos == NO_FRAME) FIRST_FRAME_DT else ((frameNanos - lastFrameNanos) * 1e-9f).coerceIn(0f, MAX_FRAME_DT)
         lastFrameNanos = frameNanos
         while (pendingTime >= FIXED_DT) {
             pendingTime -= FIXED_DT
@@ -251,8 +254,10 @@ internal class MochiPhysicsEngine(
     }
 
     private fun applyParams() {
-        val p = params.intensity.coerceIn(0f, 1f)
-        radius = params.radiusRatio.coerceIn(0.12f, 0.30f)
+        // A NaN would pass coerceIn and spread through every pin: it takes the default instead.
+        val defaults = MochiParams()
+        val p = (params.intensity.takeUnless { it.isNaN() } ?: defaults.intensity).coerceIn(0f, 1f)
+        radius = (params.radiusRatio.takeUnless { it.isNaN() } ?: defaults.radiusRatio).coerceIn(0.12f, 0.30f)
         maxDelta = radius * lerp(0.20f, 0.65f, p)
         bulge = lerp(0.03f, 0.14f, p)
         val omega = 2f * PI.toFloat() * lerp(2.5f, 3.5f, p)
