@@ -76,7 +76,7 @@ data class MochiUiState(
         get() = pinnedPointCount >= 1 || hasCustomMask
 
     val canCompareOriginal: Boolean
-        get() = pinnedPointCount >= 1 && !saving
+        get() = pinnedPointCount >= 1 && !saving && !autoMaskLoading
 
     val canClearMask: Boolean
         get() = hasCustomMask && !autoMaskLoading && !saving
@@ -145,6 +145,8 @@ sealed interface MochiEffect {
 - **도구 팔레트와 힌지 임계값 (P3-A 확정, G3-B 검토 대기)**:
   - 3슬롯 팔레트(`358×222dp`, Figma `648:436`·`652:385`)의 버튼 앵커 `offset(x, y)`은 편집 `(28, 61)`, 모자이크 `(137, 60)`, 모찌 `(246, 61)`입니다.
   - 3버튼 가로 폴백 최소 폭과 `MinHingePane`은 **`253.dp`**(`ToolButton` `63dp × 3` + 간격 `16dp × 2` + 좌우 여백 `16dp × 2`)로 채택해 기존 `160.dp`를 대체합니다. 초안 `192.dp`는 폐기합니다.
+  - `PhotoPreviewScreen` 가로 폴백 `Row`에 `padding(horizontal = 16.dp)`를 추가해 `253.dp` 계산의 좌우 여백 `16dp`와 일치시킵니다.
+  - 팔레트 원형 도구 버튼 색은 기존 `ButtonFill`(`#2C2C2C`)과 `ButtonStroke`(`#737373`)을 그대로 유지합니다.
   - 폭 `253.dp` 미만 영역은 3버튼 세로 `Column` 폴백(세로 스크롤 적용)을 사용합니다.
 - **MVP 제외 확인 (D1~D3)**: `순간 포착`, `탄성 복원` 모드 토글, `전체 채우기`, MP4·GIF 녹화는 MVP에 포함하지 않습니다.
 
@@ -199,7 +201,7 @@ sealed interface MochiEffect {
   - `App.kt`의 `Route.MochiEdit` 엔트리에서 `graph.photoLibrary`와 `graph.faceDetector`를 주입합니다.
   - `renderForSave`는 새 인터페이스 계층 없이 함수 매개변수 하나로 저장 렌더링을 주입해 `commonTest`에서 네이티브 `ImageBitmap` 생성 없이 `NoSpace`/`NoPermission`/`Failed` 저장 오류 분기를 검증하게 합니다.
   - 저장 권한 설정 이동(`MochiEffect.OpenAppSettings`)은 `MochiEditScreen` 콜백으로 `graph.photoPermission.openSettings()`에 연결합니다.
-- **2차 확장 시 분리 경로**: v2에서 영상·GIF 녹화(`AnimatedMediaExporter`)가 추가되면 `com.studioham.icec.feature.editor.mochi`를 `:feature:mochi`로, `com.studioham.icec.media.graphics`를 `:platform:image`로 분리할 수 있습니다.
+- **2차 확장 시 분리 경로**: 2차 확장(v2)에서 영상·GIF 녹화(`AnimatedMediaExporter`)가 추가되면 `com.studioham.icec.feature.editor.mochi`를 `:feature:mochi`로, `com.studioham.icec.media.graphics`를 `:platform:image`로 분리할 수 있습니다.
 
 ```mermaid
 flowchart TD
@@ -365,7 +367,7 @@ flowchart TD
 
 - **Android API 29+ `Canvas.drawBitmapMesh` 확대 적용**: API 29+에서도 `Vertices` 할당을 제거해야 할 때만 검토.
 - **iOS Skia `org.jetbrains.skia.Canvas.drawVertices` 직접 호출**: Compose `Vertices` 래퍼 없이 `FloatArray`·`ShortArray` 직접 전달.
-- **Android AGSL (`RuntimeShader`, API 33+) / iOS Metal**: v2에서 100×100 이상 초고밀도 메쉬나 셰이더 후처리가 필요할 때만 검토.
+- **Android AGSL (`RuntimeShader`, API 33+) / iOS Metal**: 2차 확장(v2)에서 100×100 이상 초고밀도 메쉬나 셰이더 후처리가 필요할 때만 검토.
 
 ### 7. 상태 관리, 동시성, 메모리 관리와 프레임 업데이트
 
@@ -388,8 +390,9 @@ flowchart TD
   - 손을 떼는 `CommitParams(final)`에서 `final != pendingParamsBeforeDrag`일 때만 Undo 1단계를 기록합니다.
   - 접근성 10% 증감(`setProgress`)은 `CommitParams`를 직접 호출해 변경 시 즉시 Undo 1단계를 기록합니다.
 - **`autoMaskLoading == true` 중 입력 허용·차단 규칙**:
-  - **차단**: `SelectToolMode`, `MaskStroke*`, `DeformDrag*`, `RunAutoFaceMask`, `ClearMaskAll`, `Undo`, `Redo`, `ResetDeform`, `PreviewParams`, `CommitParams`, `ClickSave`, `AccessibilityAddCenterDeform`.
-  - **허용**: `RequestBack`(이탈 확정 시 `viewModelScope` 취소로 검출 중단), 2손가락 핀치 줌·팬, `OnBackground`/`OnForeground`.
+  - **차단**: `SelectToolMode`, `MaskStroke*`, `SelectMaskTool`, `ChangeBrushSize`, `DeformDrag*`, `RunAutoFaceMask`, `ClearMaskAll`, `ToggleCompareOriginal`, `Undo`, `Redo`, `ResetDeform`, `PreviewParams`, `CommitParams`, `ClickSave`, `AccessibilityAddCenterDeform`.
+  - **차단 근거**: 얼굴 자동 선택 실행 중 마스크 입력(`MaskStroke*`, `SelectMaskTool`, `ChangeBrushSize`, `ClearMaskAll`, `RunAutoFaceMask`)과 편집·비교 전환(`ToggleCompareOriginal` 포함)을 모두 차단해 검출 완료 시 마스크 오버레이 반영과 충돌하지 않게 합니다(`canCompareOriginal`에 `!autoMaskLoading` 포함).
+  - **허용**: `RequestBack`(이탈 확정 시 `viewModelScope` 취소로 검출 중단), 2손가락 핀치 줌·팬, `AccessibilityResetZoom`, `OnBackground`/`OnForeground`.
 - **햅틱 규칙 ([UI 구현 규칙](../development/ui-implementation.md#6-햅틱))**:
   - `MochiEditScreen`은 `MochiEffect.Saved` 수집 시 화면 이동 직전에 `LocalHapticFeedback.current.performHapticFeedback(HapticFeedbackType.Confirm)`을 호출합니다.
   - 일반 버튼, 드래그, 슬라이더, Undo/Redo, 오류 안내에는 햅틱을 사용하지 않습니다.
@@ -474,7 +477,7 @@ interface PhotoLibrary {
 #### `2차 확장(v2)` 영상·GIF 경계 예약
 
 - `PhotoLibrary`에 영상·GIF 메서드를 추가하지 않습니다.
-- v2에서는 `platform/media`에 별도 `AnimatedMediaExporter`(MP4 H.264 1순위, GIF 2순위) 계약을 추가하고 `MochiPhysicsEngine.step(FIXED_DT)` 결정적 재생으로 30fps 프레임을 스트리밍 인코딩합니다.
+- 2차 확장(v2)에서는 `platform/media`에 별도 `AnimatedMediaExporter`(MP4 H.264 1순위, GIF 2순위) 계약을 추가하고 `MochiPhysicsEngine.step(FIXED_DT)` 결정적 재생으로 30fps 프레임을 스트리밍 인코딩합니다.
 
 ---
 
