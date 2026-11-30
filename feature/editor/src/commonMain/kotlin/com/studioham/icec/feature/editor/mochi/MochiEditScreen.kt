@@ -41,7 +41,6 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
@@ -206,12 +205,7 @@ internal fun MochiEditContent(
                 val width = maxWidth
                 val height = maxHeight
                 val split = hingeSplit(area, hinges, with(px) { MinHingePane.toPx() })
-                val windowHeight =
-                    with(px) {
-                        LocalWindowInfo.current.containerSize.height
-                            .toDp()
-                    }
-                val roomy = mochiRoomy(windowHeight)
+                val roomy = mochiRoomy(height)
                 when {
                     split?.vertical == true -> {
                         Row {
@@ -336,7 +330,7 @@ private val MinHingePane = 253.dp
 /** The area label, the canvas padding and about 80dp of photo. */
 private val PhotoMinHeight = 150.dp
 
-/** The approved window height from which the panel keeps the Figma gap above `저장`. */
+/** The Figma frame (884dp) under its 56dp top bar: the content height that keeps the Figma gap above `저장`. */
 private val RoomyHeight = 828.dp
 
 /** `저장` with its 16dp and 24dp padding. */
@@ -355,8 +349,11 @@ internal fun mochiControlsCap(areaHeight: Dp): Dp? = (areaHeight - PhotoMinHeigh
 /** N03: whether controls of [height] pin `저장` under their scrolling strip; else `저장` scrolls with them. */
 internal fun mochiPinsSave(height: Dp): Boolean = height >= SaveBlockHeight + MinScrollHeight
 
-/** N04: whether a window of [windowHeight] keeps the Figma gap above `저장`. */
-internal fun mochiRoomy(windowHeight: Dp): Boolean = windowHeight >= RoomyHeight
+/**
+ * Whether the content under the safe area and the top bar, [areaHeight] high, keeps the Figma gap above `저장`. Both
+ * sides are content heights, so a phone like iPhone 17 Pro (722dp) keeps the bigger photo instead.
+ */
+internal fun mochiRoomy(areaHeight: Dp): Boolean = areaHeight >= RoomyHeight
 
 private val SnackbarFill = Color(0xFF1C1C1C)
 
