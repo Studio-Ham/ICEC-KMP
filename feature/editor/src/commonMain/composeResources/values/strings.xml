@@ -40,4 +40,43 @@
     <string name="basic_edit_exit_body">All edits on this photo\nwill be cleared.</string>
     <!-- Mochi deformation -->
     <string name="photo_edit_tool_mochi">Mochi</string>
+    <string name="mochi_title">Mochi</string>
+    <string name="mochi_deform">Deform</string>
+    <string name="mochi_mask">Select area</string>
+    <string name="mochi_brush">Brush</string>
+    <string name="mochi_eraser">Eraser</string>
+    <string name="mochi_brush_size">Brush size</string>
+    <string name="mochi_clear_area">Clear area</string>
+    <string name="mochi_auto_face">Select faces</string>
+    <string name="mochi_face_loading">Finding faces…</string>
+    <string name="mochi_face_none">No faces found. Use the brush to select an area.</string>
+    <string name="mochi_face_failed">Could not find faces. Use the brush to select an area.</string>
+    <string name="mochi_intensity">Strength</string>
+    <string name="mochi_radius">Effect range</string>
+    <string name="mochi_undo">Undo</string>
+    <string name="mochi_redo">Redo</string>
+    <string name="mochi_compare">Compare</string>
+    <string name="mochi_reset">Reset</string>
+    <string name="mochi_original">Original</string>
+    <string name="mochi_full_area">Full area</string>
+    <string name="mochi_selected_area">Selected area</string>
+    <string name="mochi_image_loading">Loading photo…</string>
+    <string name="mochi_image_load_failed">Couldn’t open this photo</string>
+    <string name="mochi_point_limit">You can deform up to 8 points.</string>
+    <string name="mochi_transparency_notice">Transparent areas will be saved with a white background.</string>
+    <string name="mochi_downscale_notice">The image will be saved at a lower resolution.</string>
+    <string name="mochi_no_opaque_area">No opaque area is available to deform.</string>
+    <string name="mochi_exit_body">All deformations and area selections\non this photo will be cleared.</string>
+    <string name="mochi_accessibility_canvas">Mochi edit canvas</string>
+    <string name="mochi_accessibility_center">Add center bulge</string>
+    <string name="mochi_accessibility_undo_last">Undo last deformation</string>
+    <string name="mochi_accessibility_reset_deform">Reset deformation</string>
+    <string name="mochi_accessibility_zoom_reset">Reset zoom to 1x</string>
+    <string name="mochi_zoom_value">%1$sx</string>
+    <plurals name="mochi_accessibility_canvas_state">
+        <item quantity="one">Mochi canvas, %1$d point, zoom %2$s, %3$s</item>
+        <item quantity="other">Mochi canvas, %1$d points, zoom %2$s, %3$s</item>
+    </plurals>
+    <!-- Slider values; Compose resources only replace %1$d, so the percent sign stays single. -->
+    <string name="mochi_percent">%1$d%</string>
 </resources>
