@@ -130,19 +130,19 @@ sealed interface MochiEffect {
 ### 성능·물리·저장 상한 제약 (디자인 동기화 수치)
 
 - **정착 곡선과 시간 (MAIN TASK 동기화 기준)**: 기본값(`변형 강도 50%`)은 감쇠비 `ζ = 0.75`, 고유 주파수 `f = 3.0Hz`, 약 `250ms` 정착입니다. `변형 강도 0~100%`에 따라 `f = 2.5~3.5Hz`, `ζ = 0.85~0.65`로 연동합니다.
-- **패널 전환과 애니메이션 감소 (P3-A 확정, G3-B 검토 대기)**: 모드 패널 전환은 `tween(150ms, EaseOut)`(내용 crossfade, 높이 즉시 변경)을 적용합니다. `reduceMotion == true`이면 놓기 반동 0회·1프레임 이내(`150ms` 이하) 정착을 적용하고, 모드 패널·도구 선택 표시·Snackbar 전환은 애니메이션 없이 즉시 표시합니다.
+- **패널 전환과 애니메이션 감소 (Gate 3 통과)**: 모드 패널 전환은 `tween(150ms, EaseOut)`(내용 crossfade, 높이 즉시 변경)을 적용합니다. `reduceMotion == true`이면 놓기 반동 0회·1프레임 이내(`150ms` 이하) 정착을 적용하고, 모드 패널·도구 선택 표시·Snackbar 전환은 애니메이션 없이 즉시 표시합니다.
 - **실시간 루프 분리**: 60/120fps 물리 적분과 메쉬 갱신은 `MochiUiState` 밖의 `MochiSimulationState`에서 draw-phase `frameTick`으로 실행합니다. 정착하거나 백그라운드로 전환하면 `withFrameNanos`를 중단해 `0fps`를 유지합니다.
 - **메쉬 칸 수 시작안**: 짧은 변 `40`칸, 긴 변 최대 `60`칸입니다(최대 정점 `2,501`개 ≪ `Short.MAX_VALUE` `32,767`). AC-21 실측에서 `32×48`, `40×60`, `48×72`를 비교해 확정합니다.
 - **사전 픽셀 상한 (D5·D8)**:
   - 일반 기기(Android API 29+ 및 RAM ≥ 4GB, iOS RAM ≥ 4GB): `16,777,216px`(~16.7MP), 긴 변 `4,096px`.
   - 저메모리·구버전 기기(Android API 24~28 또는 RAM < 4GB·`isLowRamDevice`, iOS RAM < 4GB): `12,600,000px`(12.6MP, iPhone `4032×3024`·Pixel `4080×3072` 원본 보존), 긴 변 `4,096px`.
   - 저장 상한은 `PhotoLibrary.saveResolutionCap`(`platform/media`)이 제공합니다. 로드 시 헤더 크기만으로 초과 여부를 판정하고, 초과 시 저장 전에 비차단 Snackbar(`WillDownscaleOnSave`)를 1회 표시합니다.
-- **안내 Snackbar와 이탈 Dialog (D6, P3-A 확정, G3-B 검토 대기)**:
+- **안내 Snackbar와 이탈 Dialog (D6, Gate 3 통과)**:
   - 모든 `MochiNotice` 안내는 `Tone=Neutral`(액션 없음, `SaveErrorSnackbar`와 동일한 위치·크기) 비차단 Snackbar를 4초간 표시합니다(`liveRegion = Polite`).
   - 한 번에 Snackbar 1개만 표시하며 새 안내는 이전 안내를 대체합니다.
   - `showExitDialog` 또는 `saving`이 참이면 Snackbar를 숨깁니다. 숨긴 동안에도 4초 타이머는 계속 진행하고 다시 표시하지 않습니다.
   - 이탈 확인은 기존 `ExitDialog`를 재사용하고 본문(`body`)에 신규 문자열 키 `mochi_exit_body`를 전달합니다.
-- **도구 팔레트와 힌지 임계값 (P3-A 확정, G3-B 검토 대기)**:
+- **도구 팔레트와 힌지 임계값 (Gate 3 통과)**:
   - 3슬롯 팔레트(`358×222dp`, Figma `648:436`·`652:385`)의 버튼 앵커 `offset(x, y)`은 편집 `(28, 61)`, 모자이크 `(137, 60)`, 모찌 `(246, 61)`입니다.
   - 3버튼 가로 폴백 최소 폭과 `MinHingePane`은 **`253.dp`**(`ToolButton` `63dp × 3` + 간격 `16dp × 2` + 좌우 여백 `16dp × 2`)로 채택해 기존 `160.dp`를 대체합니다. 초안 `192.dp`는 폐기합니다.
   - `PhotoPreviewScreen` 가로 폴백 `Row`에 `padding(horizontal = 16.dp)`를 추가해 `253.dp` 계산의 좌우 여백 `16dp`와 일치시킵니다.
@@ -390,6 +390,7 @@ flowchart TD
   - 손을 떼는 `CommitParams(final)`에서 `final != pendingParamsBeforeDrag`일 때만 Undo 1단계를 기록합니다.
   - 접근성 10% 증감(`setProgress`)은 `CommitParams`를 직접 호출해 변경 시 즉시 Undo 1단계를 기록합니다.
 - **`autoMaskLoading == true` 중 입력 허용·차단 규칙**:
+  - **UI 표시**: `autoMaskLoading == true`인 동안 `얼굴 자동 선택` 버튼은 비활성 상태를 유지하고 라벨에 `mochi_face_loading`을 표시합니다.
   - **차단**: `SelectToolMode`, `MaskStroke*`, `SelectMaskTool`, `ChangeBrushSize`, `DeformDrag*`, `RunAutoFaceMask`, `ClearMaskAll`, `ToggleCompareOriginal`, `Undo`, `Redo`, `ResetDeform`, `PreviewParams`, `CommitParams`, `ClickSave`, `AccessibilityAddCenterDeform`.
   - **차단 근거**: 얼굴 자동 선택 실행 중 마스크 입력(`MaskStroke*`, `SelectMaskTool`, `ChangeBrushSize`, `ClearMaskAll`, `RunAutoFaceMask`)과 편집·비교 전환(`ToggleCompareOriginal` 포함)을 모두 차단해 검출 완료 시 마스크 오버레이 반영과 충돌하지 않게 합니다(`canCompareOriginal`에 `!autoMaskLoading` 포함).
   - **허용**: `RequestBack`(이탈 확정 시 `viewModelScope` 취소로 검출 중단), 2손가락 핀치 줌·팬, `AccessibilityResetZoom`, `OnBackground`/`OnForeground`.
