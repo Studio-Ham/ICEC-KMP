@@ -1,0 +1,39 @@
+package com.studioham.icec.media.graphics
+
+import android.os.Build
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Shader
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.Vertices
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.nativeCanvas
+
+// P5-T1 minimal actual; P5-T4 owns and verifies it.
+
+actual fun createLinearImageShader(image: ImageBitmap): Shader = ImageShader(image, TileMode.Clamp, TileMode.Clamp)
+
+actual fun Canvas.drawMeshGrid(
+    image: ImageBitmap,
+    cols: Int,
+    rows: Int,
+    deformedPixels: FloatArray,
+    paint: Paint,
+    verticesProvider: () -> Vertices,
+    shaderProvider: () -> Shader,
+) {
+    // Linear sampling for both paths; on Android the paint, not the shader, selects it.
+    paint.filterQuality = FilterQuality.Low
+    // D11: hardware drawVertices needs API 29; drawBitmapMesh is hardware-accelerated from API 18.
+    // An offscreen Canvas(ImageBitmap) is a software canvas, so the save always takes drawVertices.
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q && nativeCanvas.isHardwareAccelerated) {
+        nativeCanvas.drawBitmapMesh(image.asAndroidBitmap(), cols, rows, deformedPixels, 0, null, 0, paint.asFrameworkPaint())
+    } else {
+        paint.shader = shaderProvider()
+        drawVertices(verticesProvider(), BlendMode.Modulate, paint)
+    }
+}

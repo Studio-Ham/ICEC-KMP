@@ -1,6 +1,7 @@
 package com.studioham.icec.media
 
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.unit.IntSize
 
 /** A still image the editor can open. [id] is the platform identifier (MediaStore id, PHAsset localIdentifier). */
 data class Photo(
@@ -13,6 +14,12 @@ data class PhotoPage(
     val photos: List<Photo>,
     val next: Int?,
     val total: Int,
+)
+
+/** The largest image a save may decode on this device class (D5·D8). The default is the low-memory cap. */
+data class SaveResolutionCap(
+    val maxPixels: Long = 12_600_000L,
+    val maxLongSidePx: Int = 4096,
 )
 
 interface PhotoLibrary {
@@ -54,6 +61,23 @@ interface PhotoLibrary {
      * Throws [SaveException] for a full disk or a missing permission, other exceptions for any other failure.
      */
     suspend fun save(image: ImageBitmap): String
+
+    // D9: the members below have defaults, so existing implementations and test fakes stay unchanged.
+
+    /** The save resolution cap for this device class. */
+    val saveResolutionCap: SaveResolutionCap get() = SaveResolutionCap()
+
+    /** The upright original size in px, read without decoding pixels. Null when it cannot be read. */
+    suspend fun dimensions(id: String): IntSize? = null
+
+    /**
+     * The photo upright with its alpha kept, long side at most [maxSidePx]; `Int.MAX_VALUE` keeps the original size.
+     * Throws when it cannot be read. The default returns [original].
+     */
+    suspend fun decode(
+        id: String,
+        maxSidePx: Int,
+    ): ImageBitmap = original(id)
 }
 
 sealed class SaveException(
