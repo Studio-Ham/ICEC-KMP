@@ -7,7 +7,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The portrait column split (N03) and the Figma gap rule (N04), heights in dp under the 56dp top bar. */
+/** The portrait column split (N03) and the Figma gap rule, content heights in dp under the safe area and the top bar. */
 class MochiLayoutTest {
     @Test
     fun everyWindowReachesTheFullSaveButtonAndEveryControl() {
@@ -29,9 +29,11 @@ class MochiLayoutTest {
     }
 
     @Test
-    fun theFigmaGapGoesByTheWindowHeight() {
-        assertTrue(mochiRoomy(860.dp))
+    fun theFigmaGapGoesByTheContentHeight() {
+        // The Figma frame (884dp) under its 56dp top bar.
         assertTrue(mochiRoomy(828.dp))
         assertFalse(mochiRoomy(827.dp))
+        // iPhone 17 Pro: 874pt less the 62/34pt safe area and the bar. The photo keeps the height instead.
+        assertFalse(mochiRoomy(722.dp))
     }
 }
