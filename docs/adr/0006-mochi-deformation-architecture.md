@@ -63,7 +63,7 @@ ICEC는 `PhotoPreview`(도구 팔레트)의 3번째 도구로 "모찌 이미지 
    - `PhotoLibrary`에 기본 구현이 있는 `saveResolutionCap`, `dimensions(id)`, `decode(id, maxSidePx)`, `keepAlive(block)`을 추가합니다(D9·D04).
    - 플랫폼 사전 픽셀 상한은 일반 기기(4GiB 이상) `16,777,216px` / `4,096px`, 저메모리·구버전 기기 `12,600,000px` / `4,096px`로 정합니다.
    - `IosPhotoLibrary.keepAlive`는 `beginBackgroundTaskWithExpirationHandler`~`endBackgroundTask`로 실행 시간을 확보합니다. `MochiEditViewModel.save()`가 저장 전체(`decode`·렌더·`save`)를 감싸고 `IosPhotoLibrary.save()`도 재사용합니다(D04).
-   - `IosPhotoLibrary.toImageBitmap()`은 수정하지 않고, 신규 `decode()`에서만 회전 전 원본 `CGImage` 알파 판별 후 `CGBitmapContext`(`kCGImageAlphaPremultipliedLast`) → Skia `ColorType.RGBA_8888`(`OPAQUE`/`PREMUL`) 변환을 사용합니다.
+   - 기존 `IosPhotoLibrary.toImageBitmap()`은 수정하지 않습니다. 신규 `decode()`에서만 회전 전 원본 `CGImage` 알파를 판별한 뒤 `CGBitmapContext`(`kCGImageAlphaPremultipliedLast`) → Skia `ColorType.RGBA_8888`(`OPAQUE`/`PREMUL`) 변환을 사용합니다.
 
 ## Consequences
 
