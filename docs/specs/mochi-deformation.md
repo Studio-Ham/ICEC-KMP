@@ -129,16 +129,23 @@ sealed interface MochiEffect {
 
 ### 성능·물리·저장 상한 제약 (디자인 동기화 수치)
 
-- **정착 곡선과 시간 (MAIN TASK 동기화 기준)**: 기본값(`변형 강도 50%`)은 감쇠비 `ζ = 0.75`, 고유 주파수 `f = 3.0Hz`, 약 `250ms` 정착입니다. `변형 강도 0~100%`에 따라 `f = 2.5~3.5Hz`, `ζ = 0.85~0.65`로 연동합니다. `reduceMotion == true`이면 반동(overshoot) 0회로 1프레임 이내(`150ms` 이하)에 정착합니다.
-- **패널 전환 애니메이션 (P3-A·G3-B 확정 대기)**: P3-A 초안 제안값은 `150ms ease-out`이며 `reduceMotion == true`일 때 생략합니다. 최종 값은 G3-B에서 확정합니다.
+- **정착 곡선과 시간 (MAIN TASK 동기화 기준)**: 기본값(`변형 강도 50%`)은 감쇠비 `ζ = 0.75`, 고유 주파수 `f = 3.0Hz`, 약 `250ms` 정착입니다. `변형 강도 0~100%`에 따라 `f = 2.5~3.5Hz`, `ζ = 0.85~0.65`로 연동합니다.
+- **패널 전환과 애니메이션 감소 (P3-A 확정, G3-B 검토 대기)**: 모드 패널 전환은 `tween(150ms, EaseOut)`(내용 crossfade, 높이 즉시 변경)을 적용합니다. `reduceMotion == true`이면 놓기 반동 0회·1프레임 이내(`150ms` 이하) 정착을 적용하고, 모드 패널·도구 선택 표시·Snackbar 전환은 애니메이션 없이 즉시 표시합니다.
 - **실시간 루프 분리**: 60/120fps 물리 적분과 메쉬 갱신은 `MochiUiState` 밖의 `MochiSimulationState`에서 draw-phase `frameTick`으로 실행합니다. 정착하거나 백그라운드로 전환하면 `withFrameNanos`를 중단해 `0fps`를 유지합니다.
 - **메쉬 칸 수 시작안**: 짧은 변 `40`칸, 긴 변 최대 `60`칸입니다(최대 정점 `2,501`개 ≪ `Short.MAX_VALUE` `32,767`). AC-21 실측에서 `32×48`, `40×60`, `48×72`를 비교해 확정합니다.
 - **사전 픽셀 상한 (D5·D8)**:
   - 일반 기기(Android API 29+ 및 RAM ≥ 4GB, iOS RAM ≥ 4GB): `16,777,216px`(~16.7MP), 긴 변 `4,096px`.
   - 저메모리·구버전 기기(Android API 24~28 또는 RAM < 4GB·`isLowRamDevice`, iOS RAM < 4GB): `12,600,000px`(12.6MP, iPhone `4032×3024`·Pixel `4080×3072` 원본 보존), 긴 변 `4,096px`.
   - 저장 상한은 `PhotoLibrary.saveResolutionCap`(`platform/media`)이 제공합니다. 로드 시 헤더 크기만으로 초과 여부를 판정하고, 초과 시 저장 전에 비차단 Snackbar(`WillDownscaleOnSave`)를 1회 표시합니다.
-- **안내 UI 규칙 (D6)**: 투명 안내, 대용량 축소 사전 안내, 8점 상한, 얼굴 자동 선택 미검출·실패는 기존 `SaveErrorSnackbar`와 같은 비차단 Snackbar(4초 자동 소멸)를 사용합니다. `showExitDialog` 또는 `saving` 표시 중에는 Snackbar를 숨깁니다.
-- **도구 팔레트와 힌지 임계값 (P3-A·G3-B 확정 대기)**: 3버튼(`편집`, `모자이크`, `모찌`)은 최소 `48dp` 터치 영역과 비중첩을 유지해야 합니다. P3-A 초안은 소형 3버튼 가로 폴백 최소 폭으로 `192.dp`(`48dp × 3 + 8dp × 2 + 16dp × 2`)를 제안했습니다. 그러나 현행 `PhotoPreviewScreen.kt`는 `ToolButton` 폭이 `84dp × 0.75 = 63dp`이고 폴백 `Row` 간격이 `16dp`이므로 3버튼 기준 `253.dp`(`63dp × 3 + 16dp × 2 + 32dp`)가 필요합니다. 소형 폴백 버튼 폭·간격 조정 여부와 `MinHingePane` 최종 값은 G3-B와 T5에서 함께 확정합니다.
+- **안내 Snackbar와 이탈 Dialog (D6, P3-A 확정, G3-B 검토 대기)**:
+  - 모든 `MochiNotice` 안내는 `Tone=Neutral`(액션 없음, `SaveErrorSnackbar`와 동일한 위치·크기) 비차단 Snackbar를 4초간 표시합니다(`liveRegion = Polite`).
+  - 한 번에 Snackbar 1개만 표시하며 새 안내는 이전 안내를 대체합니다.
+  - `showExitDialog` 또는 `saving`이 참이면 Snackbar를 숨깁니다. 숨긴 동안에도 4초 타이머는 계속 진행하고 다시 표시하지 않습니다.
+  - 이탈 확인은 기존 `ExitDialog`를 재사용하고 본문(`body`)에 신규 문자열 키 `mochi_exit_body`를 전달합니다.
+- **도구 팔레트와 힌지 임계값 (P3-A 확정, G3-B 검토 대기)**:
+  - 3슬롯 팔레트(`358×222dp`, Figma `648:436`·`652:385`)의 버튼 앵커 `offset(x, y)`은 편집 `(28, 61)`, 모자이크 `(137, 60)`, 모찌 `(246, 61)`입니다.
+  - 3버튼 가로 폴백 최소 폭과 `MinHingePane`은 **`253.dp`**(`ToolButton` `63dp × 3` + 간격 `16dp × 2` + 좌우 여백 `16dp × 2`)로 채택해 기존 `160.dp`를 대체합니다. 초안 `192.dp`는 폐기합니다.
+  - 폭 `253.dp` 미만 영역은 3버튼 세로 `Column` 폴백(세로 스크롤 적용)을 사용합니다.
 - **MVP 제외 확인 (D1~D3)**: `순간 포착`, `탄성 복원` 모드 토글, `전체 채우기`, MP4·GIF 녹화는 MVP에 포함하지 않습니다.
 
 ---
@@ -349,7 +356,7 @@ flowchart TD
 6. **투명 PNG 처리 (AC-14)**:
    - `MochiEditViewModel`은 미리보기를 `library.decode(photoId, PREVIEW_PX)`로 읽습니다(D12: iOS 알파 보존 경로 사용).
    - `previewImage.hasAlpha == true`이면 `Dispatchers.Default`에서 1행 버퍼(`IntArray(width)`, ≤ 8KB)로 `readPixels`를 순회해 `hasTransparency`(`alpha < 255` 존재), `isFullyTransparent`(`alpha >= 13` 픽셀 0개), 512px `alphaMap: ByteArray`를 생성합니다.
-   - 화면 미리보기에서 `hasTransparency == true`이면 클립된 `shown` 영역 안에 어두운 체커보드(`#1A1A1A` / `#262626`, 8dp 격자)를 먼저 그립니다.
+   - 화면 미리보기에서 `hasTransparency == true`이면 클립된 `shown` 영역 안에 어두운 체커보드(`#1C1C1C` `gray/900` · `#242424` `gray/800`, 8dp 격자, Figma `652:493`)를 먼저 그립니다.
    - 오프스크린 저장에서는 `Canvas(result)` 전체를 `Color.White`(`#FFFFFF`)로 먼저 채운 뒤 `drawVertices`로 합성합니다.
 
 #### 측정 근거 기반 고주사율 폴백 (선제 도입 금지)
