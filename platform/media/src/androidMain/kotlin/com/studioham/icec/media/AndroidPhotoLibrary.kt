@@ -1,5 +1,6 @@
 package com.studioham.icec.media
 
+import android.app.ActivityManager
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
@@ -15,6 +16,7 @@ import android.util.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -23,6 +25,12 @@ class AndroidPhotoLibrary(
     context: Context,
 ) : PhotoLibrary {
     private val resolver = context.contentResolver
+
+    override val saveResolutionCap: SaveResolutionCap =
+        context.getSystemService(ActivityManager::class.java).let { manager ->
+            val memory = ActivityManager.MemoryInfo().also(manager::getMemoryInfo)
+            deviceSaveCap(Build.VERSION.SDK_INT, manager.isLowRamDevice, memory.totalMem)
+        }
 
     override suspend fun photos(
         offset: Int,
@@ -90,6 +98,25 @@ class AndroidPhotoLibrary(
             decodeUpright(ContentUris.withAppendedId(Media.EXTERNAL_CONTENT_URI, id.toLong())).asImageBitmap()
         }
 
+    // Reads only the header and the EXIF block: no pixel is allocated.
+    override suspend fun dimensions(id: String): IntSize? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val uri = ContentUris.withAppendedId(Media.EXTERNAL_CONTENT_URI, id.toLong())
+                val bounds = bounds(uri)
+                uprightSize(bounds.outWidth, bounds.outHeight, orientation(uri))
+            }.getOrNull()
+        }
+
+    // Int.MAX_VALUE is decodeUpright's default, so it keeps the original size. Both decoders keep PNG alpha.
+    override suspend fun decode(
+        id: String,
+        maxSidePx: Int,
+    ): ImageBitmap =
+        withContext(Dispatchers.IO) {
+            decodeUpright(ContentUris.withAppendedId(Media.EXTERNAL_CONTENT_URI, id.toLong()), maxSidePx, maxSidePx).asImageBitmap()
+        }
+
     /**
      * The photo upright with its long side at most [maxLong], scaled down no further than keeps the short side at least
      * [minShort]. API 28+: ImageDecoder applies EXIF and scales exactly (like face detection). API 24-27: BitmapFactory
@@ -108,14 +135,22 @@ class AndroidPhotoLibrary(
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             }
         }
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri).use { BitmapFactory.decodeStream(it, null, bounds) }
+        val bounds = bounds(uri)
         val options = BitmapFactory.Options().apply { inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, minShort, maxLong) }
         val bitmap = resolver.openInputStream(uri).use { BitmapFactory.decodeStream(it, null, options) } ?: error("Cannot decode $uri")
-        // A broken or unsupported EXIF block must not lose a photo that decoded; a missing permission already failed above.
-        val orientation = runCatching { resolver.openInputStream(uri)?.use { ExifInterface(it).orientation() } }.getOrNull()
-        return bitmap.upright(orientation ?: ExifInterface.ORIENTATION_NORMAL)
+        return bitmap.upright(orientation(uri))
     }
+
+    /** The stored width and height in outWidth and outHeight (-1 when unreadable), without decoding pixels. */
+    private fun bounds(uri: Uri) =
+        BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { bounds ->
+            resolver.openInputStream(uri).use { BitmapFactory.decodeStream(it, null, bounds) }
+        }
+
+    // A broken or unsupported EXIF block must not lose a photo that decoded; a missing permission already failed before.
+    private fun orientation(uri: Uri) =
+        runCatching { resolver.openInputStream(uri)?.use { ExifInterface(it).orientation() } }.getOrNull()
+            ?: ExifInterface.ORIENTATION_NORMAL
 
     override suspend fun save(image: ImageBitmap): String =
         withContext(Dispatchers.IO) {
@@ -159,6 +194,32 @@ class AndroidPhotoLibrary(
 }
 
 private fun ExifInterface.orientation() = getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+
+/** D8: the 16.7 MP cap on API 29+ with at least 4 GiB of RAM and no low-RAM flag, else the 12.6 MP default. */
+internal fun deviceSaveCap(
+    sdk: Int,
+    lowRam: Boolean,
+    totalMem: Long,
+): SaveResolutionCap =
+    if (sdk >= 29 && !lowRam && totalMem >= 4L * 1024 * 1024 * 1024) SaveResolutionCap(16_777_216L, 4096) else SaveResolutionCap()
+
+/** A stored [width] x [height] as shown upright for an EXIF [orientation] (1-8); null when the size is unreadable. */
+internal fun uprightSize(
+    width: Int,
+    height: Int,
+    orientation: Int,
+): IntSize? {
+    if (width <= 0 || height <= 0) return null
+    return when (orientation) {
+        ExifInterface.ORIENTATION_TRANSPOSE,
+        ExifInterface.ORIENTATION_ROTATE_90,
+        ExifInterface.ORIENTATION_TRANSVERSE,
+        ExifInterface.ORIENTATION_ROTATE_270,
+        -> IntSize(height, width)
+
+        else -> IntSize(width, height)
+    }
+}
 
 /**
  * ImageDecoder scale (at most 1) for a [width] x [height] photo: the long side fits [maxLong], and the short side stays at
