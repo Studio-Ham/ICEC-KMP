@@ -285,6 +285,7 @@ class MochiEditViewModelTest {
             val screen = open(detector = { faces.await().also { calls++ } })
             val sim = screen.sim
             screen.paint(0.25f, 0.5f)
+            screen.paint(0.25f, 0.9f)
             val painted = sim.mask.copyPixels()
             screen.send(RunAutoFaceMask)
             runCurrent()
@@ -319,10 +320,18 @@ class MochiEditViewModelTest {
             screen.send(SelectToolMode(Mask))
             assertTrue(screen.state.autoMaskLoading, "detection goes on in Paint")
 
-            // A result during a drag: added once, the mode and the drag kept.
-            screen.send(SelectToolMode(Deform), DeformDragStart(0.25f, 0.5f), DeformDragMove(0.3f, 0.5f))
+            // A result during a drag, with a released spring rebounding: added once; the mode, the drag and the rebound kept.
+            screen.send(SelectToolMode(Deform), DeformDragStart(0.25f, 0.9f), DeformDragMove(0.3f, 0.9f))
+            repeat(6) { screen.frame() }
+            screen.send(DeformDragEnd, DeformDragStart(0.25f, 0.5f), DeformDragMove(0.3f, 0.5f))
             screen.frame()
-            val origin = sim.physics.originU[sim.physics.dragIndex]
+            val physics = sim.physics
+            assertEquals(2, physics.count)
+            val springs = {
+                List(physics.count) { listOf(physics.originU[it], physics.curX[it], physics.curY[it], physics.velX[it], physics.velY[it]) }
+            }
+            val before = springs()
+            val dragged = physics.dragIndex
             faces.complete(listOf(FaceBounds(0.6f, 0.3f, 0.9f, 0.7f)))
             runCurrent()
             assertEquals(1, calls)
@@ -331,13 +340,47 @@ class MochiEditViewModelTest {
                 assertEquals(Deform, toolMode)
                 assertTrue(canUndoMask)
             }
-            assertEquals(origin, sim.physics.originU[sim.physics.dragIndex])
+            assertEquals(dragged, physics.dragIndex)
+            assertEquals(before, springs(), "origin, cur and vel of the drag and the rebound stay")
             screen.send(DeformDragEnd)
             screen.send(DeformDragStart(0.75f, 0.5f)) // the new area grabs after the refresh
             assertTrue(sim.physics.dragIndex >= 0)
             assertTrue(abs(sim.physics.originU[sim.physics.dragIndex] - 0.75f) < 1e-3f)
             screen.send(DeformDragEnd, SelectToolMode(Mask), UndoMask)
             assertContentEquals(painted, sim.mask.pixels, "one Undo step for the result")
+        }
+
+    /** Spec 얼굴 검출 입력 검증: a result during the rebound keeps the springs; outside them the mesh does not move. */
+    @Test
+    fun aFaceResultDuringTheReboundKeepsTheSpringsAndAddsOneStep() =
+        runTest {
+            val faces = CompletableDeferred<List<FaceBounds>>()
+            val screen = open(detector = { faces.await() })
+            val sim = screen.sim
+            screen.paint(0.25f, 0.5f)
+            val painted = sim.mask.copyPixels()
+            screen.send(RunAutoFaceMask)
+            runCurrent()
+            screen.send(SelectToolMode(Deform), DeformDragStart(0.25f, 0.5f), DeformDragMove(0.32f, 0.5f))
+            repeat(6) { screen.frame() }
+            screen.send(DeformDragEnd)
+            repeat(2) { screen.frame() }
+            val physics = sim.physics
+            val spring = listOf(physics.count, physics.curX[0], physics.curY[0], physics.velX[0], physics.velY[0])
+            val mesh = sim.deformer.displacementUv.copyOf()
+            assertTrue(mesh.any { it != 0f }, "rebounding")
+            // The face lies outside the spring radius, so its new weight moves no vertex.
+            faces.complete(listOf(FaceBounds(0.6f, 0.3f, 0.9f, 0.7f)))
+            runCurrent()
+            assertEquals(spring, listOf(physics.count, physics.curX[0], physics.curY[0], physics.velX[0], physics.velY[0]))
+            assertContentEquals(mesh, sim.deformer.displacementUv, "no jump")
+            assertEquals(Deform, screen.state.toolMode)
+            screen.settle()
+            assertTrue(sim.deformer.displacementUv.all { it == 0f })
+            screen.send(SelectToolMode(Mask))
+            assertEquals(2, countUndos(screen), "the paint and one step for the result")
+            screen.send(UndoMask)
+            assertContentEquals(painted, sim.mask.pixels)
         }
 
     @Test

@@ -163,7 +163,8 @@ internal fun MochiEditContent(
             }
         }
     }
-    val controls = @Composable { controlsModifier: Modifier -> MochiControls(state, onIntent, controlsModifier) }
+    // The bottom padding: 24dp under a column, 16dp in a pane beside the photo (Wiki ui-ux-spec Adaptive).
+    val controls = @Composable { controlsModifier: Modifier, bottom: Dp -> MochiControls(state, onIntent, controlsModifier, bottom) }
     Column(modifier.fillMaxSize().background(Color.Black).windowInsetsPadding(WindowInsets.safeDrawing)) {
         BackTopBar(Res.string.mochi_title, { onIntent(MochiIntent.RequestBack) })
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { area = it.boundsInWindow() }) {
@@ -175,7 +176,7 @@ internal fun MochiEditContent(
                     Row {
                         photo(Modifier.width(with(px) { split.first.toDp() }).fillMaxHeight(), 16.dp)
                         Spacer(Modifier.width(with(px) { split.gap.toDp() }))
-                        controls(Modifier.weight(1f).verticalScroll(rememberScrollState()))
+                        controls(Modifier.weight(1f).verticalScroll(rememberScrollState()), 16.dp)
                     }
                 }
 
@@ -183,7 +184,7 @@ internal fun MochiEditContent(
                     Column {
                         photo(Modifier.height(with(px) { split.first.toDp() }).fillMaxWidth(), 0.dp)
                         Spacer(Modifier.height(with(px) { split.gap.toDp() }))
-                        controls(Modifier.weight(1f).verticalScroll(rememberScrollState()))
+                        controls(Modifier.weight(1f).verticalScroll(rememberScrollState()), 24.dp)
                     }
                 }
 
@@ -192,7 +193,7 @@ internal fun MochiEditContent(
                     Row {
                         photo(Modifier.weight(1f), 16.dp)
                         Box(Modifier.width(minOf(390.dp, width / 2)).fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
-                            controls(Modifier.verticalScroll(rememberScrollState()))
+                            controls(Modifier.verticalScroll(rememberScrollState()), 16.dp)
                         }
                     }
                 }
@@ -203,12 +204,12 @@ internal fun MochiEditContent(
                     if (cap != null) {
                         Column {
                             photo(Modifier.weight(1f), 0.dp)
-                            controls(Modifier.heightIn(max = cap).verticalScroll(rememberScrollState()))
+                            controls(Modifier.heightIn(max = cap).verticalScroll(rememberScrollState()), 24.dp)
                         }
                     } else {
                         Column(Modifier.verticalScroll(rememberScrollState())) {
                             photo(Modifier.height(StatusRowHeight + CanvasMinHeight), 0.dp)
-                            controls(Modifier)
+                            controls(Modifier, 24.dp)
                         }
                     }
                 }

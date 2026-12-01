@@ -200,12 +200,11 @@ internal class MochiPhysicsEngine(
     fun clear() {
         count = 0
         dragIndex = -1
-        lastFrameNanos = NO_FRAME
-        pendingTime = 0f
+        stopClock()
     }
 
-    /** Advances to the `withFrameNanos` time [frameNanos] in [FIXED_DT] steps and returns [isActive]. */
-    fun step(frameNanos: Long): Boolean {
+    /** Advances to the `withFrameNanos` time [frameNanos] in [FIXED_DT] steps. */
+    fun step(frameNanos: Long) {
         pendingTime +=
             if (lastFrameNanos == NO_FRAME) FIRST_FRAME_DT else ((frameNanos - lastFrameNanos) * 1e-9f).coerceIn(0f, MAX_FRAME_DT)
         lastFrameNanos = frameNanos
@@ -214,13 +213,13 @@ internal class MochiPhysicsEngine(
             // Downward, so a removal moves an already stepped spring into the slot.
             for (i in count - 1 downTo 0) integrate(i)
         }
-        val active = isActive
-        if (!active) {
-            // The next loop starts from its own first frame.
-            lastFrameNanos = NO_FRAME
-            pendingTime = 0f
-        }
-        return active
+        if (!isActive) stopClock()
+    }
+
+    /** At rest, wherever it comes from: the next loop starts from its own first frame (`FIRST_FRAME_DT`). */
+    private fun stopClock() {
+        lastFrameNanos = NO_FRAME
+        pendingTime = 0f
     }
 
     /**
@@ -267,6 +266,8 @@ internal class MochiPhysicsEngine(
             serial[i] = serial[last]
             if (dragIndex == last) dragIndex = i
         }
+        // A Reduce Motion release or switch can end the motion outside step().
+        if (!isActive) stopClock()
     }
 
     /** One semi-implicit Euler step; a released spring at rest is removed (spec 4.3절 정착). */

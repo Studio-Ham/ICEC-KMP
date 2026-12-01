@@ -60,6 +60,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.studioham.icec.designsystem.IcecColors
@@ -93,16 +94,18 @@ import kotlin.math.roundToInt
 // The controls under the photo: Wiki ui-ux-spec 휴대폰 세로 배치, Figma 676:128 (칠하기) and 676:146 (당기기).
 
 /**
- * The mode tabs and the mode panel, padded 12dp on top, 24dp below and 16dp on the sides. Both panels take the paint
- * panel's height (D-1), so switching modes never moves the canvas. The caller scrolls them when it caps their height.
+ * The mode tabs and the mode panel, padded 12dp on top, [bottomPadding] below (24dp in one column, 16dp beside the
+ * photo) and 16dp on the sides. Both panels take the paint panel's height (D-1), so switching modes never moves the
+ * canvas; the pull card keeps its own height at the top. The caller scrolls them when it caps their height.
  */
 @Composable
 internal fun MochiControls(
     state: MochiUiState,
     onIntent: (MochiIntent) -> Unit,
     modifier: Modifier = Modifier,
+    bottomPadding: Dp = 24.dp,
 ) {
-    Column(modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp)) {
+    Column(modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = bottomPadding)) {
         ModeTabs(state, { onIntent(MochiIntent.SelectToolMode(it)) })
         Spacer(Modifier.height(16.dp))
         val panel =
@@ -122,7 +125,7 @@ internal fun MochiControls(
         ) { measurables, constraints ->
             val free = constraints.copy(minHeight = 0)
             val height = measurables.drop(1).maxOf { it.measure(free).height }
-            val shown = measurables.first().measure(constraints.copy(minHeight = height, maxHeight = maxOf(height, constraints.maxHeight)))
+            val shown = measurables.first().measure(constraints.copy(minHeight = 0, maxHeight = maxOf(height, constraints.maxHeight)))
             layout(shown.width, height) { shown.place(0, 0) }
         }
     }
@@ -222,13 +225,11 @@ private fun PaintPanel(
                 state.canClearMask,
             )
         }
-        val brushSize = { ratio: Float -> onIntent(MochiIntent.ChangeBrushSize(ratio)) }
         MochiSlider(
             Res.string.mochi_brush_size,
             state.brushRadiusRatio,
             0.03f..0.20f,
-            brushSize,
-            brushSize,
+            { onIntent(MochiIntent.ChangeBrushSize(it)) },
             Modifier.padding(top = 16.dp),
             loaded,
         )
@@ -336,8 +337,7 @@ internal fun MochiTool(
 
 /**
  * A label and percent over a 4dp track with a 20dp thumb (Figma 651:397–651:402) in a 48dp touch row. A drag or tap
- * calls [onValueChange] and the release [onValueChangeFinished]. Screen readers get the range and 10% steps, each
- * committed at once.
+ * calls [onValueChange]. Screen readers get the range and 10% steps.
  */
 @Composable
 internal fun MochiSlider(
@@ -345,12 +345,10 @@ internal fun MochiSlider(
     value: Float,
     range: ClosedFloatingPointRange<Float>,
     onValueChange: (Float) -> Unit,
-    onValueChangeFinished: (Float) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
     val change by rememberUpdatedState(onValueChange)
-    val finish by rememberUpdatedState(onValueChangeFinished)
     val span = range.endInclusive - range.start
     val fraction = ((value - range.start) / span).coerceIn(0f, 1f)
     Column(
@@ -361,7 +359,7 @@ internal fun MochiSlider(
                 progressBarRangeInfo = ProgressBarRangeInfo(value, range)
                 if (enabled) {
                     setProgress { target ->
-                        finish((value + if (target > value) span / 10 else -span / 10).coerceIn(range))
+                        change((value + if (target > value) span / 10 else -span / 10).coerceIn(range))
                         true
                     }
                 } else {
@@ -383,14 +381,11 @@ internal fun MochiSlider(
                     val valueAt = { x: Float -> range.start + span * ((x - inset) / (size.width - 2 * inset)).coerceIn(0f, 1f) }
                     awaitEachGesture {
                         val down = awaitFirstDown()
-                        var latest = valueAt(down.position.x)
-                        change(latest)
+                        change(valueAt(down.position.x))
                         horizontalDrag(down.id) {
-                            latest = valueAt(it.position.x)
-                            change(latest)
+                            change(valueAt(it.position.x))
                             it.consume()
                         }
-                        finish(latest)
                     }
                 },
         ) {
@@ -470,7 +465,7 @@ private fun MochiControlsFaceLoadingPreview() {
 @Preview
 @Composable
 private fun MochiSliderPreview() {
-    MochiSlider(Res.string.mochi_brush_size, 0.08f, 0.03f..0.20f, {}, {})
+    MochiSlider(Res.string.mochi_brush_size, 0.08f, 0.03f..0.20f, {})
 }
 
 @Preview

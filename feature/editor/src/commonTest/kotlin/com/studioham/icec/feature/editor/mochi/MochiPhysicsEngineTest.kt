@@ -173,6 +173,37 @@ class MochiPhysicsEngineTest {
         assertTrue(engine.settle() <= 0.5f)
     }
 
+    /** P6-A D3: a Reduce Motion release or switch ends the motion outside step(); the next first frame is 1/60s. */
+    @Test
+    fun theFirstFrameAfterAReduceMotionRestIsANominal60HzFrame() {
+        fun MochiPhysicsEngine.firstFrameCur(): Float {
+            assertTrue(grab(0.5f, 0.5f, 0.5f, 0.5f))
+            drag(0.6f, 0.5f)
+            frame()
+            return curX[dragIndex]
+        }
+        val expected = MochiPhysicsEngine(1000, 1000).apply { reduceMotion = true }.firstFrameCur()
+
+        // A release under Reduce Motion removes the spring at once.
+        val released = MochiPhysicsEngine(1000, 1000).apply { reduceMotion = true }
+        released.firstFrameCur()
+        repeat(3) { released.frame() }
+        released.release()
+        assertFalse(released.isActive)
+        now += 1_000_000_000L // idle
+        assertEquals(expected, released.firstFrameCur())
+
+        // Switching Reduce Motion on removes the released springs at once.
+        val switched = MochiPhysicsEngine(1000, 1000)
+        switched.normalPull()
+        switched.release()
+        switched.frame()
+        switched.reduceMotion = true
+        assertFalse(switched.isActive)
+        now += 1_000_000_000L
+        assertEquals(expected, switched.firstFrameCur())
+    }
+
     @Test
     fun reduceMotionDropsReleasedSpringsAndReturnsInTheSameFrame() {
         val engine = MochiPhysicsEngine(1000, 1000)
