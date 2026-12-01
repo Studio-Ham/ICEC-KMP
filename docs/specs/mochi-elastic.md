@@ -426,7 +426,7 @@ Intent 차단 규칙은 다음과 같습니다(`Δ7`).
 - 자리 넘김이 발생하는 입력에서 실제 표시 프레임 사이의 최대 정점 이동, 시인성, 60/120Hz 기기에서의 빈도를 확인합니다. 확대 배율, 사진 크기, 잡기 간격, 교체 전 스프링 수와 놓기 속도를 함께 기록합니다.
 - 부분 투명 고해상도 사진의 잡기 검색 비용과 로딩 중 얼굴 결과 반영 비용을 Android·iOS 기기에서 확인합니다. 검출 중 줌·팬과 TalkBack/VoiceOver 당김도 확인합니다.
 - 칠하기 오버레이 알파 `45%`의 시인성(디자인 D-3, 알려진 문제로 기기에서 확인).
-- 드래그나 반동 중 얼굴 결과가 도착하면 다음 `refresh()`가 새 마스크 가중치를 적용합니다(4.6절). 그래서 스프링 반경 안의 새 영역 정점이 한 프레임에 움직입니다. `MochiEditViewModelTest.faceDetectionBlocksOnlyMaskEdits`는 상태(모드, 드래그 원점, Undo 1단계, 새 영역 잡기)만 확인합니다. 이 정점 이동량은 재지 않습니다. 기기 프레임 측정에서 이동량과 시인성을 확인합니다.
+- 드래그나 반동 중 얼굴 결과가 도착하면 다음 `refresh()`가 새 마스크 가중치를 적용합니다(4.6절). 그래서 스프링 반경 안의 새 영역 정점이 한 프레임에 움직입니다. `MochiEditViewModelTest.faceDetectionBlocksOnlyMaskEdits`는 드래그 중 결과에서 모드, Undo 1단계, 새 영역 잡기를 확인합니다. 결과 전후로 드래그 스프링과 반동 중인 스프링의 원점, `cur`, `vel`이 같은지도 확인합니다. `MochiEditViewModelTest.aFaceResultDuringTheReboundKeepsTheSpringsAndAddsOneStep`은 반동 중 결과를 확인합니다. 스프링 수, `cur`, `vel`이 그대로이고 Undo는 1단계입니다. 새 얼굴 영역이 스프링 반경 밖이므로 `displacementUv`도 그대로입니다. 두 테스트는 새 영역이 스프링 반경 안에 있을 때의 화면 정점 이동량을 재지 않습니다. 기기 프레임 측정에서 이동량과 시인성을 확인합니다.
 
 ## 부록 A. 이전 초안 재사용 계획 (`mochi-kmp@96064a3`)
 
