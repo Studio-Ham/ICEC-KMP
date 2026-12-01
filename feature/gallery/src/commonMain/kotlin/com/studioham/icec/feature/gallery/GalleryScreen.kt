@@ -79,6 +79,9 @@ import com.studioham.icec.feature.gallery.resources.gallery_date_today
 import com.studioham.icec.feature.gallery.resources.gallery_date_yesterday
 import com.studioham.icec.feature.gallery.resources.gallery_empty_body
 import com.studioham.icec.feature.gallery.resources.gallery_empty_title
+import com.studioham.icec.feature.gallery.resources.gallery_limited_allow_all
+import com.studioham.icec.feature.gallery.resources.gallery_limited_allow_all_description
+import com.studioham.icec.feature.gallery.resources.gallery_limited_banner
 import com.studioham.icec.feature.gallery.resources.gallery_load_failed_body
 import com.studioham.icec.feature.gallery.resources.gallery_load_failed_title
 import com.studioham.icec.feature.gallery.resources.gallery_months
@@ -205,25 +208,32 @@ private fun GalleryContent(
             ?.takeIf { allowed && it.sections.isNotEmpty() }
             ?.total
             ?.takeIf { it > 0 }
+    val loaded = photos as? PhotosState.Loaded
+    val showsGrid = loaded != null && (loaded.sections.isNotEmpty() || (!loaded.appendFailed && loaded.next != null))
+    val limited = access == PhotoAccess.Limited
     Column(modifier.fillMaxSize().background(Color.Black).windowInsetsPadding(WindowInsets.safeDrawing)) {
         TopBar(count, onBack)
+        // UX-049, Figma 702:587: in Limited the banner sits above the Empty and LoadFailed messages.
+        if (limited && photos != PhotosState.Loading && !showsGrid) {
+            LimitedAccessBanner(onAllowClick, Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp))
+        }
         Box(Modifier.fillMaxWidth().weight(1f), Alignment.Center) {
             when {
                 !allowed -> {
                     Message(Res.drawable.ic_photo_large, Res.string.gallery_permission_title, Res.string.gallery_permission_body) {
-                        TextAction(Res.drawable.ic_gear, Res.string.gallery_permission_allow, chevron = true, onAllowClick)
+                        TextAction(Res.drawable.ic_gear, Res.string.gallery_permission_allow, chevron = true, onClick = onAllowClick)
                     }
                 }
 
                 photos is PhotosState.LoadFailed -> {
                     Message(Res.drawable.ic_photo_large, Res.string.gallery_load_failed_title, Res.string.gallery_load_failed_body) {
-                        TextAction(DesignRes.drawable.ic_retry, Res.string.gallery_retry, chevron = false, onRetryClick)
+                        TextAction(DesignRes.drawable.ic_retry, Res.string.gallery_retry, chevron = false, onClick = onRetryClick)
                     }
                 }
 
                 photos is PhotosState.Loaded && photos.sections.isEmpty() && photos.appendFailed -> {
                     Message(Res.drawable.ic_photo_large, Res.string.gallery_load_failed_title, Res.string.gallery_load_failed_body) {
-                        TextAction(DesignRes.drawable.ic_retry, Res.string.gallery_retry, chevron = false, onLoadMore)
+                        TextAction(DesignRes.drawable.ic_retry, Res.string.gallery_retry, chevron = false, onClick = onLoadMore)
                     }
                 }
 
@@ -232,7 +242,7 @@ private fun GalleryContent(
                 }
 
                 photos is PhotosState.Loaded -> {
-                    PhotoGrid(photos.sections, photos.next, onPhotoClick, onLoadMore, thumbnail)
+                    PhotoGrid(photos.sections, photos.next, onPhotoClick, onLoadMore, thumbnail, onAllowClick.takeIf { limited })
                 }
 
                 else -> {
@@ -240,6 +250,39 @@ private fun GalleryContent(
                 }
             }
         }
+    }
+}
+
+/** Figma 702:418, UX-049: limited access banner; no close button in the MVP. */
+@Composable
+private fun LimitedAccessBanner(
+    onAllowClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val description = stringResource(Res.string.gallery_limited_allow_all_description)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(IcecColors.StudioSlate)
+            .border(1.dp, IcecColors.Hairline, RoundedCornerShape(12.dp))
+            .padding(start = 16.dp),
+        Arrangement.spacedBy(8.dp),
+        Alignment.CenterVertically,
+    ) {
+        BasicText(
+            stringResource(Res.string.gallery_limited_banner),
+            Modifier.weight(1f).padding(vertical = 8.dp),
+            TextStyle(IcecColors.MutedSlate, 14.sp, fontFamily = Pretendard(), lineHeight = 22.75.sp),
+        )
+        TextAction(
+            null,
+            Res.string.gallery_limited_allow_all,
+            chevron = false,
+            Modifier.semantics { contentDescription = description },
+            onAllowClick,
+        )
     }
 }
 
@@ -294,11 +337,13 @@ private fun PhotoGrid(
     onPhotoClick: (Photo) -> Unit,
     onLoadMore: () -> Unit,
     thumbnail: suspend (Photo, Int) -> ImageBitmap?,
+    onAllowClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val gridState = rememberLazyGridState()
     val loadMore by rememberUpdatedState(onLoadMore)
-    val itemCount = sections.sumOf { it.photos.size + 1 }
+    // The banner is one more grid item; without it totalItemsCount never matches and paging stops.
+    val itemCount = sections.sumOf { it.photos.size + 1 } + if (onAllowClick != null) 1 else 0
     LaunchedEffect(next, itemCount) {
         if (next == null) return@LaunchedEffect
         snapshotFlow {
@@ -323,9 +368,15 @@ private fun PhotoGrid(
             verticalArrangement = Arrangement.spacedBy(2.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
+            // Figma 702:519: the banner scrolls with the grid.
+            if (onAllowClick != null) {
+                item(key = "limited-banner", span = { GridItemSpan(maxLineSpan) }) {
+                    LimitedAccessBanner(onAllowClick, Modifier.padding(horizontal = 16.dp))
+                }
+            }
             sections.forEachIndexed { index, section ->
                 item(key = section.date.toString(), span = { GridItemSpan(maxLineSpan) }) {
-                    SectionHeader(section.date, today, Modifier.padding(top = if (index == 0) 0.dp else 22.dp))
+                    SectionHeader(section.date, today, Modifier.padding(top = if (index == 0 && onAllowClick == null) 0.dp else 22.dp))
                 }
                 items(section.photos, key = { it.id }) { PhotoTile(it, section.date, today, onPhotoClick, thumbnail) }
             }
@@ -424,13 +475,14 @@ private fun Message(
 
 @Composable
 private fun TextAction(
-    icon: DrawableResource,
+    icon: DrawableResource?,
     label: StringResource,
     chevron: Boolean,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     Row(
-        Modifier
+        modifier
             .clip(RoundedCornerShape(8.dp))
             .clickable(role = Role.Button, onClick = onClick)
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
@@ -438,7 +490,7 @@ private fun TextAction(
         Arrangement.spacedBy(6.dp),
         Alignment.CenterVertically,
     ) {
-        Image(painterResource(icon), null, Modifier.size(16.dp), colorFilter = ColorFilter.tint(IcecColors.NeonLime))
+        if (icon != null) Image(painterResource(icon), null, Modifier.size(16.dp), colorFilter = ColorFilter.tint(IcecColors.NeonLime))
         BasicText(
             stringResource(label),
             style = TextStyle(IcecColors.NeonLime, 14.sp, FontWeight.Medium, fontFamily = Pretendard(), lineHeight = 21.sp),
@@ -488,4 +540,16 @@ private fun EmptyPreview() {
 @Composable
 private fun LoadFailedPreview() {
     GalleryContent(PhotoAccess.Granted, PhotosState.LoadFailed, {}, {}, {}, {}, {}, { _, _ -> null })
+}
+
+@Preview
+@Composable
+private fun LimitedAccessBannerPreview() {
+    LimitedAccessBanner({})
+}
+
+@Preview
+@Composable
+private fun LimitedEmptyPreview() {
+    GalleryContent(PhotoAccess.Limited, PhotosState.Loaded(emptyList(), total = 0), {}, {}, {}, {}, {}, { _, _ -> null })
 }

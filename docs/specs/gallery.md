@@ -2,9 +2,9 @@
 
 > 상태: Accepted
 > SSOT: Git Repository
-> 관련 요구사항: [Wiki Gallery UX](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/gallery.md) · Figma `[승인] 화면 2` (`316:2412`, `316:2477`, `316:2506`, `316:2532`, `340:294`, `340:326`)
-> 관련 결정: [UX-020~023](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-020), [UX-029~031](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-029), [UX-044](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-044), [UX-045](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-045), [UX-047](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-047)
-> 최종 검토일: 2026-11-28
+> 관련 요구사항: [Wiki Gallery UX](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/gallery.md) · Figma `[승인] 화면 2` (`316:2412`, `316:2477`, `316:2506`, `316:2532`, `340:294`, `340:326`) · Figma `[검토]` 제한 접근 (`702:418` 배너, `702:519` 그리드, `702:587` Empty)
+> 관련 결정: [UX-020~023](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-020), [UX-029~031](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-029), [UX-044](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-044), [UX-045](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-045), [UX-047](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-047), [UX-049](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-049). UX-049가 UX-021을 대체합니다.
+> 최종 검토일: 2026-12-02
 
 ## 목적
 
@@ -20,8 +20,9 @@
 | ② | #13 | 사진 목록, 썸네일, 날짜 묶음, Empty, LoadFailed |
 | ③ | #14 | 사진 선택, 개별 사진 실패, 스크롤 위치 복원, Foreground 갱신 |
 | ④ | #45 | 사진 목록 페이징(페이지 크기 `60`, 남은 항목 임계값 `30`, UX-044) |
+| ⑤ | #68 | 제한 접근 배너(UX-049) |
 
-제한 접근 안내 UI와 앨범 선택은 MVP에서 제외합니다(Wiki Gallery UX).
+제한 접근 안내는 제한 접근 배너로 제공합니다(UX-049). 앨범 선택은 MVP에서 제외합니다(Wiki Gallery UX).
 
 ## 계약
 
@@ -39,15 +40,29 @@
 | `Denied` | 거부했지만 시스템 팝업을 다시 띄울 수 있음 | PermissionRequired |
 | `Blocked` | OS 설정에서만 허용할 수 있음 | PermissionRequired |
 | `Granted` | 전체 허용 | 사진 목록 |
-| `Limited` | 일부 사진만 허용 | 허용된 사진만 보이는 사진 목록 |
+| `Limited` | 일부 사진만 허용 | 허용된 사진 목록과 제한 접근 배너 |
 
 ### PermissionRequired 동작
 
 - 화면에 들어올 때 시스템 팝업을 띄우지 않습니다. 사전 안내 화면을 먼저 보여 줍니다(UX-020).
 - CTA는 `Blocked`이면 OS의 앱 설정 화면을 엽니다. 그 밖의 상태에서는 시스템 권한 요청을 실행합니다(UX-022).
-- 거부해도 같은 화면을 유지합니다. 별도 `PermissionDenied` 화면은 없습니다(UX-021).
+- 거부해도 같은 화면을 유지합니다. 별도 `PermissionDenied` 화면은 없습니다(UX-021의 이 내용은 UX-049에서도 유지합니다).
 - 화면이 다시 활성화되면(OS 설정에서 돌아온 경우 포함) 권한을 다시 읽습니다.
 - 상단 뒤로가기는 Home으로 돌아갑니다.
+
+### 제한 접근 배너
+
+- `PhotoAccess`가 `Limited`이면 `GalleryScreen`은 `LimitedAccessBanner`(`702:418`)를 표시합니다(UX-049).
+- 사진 그리드에서는 배너를 첫 full-span item으로 표시합니다(`702:519`). 배너는 그리드와 함께 스크롤됩니다.
+- Empty와 LoadFailed 화면에서는 배너를 메시지 위에 표시합니다(`702:587`).
+- `Granted`와 접근 없음 상태에서는 배너를 표시하지 않습니다.
+- 배너에는 닫기 버튼이 없습니다.
+- 배너의 `전체 허용` 버튼은 `GalleryViewModel.onAllowClick()`을 호출합니다.
+- 권한 요청이 진행 중이면(`requestJob`) `onAllowClick()`은 추가 입력을 무시합니다.
+- Android 14 이상에서 `request()`는 시스템 사진 선택 화면을 다시 엽니다.
+- iOS에서 `Limited`일 때 `request()`는 OS 설정을 열고 `Limited`를 반환합니다.
+- iOS에서 앱으로 돌아오면 `refresh()`가 권한과 목록을 다시 읽습니다(UX-031).
+- 배너 item이 있으면 `PhotoGrid`는 페이징 `itemCount`에 1을 더합니다. 이 처리가 없으면 다음 페이지 읽기가 멈춥니다.
 
 ### 사진 목록 계약
 
@@ -85,6 +100,9 @@
 | 다음 페이지 조회 실패 | 기존 목록과 `next`를 유지. 표시한 사진이 0장이면 `appendFailed`로 다시 시도 화면 표시 |
 | 선택한 사진을 읽을 수 없음 | Gallery 유지, Snackbar 표시, `refresh()`로 목록 다시 읽기(UX-030) |
 | 허용 후 OS 설정에서 취소 | Foreground 복귀 시 `PermissionRequired`로 전환(UX-031) |
+| 제한 접근에서 전체 허용으로 변경 | 배너를 숨기고 전체 사진 목록 표시(UX-049) |
+| 제한 접근 유지 | 배너 유지, `refresh()`로 목록 다시 읽기(UX-049) |
+| 제한 접근에서 접근 없음으로 변경 | `PermissionRequired`로 전환(UX-049) |
 
 ## 플랫폼 차이
 
@@ -92,7 +110,7 @@
 | --- | --- | --- |
 | 요청 권한 | API 34+: `READ_MEDIA_IMAGES`, `READ_MEDIA_VISUAL_USER_SELECTED` · API 33: `READ_MEDIA_IMAGES` · API 29~32: `READ_EXTERNAL_STORAGE` · API 28 이하: `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`(Editor 저장용) | PhotoKit `readWrite` 접근 수준 |
 | 제한 접근 | `READ_MEDIA_VISUAL_USER_SELECTED`만 허용되면 `Limited` | `PHAuthorizationStatusLimited` |
-| 재요청 판단 | 요청 이력(SharedPreferences)과 `shouldShowRequestPermissionRationale`로 `NotDetermined`·`Denied`·`Blocked` 구분 | 시스템 팝업은 한 번만 표시. 거부·제한은 `Blocked` |
+| 재요청 판단 | 요청 이력(SharedPreferences)과 `shouldShowRequestPermissionRationale`로 `NotDetermined`·`Denied`·`Blocked` 구분 | 시스템 팝업은 한 번만 표시. 거부·제한은 `Blocked`. `Limited`에서 `request()`는 OS 설정을 엽니다 |
 | 목록 정렬과 페이징 | MediaStore를 `DATE_TAKEN DESC, DATE_ADDED DESC, _ID DESC`로 정렬하고 cursor 위치로 페이지 읽기 | 페이지마다 `PHAsset.fetchAssetsWithMediaType`(`creationDate` 내림차순)를 호출해 해당 범위만 읽기 |
 | 미지원 미디어 제외 | MIME 타입(`image/jpeg`·`image/png`·`image/heic`·`image/heif`)으로 조회 | `playbackStyle`로 GIF를 먼저 거르고, 해당 페이지 자산만 `assetResourcesForAsset` 첫 리소스 UTI로 GIF·RAW 제외 |
 | 썸네일 | `loadThumbnail`(API 29+). API 28은 `ImageDecoder` 목표 크기. API 24~27은 `BitmapFactory` 2의 거듭제곱 축소 + `ExifInterface` 방향 행렬. API 24~28 모두 짧은 변은 요청 크기 이상, 긴 변은 요청 크기의 4배 이하([ADR-0005](../adr/0005-basic-photo-edit.md)) | `PHImageManager`(`AspectFill`, `ResizeModeFast`, 로컬 데이터만, 취소 시 요청 취소). `AspectFill`은 잘림을 허용하는 계약이므로 전체 사진에는 쓰지 않습니다. 방향이 있으면 바로 세운 뒤 백그라운드에서 JPEG로 변환해 Skia 이미지 생성 |
@@ -139,3 +157,16 @@
 - [x] `refresh()`는 이미 읽은 범위를 한 번에 다시 읽는다
 - [x] 다음 페이지 실패 시 기존 목록을 유지하고 재시도할 수 있다
 - [x] `GalleryViewModelTest`: 첫 페이지 즉시 표시, 다음 페이지 추가·종료, 중복 호출 방지, `refresh()` 범위 재조회, 실패 시 목록 유지와 재시도
+
+### ⑤ 제한 접근 배너 (#68, UX-049)
+
+- [ ] `Limited`이면 사진 그리드 위에 제한 접근 배너를 표시한다
+- [ ] `Granted`이면 배너를 표시하지 않는다
+- [ ] Gallery 진입 시 Dialog나 시스템 팝업을 자동으로 띄우지 않는다
+- [ ] Android 14 이상에서 전체 허용 버튼을 누르면 시스템 사진 권한 팝업을 표시한다
+- [ ] iOS에서 전체 허용 버튼을 누르면 OS 설정의 ICEC 권한 화면을 연다
+- [ ] 전체 접근으로 바뀌면 배너를 숨기고 전체 사진을 표시한다
+- [ ] 제한 접근이 유지되면 새로 허용한 사진 목록을 표시한다
+- [ ] 접근 없음으로 바뀌면 `PermissionRequired` 화면으로 바꾼다
+- [ ] 허용한 사진이 0장이면 Empty 화면 위에 배너를 표시한다
+- [ ] `GalleryViewModelTest`: `Limited` 배너 표시, 전체 허용 요청 후 `refresh()`, 중복 입력 무시, 결과별 상태 전환

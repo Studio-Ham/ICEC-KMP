@@ -65,6 +65,7 @@ class GalleryViewModel(
     val effects: Flow<GalleryEffect> = _effects.receiveAsFlow()
 
     private var loadJob: Job? = null
+    private var requestJob: Job? = null
 
     /** UX-031: on every resume re-read the permission and the list; the grid keeps its anchor by photo id. */
     fun refresh() {
@@ -84,15 +85,19 @@ class GalleryViewModel(
         }
     }
 
-    /** UX-020~022: ask while the system can ask, otherwise send the user to the OS settings. */
+    /**
+     * UX-020~022: ask while the system can ask, otherwise send the user to the OS settings.
+     * UX-049: from Limited the same request asks for full access; taps during a pending request are ignored.
+     */
     fun onAllowClick() {
         if (_access.value == PhotoAccess.Blocked) {
             permission.openSettings()
-        } else {
-            viewModelScope.launch {
-                _access.value = permission.request()
-                loadIfAllowed()
-            }
+        } else if (requestJob?.isActive != true) {
+            requestJob =
+                viewModelScope.launch {
+                    _access.value = permission.request()
+                    loadIfAllowed()
+                }
         }
     }
 
