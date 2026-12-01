@@ -73,4 +73,18 @@ class BackStackTest {
 
         assertEquals(listOf(Route.Home, gallery, palette), backStack)
     }
+
+    @Test
+    fun mochiStacksOnThePaletteAndBackReturnsToIt() {
+        val palette = Route.PhotoPreview("photo")
+        val mochi = Route.MochiEdit("photo")
+        val backStack = mutableListOf(Route.Home, gallery, palette)
+
+        backStack.push(palette, mochi) // AC-01
+        backStack.push(palette, Route.MochiEdit("photo")) // a second tap from the covered palette
+        assertEquals(listOf(Route.Home, gallery, palette, mochi), backStack)
+
+        backStack.pop(mochi) // back, with or without a mask: no dialog, no Result step (AC-11)
+        assertEquals(listOf(Route.Home, gallery, palette), backStack)
+    }
 }

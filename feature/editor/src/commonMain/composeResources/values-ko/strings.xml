@@ -38,4 +38,38 @@
     <string name="basic_edit_crop_area">자르기 영역</string>
     <string name="basic_edit_done">편집 완료</string>
     <string name="basic_edit_exit_body">현재 사진에서 작업 중인\n편집 내역이 모두 초기화됩니다.</string>
+    <!-- Mochi elastic -->
+    <string name="photo_edit_tool_mochi">모찌</string>
+    <string name="mochi_title">모찌</string>
+    <string name="mochi_mode_paint">칠하기</string>
+    <string name="mochi_mode_pull">당기기</string>
+    <string name="mochi_tab_state_disabled">사용 안 함</string>
+    <string name="mochi_brush">브러시</string>
+    <string name="mochi_eraser">지우개</string>
+    <string name="mochi_brush_size">브러시 크기</string>
+    <string name="mochi_clear_area">영역 지우기</string>
+    <string name="mochi_auto_face">얼굴 자동 선택</string>
+    <string name="mochi_face_loading">얼굴 찾는 중...</string>
+    <string name="mochi_face_none">인식된 얼굴이 없습니다. 브러시로 영역을 직접 칠해 주세요.</string>
+    <string name="mochi_face_failed">얼굴을 자동으로 찾지 못했습니다. 브러시로 영역을 직접 칠해 주세요.</string>
+    <string name="mochi_undo">실행 취소</string>
+    <string name="mochi_redo">다시 실행</string>
+    <string name="mochi_area_none">영역 미지정</string>
+    <string name="mochi_area_set">영역 지정됨</string>
+    <string name="mochi_paint_first">먼저 움직일 영역을 칠해 주세요</string>
+    <string name="mochi_pull_hint_title">칠한 영역을 잡아당겼다 놓아 보세요</string>
+    <string name="mochi_pull_hint_body">칠하지 않은 곳은 움직이지 않습니다.\n영역을 바꾸려면 칠하기를 누르세요.</string>
+    <string name="mochi_image_loading">사진을 불러오는 중...</string>
+    <string name="mochi_image_load_failed">사진을 불러올 수 없습니다</string>
+    <string name="mochi_no_opaque_area">변형할 수 있는 불투명 영역이 없습니다</string>
+    <string name="mochi_accessibility_canvas">모찌 편집 캔버스</string>
+    <string name="mochi_accessibility_canvas_state">모찌 편집 캔버스, %1$s 모드, %2$s, 확대 %3$s</string>
+    <string name="mochi_accessibility_paint_center">중앙 영역 칠하기</string>
+    <string name="mochi_accessibility_elastic_pull">칠한 영역 당겼다 놓기</string>
+    <string name="mochi_accessibility_elastic_done">칠한 영역이 튕기고 원래 모양으로 돌아왔습니다</string>
+    <string name="mochi_accessibility_elastic_done_reduced">칠한 영역을 당겼다 원래 모양으로 되돌렸습니다</string>
+    <string name="mochi_accessibility_zoom_reset">확대 1배 초기화</string>
+    <string name="mochi_zoom_value">%1$s배</string>
+    <!-- Slider values; Compose resources only replace %1$d, so the percent sign stays single. -->
+    <string name="mochi_percent">%1$d%</string>
 </resources>

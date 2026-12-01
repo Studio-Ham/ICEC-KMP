@@ -17,6 +17,8 @@ import com.studioham.icec.feature.editor.EditorViewModel
 import com.studioham.icec.feature.editor.FaceAnalysisScreen
 import com.studioham.icec.feature.editor.FaceAnalysisViewModel
 import com.studioham.icec.feature.editor.PhotoPreviewScreen
+import com.studioham.icec.feature.editor.mochi.MochiEditScreen
+import com.studioham.icec.feature.editor.mochi.MochiEditViewModel
 import com.studioham.icec.feature.gallery.GalleryScreen
 import com.studioham.icec.feature.result.ResultScreen
 import com.studioham.icec.home.HomeScreen
@@ -35,6 +37,11 @@ sealed interface Route {
     ) : Route
 
     data class BasicEdit(
+        val photoId: String,
+    ) : Route
+
+    /** Mochi elastic play (Wiki 모찌 이미지 변형): paint, pull, rebound; nothing is saved. */
+    data class MochiEdit(
         val photoId: String,
     ) : Route
 
@@ -87,6 +94,8 @@ fun App(
                         onEdit = { backStack.push(route, Route.BasicEdit(route.photoId)) },
                         // Mosaic replaces the palette, so every analysis or editor exit returns to the Gallery (UX-017~019, UX-038).
                         onMosaic = { backStack.replace(route, Route.FaceAnalysis(route.photoId)) },
+                        // Mochi stacks on the palette like basic edit, so leaving it returns here (AC-01).
+                        onMochi = { backStack.push(route, Route.MochiEdit(route.photoId)) },
                     )
                 }
                 entry<Route.BasicEdit> { route ->
@@ -95,6 +104,13 @@ fun App(
                         onExit = { backStack.pop(route) },
                         // Result sits on top, so `다시 편집하기` returns to the same edit.
                         onSaved = { backStack.push(route, Route.Result(it)) },
+                    )
+                }
+                entry<Route.MochiEdit> { route ->
+                    // In-app play only: no save, so no Result; back returns to the palette at once.
+                    MochiEditScreen(
+                        viewModel { MochiEditViewModel(route.photoId, graph.photoLibrary, graph.faceDetector) },
+                        onExit = { backStack.pop(route) },
                     )
                 }
                 entry<Route.FaceAnalysis> { route ->

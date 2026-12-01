@@ -100,6 +100,40 @@ final class IcecFlowUITests: XCTestCase {
         XCTAssertTrue(element("Done").waitForExistence(timeout: 5))
     }
 
+    /// Wiki 모찌 이미지 변형: palette `Mochi` → empty mask → the disabled `Pull` tab explains → `Select faces` →
+    /// `Pull` → drag and release → still regrab → pinch → `Back` returns to the palette at once.
+    func testMochiEditFlow() {
+        openEditor(tool: "Mochi")
+        XCTAssertTrue(element("Mochi canvas, Paint mode, No area, zoom 1x").waitForExistence(timeout: 30)) // AC-01
+        XCTAssertTrue(element("No area").exists)
+        snap("11-mochi-entry")
+        element("Pull").tap()
+        XCTAssertTrue(element("Paint the area to move first.").waitForExistence(timeout: 5)) // AC-02
+        XCTAssertTrue(element("Mochi canvas, Paint mode, No area, zoom 1x").exists)
+        element("Select faces").tap()
+        XCTAssertTrue(element("Area set").waitForExistence(timeout: 30)) // AC-10 on the 3-face photo
+        snap("12-mochi-faces")
+        element("Pull").tap()
+        let pull = element("Mochi canvas, Pull mode, Area set, zoom 1x")
+        XCTAssertTrue(pull.waitForExistence(timeout: 5))
+        let canvas = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Mochi canvas, '")).firstMatch
+        let start = canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        start.press(forDuration: 0.1, thenDragTo: canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.62, dy: 0.35)))
+        start.press(forDuration: 0.3) // AC-06: a still regrab during the rebound
+        snap("13-mochi-pulled")
+        canvas.pinch(withScale: 2, velocity: 1)
+        // AC-08: two fingers zoom; the mode and the area stay.
+        let zoomed = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label BEGINSWITH 'Mochi canvas, Pull mode, Area set, zoom ' AND NOT (label ENDSWITH 'zoom 1x')"
+        )).firstMatch
+        XCTAssertTrue(zoomed.waitForExistence(timeout: 5))
+        element("Back").tap()
+        XCTAssertTrue(element("Mosaic").waitForExistence(timeout: 5)) // AC-01, AC-11: no dialog, back on the palette
+        XCTAssertFalse(element("Leave").exists)
+        snap("14-mochi-left")
+    }
+
     func testRapidLeaveDoesNotCrash() {
         openEditor()
         XCTAssertTrue(element("0 of 3 faces selected").waitForExistence(timeout: 30))
@@ -144,7 +178,7 @@ final class IcecFlowUITests: XCTestCase {
         XCTAssertTrue(element("1 of 3 faces selected").waitForExistence(timeout: 5))
     }
 
-    private func openEditor() {
+    private func openEditor(tool: String = "Mosaic") {
         let load = element("Load photo")
         XCTAssertTrue(load.waitForExistence(timeout: 20))
         snap("01-home")
@@ -161,10 +195,10 @@ final class IcecFlowUITests: XCTestCase {
         }
         snap("02-gallery")
         galleryPhotos[Self.savedCount].tap()
-        let mosaic = element("Mosaic")
-        XCTAssertTrue(mosaic.waitForExistence(timeout: 10))
+        let button = element(tool)
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
         snap("03-palette")
-        mosaic.tap()
+        button.tap()
         snap("03-editor")
     }
 
