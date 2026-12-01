@@ -2,7 +2,7 @@
 
 > 상태: Accepted
 > SSOT: Git Repository
-> 최종 검토일: 2026-11-28
+> 최종 검토일: 2026-12-01
 
 ## 얼굴 검출
 
@@ -25,6 +25,11 @@
 - Android `thumbnail()`은 API 29+에서 `loadThumbnail`을 씁니다. API 24~28은 같은 디코딩 함수로 짧은 변을 타일 크기 이상으로 두고 긴 변을 타일 크기의 4배 이하로 제한합니다. EXIF를 읽지 못하면 정상 디코딩한 사진을 회전 없이 사용합니다.
 - iOS `preview()`는 `PHImageManager`의 `AspectFit`과 `ResizeModeExact`를 사용합니다. PhotoKit 결과 콜백이 여러 번 호출될 수 있으므로 저화질(`PHImageResultIsDegradedKey`) 결과는 건너뛰고 첫 최종 결과로 한 번만 재개합니다. 코루틴을 취소하면 요청도 취소합니다. 이미지 변환은 메인 스레드 밖에서 실행합니다.
 - 기본 편집의 회전·반전·자르기도 공통 코드(`Canvas.orient`, `edited`)가 처리합니다. 미리보기와 저장이 같은 변환을 씁니다.
+- `decode(id, maxSidePx)`는 알파를 유지한 미리보기를 반환하고, 읽을 수 없으면 예외를 던집니다. 기본 구현은 `preview()`를 사용합니다. Android는 `preview()`가 이미 알파를 유지하므로 재정의하지 않습니다. iOS만 JPEG를 거치지 않는 RGBA 변환으로 재정의합니다. 현재 사용처는 모찌 탄성 복원뿐입니다([ADR-0006](../adr/0006-mochi-elastic-architecture.md), `Proposed`).
+- 모찌 메쉬·마스크 렌더링 어댑터는 `com.studioham.icec.media.graphics` 패키지에 둡니다([ADR-0006](../adr/0006-mochi-elastic-architecture.md), `Proposed`).
+  - `createLinearImageShader(image)`: iOS는 Skia `SamplingMode.LINEAR`를 명시합니다.
+  - `Canvas.drawMeshGrid(...)`: Android API 24~28은 모든 캔버스에서 `drawBitmapMesh`를 씁니다. Android API 29+와 iOS는 공통 `Canvas.drawVertices`를 씁니다.
+  - `MaskOverlaySurface`: 비트맵 1개와 픽셀 버퍼 1개를 재사용해 dirty rect만 갱신합니다.
 - 고해상도 이미지에서는 다운샘플링, 버퍼 재사용과 렌더링 범위 최소화를 검증합니다.
 
 MVP는 사용자에게 강도 조절 기능을 제공하지 않습니다. 블록 크기는 얼굴 폭의 1/8입니다([UX-042](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-042)). 최종 저장 해상도는 [Wiki PRD](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/prd.md)의 원본 해상도 요구사항을 따릅니다.
@@ -36,6 +41,8 @@ interface PhotoLibrary {
     suspend fun preview(id: String, maxSidePx: Int): ImageBitmap?  // 고른 사진 전체
     suspend fun original(id: String): ImageBitmap
     suspend fun save(image: ImageBitmap): String
+    suspend fun decode(id: String, maxSidePx: Int): ImageBitmap =  // 알파 보존 미리보기
+        preview(id, maxSidePx) ?: error("Cannot read photo $id")
 }
 
 internal fun ImageBitmap.withMosaic(faces: List<IntRect>): ImageBitmap

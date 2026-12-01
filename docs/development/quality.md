@@ -2,7 +2,7 @@
 
 > 상태: Accepted
 > SSOT: Git Repository
-> 최종 검토일: 2026-11-22
+> 최종 검토일: 2026-12-01
 
 ## 테스트 계층
 
@@ -76,7 +76,7 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'generic
 
 ### iOS UI 테스트
 
-`iosAppUITests`는 Home → Gallery → 도구 팔레트 → Editor 또는 기본 편집 → Result 흐름을 XCUITest로 확인합니다. 테스트 전에 얼굴 3개가 있는 사진을 시뮬레이터에 넣고 사진 권한을 초기화합니다.
+`iosAppUITests`는 Home → Gallery → 도구 팔레트 → Editor 또는 기본 편집 → Result 흐름과 도구 팔레트 → 모찌 탄성 복원 흐름을 XCUITest로 확인합니다. 테스트 전에 얼굴 3개가 있는 사진을 시뮬레이터에 넣고 사진 권한을 초기화합니다.
 
 ```shell
 xcrun simctl addmedia <udid> <faces3.jpg>
@@ -94,6 +94,7 @@ xcrun xcresulttool export attachments --path build/ui.xcresult --output-path bui
 
 - `testFullFlow`: Home → Gallery → 팔레트 `Mosaic` → Editor → Result 전체 흐름과 얼굴 선택 저장, `Home` 버튼 복귀를 확인합니다.
 - `testBasicEditFlow`: 팔레트 `Edit` → 기본 편집을 확인합니다. 변경 없이 `Done`을 눌러 새 사진을 저장하고(D2) `Edit again`으로 돌아옵니다. 이어서 핀치 확대, 확대 상태 한 손가락 이동, 회전·반전 후 다시 저장하고 `Edit again`으로 돌아옵니다.
+- `testMochiEditFlow`: 팔레트 `Mochi` → 빈 마스크 진입 → 비활성 `Pull` 탭 안내 → 얼굴 자동 선택 → `Pull` 전환 → 드래그·놓기 반동 → 재잡기 → 핀치 줌 → `Back` 즉시 팔레트 복귀를 확인합니다. 저장과 이탈 Dialog는 없습니다. XCUITest는 `UIAccessibilityCustomAction`을 실행할 공개 API가 없어 접근성 대체 액션은 ViewModel 테스트와 수동 VoiceOver로 확인합니다([모찌 탄성 복원 Spec](../specs/mochi-elastic.md)).
 - `testStoreScreenshots`: 스토어 스크린샷용 Editor·Result 화면을 캡처합니다.
 - `testRapidLeaveDoesNotCrash`: Editor 이탈 Dialog의 `Leave` 버튼을 연타해도 앱이 크래시하지 않고 Gallery로 복귀하는지 확인합니다.
 - `testResultBlocksSwipeBack`: Result 화면에서 왼쪽 스와이프 뒤로가기가 화면을 유지하는지 확인합니다.
