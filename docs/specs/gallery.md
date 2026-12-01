@@ -61,7 +61,9 @@
 - 권한 요청이 진행 중이면(`requestJob`) `onAllowClick()`은 추가 입력을 무시합니다.
 - Android 14 이상에서 `request()`는 시스템 사진 선택 화면을 다시 엽니다.
 - iOS에서 `Limited`일 때 `request()`는 OS 설정을 열고 `Limited`를 반환합니다.
-- iOS에서 앱으로 돌아오면 `refresh()`가 권한과 목록을 다시 읽습니다(UX-031).
+- iOS에서 OS 설정의 사진 접근 수준을 바꾸면 iOS가 앱을 다시 시작할 수 있습니다.
+- 앱이 계속 실행 중이면 복귀 시 `refresh()`가 권한과 목록을 다시 읽습니다(UX-031).
+- 앱이 다시 시작되면 Gallery에 다시 들어올 때 새 권한을 읽습니다.
 - 배너 item이 있으면 `PhotoGrid`는 페이징 `itemCount`에 1을 더합니다. 이 처리가 없으면 다음 페이지 읽기가 멈춥니다.
 
 ### 사진 목록 계약
@@ -169,4 +171,5 @@
 - [ ] 제한 접근이 유지되면 새로 허용한 사진 목록을 표시한다
 - [ ] 접근 없음으로 바뀌면 `PermissionRequired` 화면으로 바꾼다
 - [ ] 허용한 사진이 0장이면 Empty 화면 위에 배너를 표시한다
-- [ ] `GalleryViewModelTest`: `Limited` 배너 표시, 전체 허용 요청 후 `refresh()`, 중복 입력 무시, 결과별 상태 전환
+- [ ] `GalleryViewModelTest`: 전체 허용 요청 후 목록 다시 읽기, 중복 입력 무시, 결과별 상태 전환
+- [ ] 배너 표시 조건은 Preview와 기기 확인으로 검증한다

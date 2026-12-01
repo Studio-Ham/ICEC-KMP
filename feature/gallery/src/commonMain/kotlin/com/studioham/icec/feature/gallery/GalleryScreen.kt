@@ -241,7 +241,7 @@ private fun GalleryContent(
                     Message(Res.drawable.ic_photo_large, Res.string.gallery_empty_title, Res.string.gallery_empty_body)
                 }
 
-                photos is PhotosState.Loaded -> {
+                photos is PhotosState.Loaded && showsGrid -> {
                     PhotoGrid(photos.sections, photos.next, onPhotoClick, onLoadMore, thumbnail, onAllowClick.takeIf { limited })
                 }
 
