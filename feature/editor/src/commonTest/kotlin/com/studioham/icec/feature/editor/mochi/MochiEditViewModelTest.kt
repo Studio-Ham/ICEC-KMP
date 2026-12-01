@@ -99,6 +99,29 @@ class MochiEditViewModelTest {
             assertEquals(1, screen.notices.size)
         }
 
+    /** P6-B N4: `PaintAreaFirst` turns false once an area grabs, by the brush, a face result or paint center. */
+    @Test
+    fun thePaintFirstNoticeIsOutdatedOnceAnAreaGrabs() =
+        runTest {
+            for (paint in listOf<suspend (Screen) -> Unit>(
+                { it.paint(0.5f, 0.5f) },
+                {
+                    it.send(RunAutoFaceMask)
+                    runCurrent()
+                },
+                { it.send(AccessibilityPaintCenterMask) },
+            )) {
+                val screen = open(detector = { listOf(FaceBounds(0.3f, 0.3f, 0.7f, 0.7f)) })
+                screen.send(SelectToolMode(Deform))
+                val shown = screen.notices.single()
+                assertEquals(MochiNotice.PaintAreaFirst, shown)
+                assertFalse(shown.outdatedBy(screen.state))
+                paint(screen)
+                assertTrue(shown.outdatedBy(screen.state))
+                MochiNotice.entries.filter { it != MochiNotice.PaintAreaFirst }.forEach { assertFalse(it.outdatedBy(screen.state)) }
+            }
+        }
+
     @Test
     fun aPhotoThatCannotLoadTakesNoInputButBack() =
         runTest {

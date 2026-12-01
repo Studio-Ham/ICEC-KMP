@@ -341,7 +341,7 @@ Intent 차단 규칙은 다음과 같습니다(`Δ7`).
 | 스프링 8개 상태의 새 잡기 | `\|cur\|`가 가장 작은 스프링 자리를 씁니다. 다른 반동은 계속합니다. | 없음 |
 | 비유한 입력 | 입력을 무시합니다. | 없음 |
 
-안내는 기존 비차단 Snackbar 규칙(4초, 동시 1개, 새 안내가 이전 안내를 대체, `LiveRegionMode.Polite`)을 따릅니다. Snackbar 위치는 [Wiki UI·UX 명세 안내 Snackbar 절](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/docs/mochi-elastic/planning/mochi-deformation/ui-ux-spec.md#notice)을 따릅니다. 이전 초안의 하단 `92dp` 위치는 저장 버튼 기준이었으므로 쓰지 않습니다.
+안내는 기존 비차단 Snackbar 규칙(4초, 동시 1개, 새 안내가 이전 안내를 대체, `LiveRegionMode.Polite`)을 따릅니다. 예외로 `PaintAreaFirst`는 `hasGrabbableMask`가 참이 되면(브러시, 얼굴 결과, `중앙 영역 칠하기`) 4초를 기다리지 않고 바로 닫습니다. Snackbar 위치는 [Wiki UI·UX 명세 안내 Snackbar 절](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/docs/mochi-elastic/planning/mochi-deformation/ui-ux-spec.md#notice)을 따릅니다. 이전 초안의 하단 `92dp` 위치는 저장 버튼 기준이었으므로 쓰지 않습니다.
 
 ## 플랫폼 차이
 

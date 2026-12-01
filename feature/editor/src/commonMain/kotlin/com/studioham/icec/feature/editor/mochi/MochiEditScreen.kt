@@ -122,8 +122,13 @@ fun MochiEditScreen(
             notice = null
         }
     }
+    // A notice that is no longer true goes at once; the others keep their 4 seconds.
+    LaunchedEffect(state.hasGrabbableMask) { if (notice?.notice?.outdatedBy(state) == true) notice = null }
     MochiEditContent(state, viewModel.simulation, notice?.notice, separatingHinges(), viewModel::onIntent, modifier)
 }
+
+/** A notice no longer true for [state]: `PaintAreaFirst` once some area grabs (brush, face result, paint center). */
+internal fun MochiNotice.outdatedBy(state: MochiUiState) = this == MochiNotice.PaintAreaFirst && state.hasGrabbableMask
 
 /** A notice event; identity, not equality, so the same notice again restarts its timer. */
 private class ShownNotice(
