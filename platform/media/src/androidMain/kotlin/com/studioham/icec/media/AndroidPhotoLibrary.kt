@@ -11,13 +11,21 @@ import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore.Images.Media
+import android.system.ErrnoException
+import android.system.OsConstants
 import android.util.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import android.provider.MediaStore.Video.Media as VideoMedia
 
 class AndroidPhotoLibrary(
     context: Context,
@@ -153,6 +161,40 @@ class AndroidPhotoLibrary(
             }
         }
 
+    override suspend fun saveVideo(path: String): String =
+        withContext(Dispatchers.IO) {
+            File(path).inputStream().use { input ->
+                val entry = videoSaveEntry(Build.VERSION.SDK_INT)
+                val values =
+                    ContentValues().apply {
+                        put(VideoMedia.DISPLAY_NAME, entry.displayName)
+                        put(VideoMedia.MIME_TYPE, entry.mimeType)
+                        if (Build.VERSION.SDK_INT >= 29) {
+                            put(VideoMedia.RELATIVE_PATH, entry.relativePath)
+                            put(VideoMedia.IS_PENDING, 1)
+                        }
+                    }
+                val uri =
+                    try {
+                        resolver.insert(VideoMedia.EXTERNAL_CONTENT_URI, values) ?: error("MediaStore insert failed")
+                    } catch (e: Exception) {
+                        throw mapSaveException(e)
+                    }
+                try {
+                    val out = resolver.openOutputStream(uri) ?: error("MediaStore openOutputStream failed")
+                    out.use { input.copyTo(it) }
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        resolver.update(uri, ContentValues().apply { put(VideoMedia.IS_PENDING, 0) }, null, null)
+                    }
+                    ContentUris.parseId(uri).toString()
+                } catch (e: Exception) {
+                    // Clean up the pending entry without hiding the real cause.
+                    runCatching { resolver.delete(uri, null, null) }
+                    throw mapSaveException(e)
+                }
+            }
+        }
+
     private companion object {
         const val JPEG_QUALITY = 95
     }
@@ -205,3 +247,46 @@ internal fun Bitmap.upright(orientation: Int): Bitmap {
     }
     return Bitmap.createBitmap(this, 0, 0, width, height, matrix, true).also { if (it !== this) recycle() }
 }
+
+internal const val MOCHI_VIDEO_MIME_TYPE = "video/mp4"
+internal const val MOCHI_VIDEO_RELATIVE_PATH = "Movies/ICEC"
+
+internal data class VideoSaveEntry(
+    val displayName: String,
+    val mimeType: String,
+    val relativePath: String?,
+    val usePending: Boolean,
+)
+
+internal fun mochiClipFileName(
+    epochMillis: Long = System.currentTimeMillis(),
+    timeZone: TimeZone = TimeZone.getDefault(),
+): String {
+    val formatter = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).apply { this.timeZone = timeZone }
+    return "ICEC-mochi-${formatter.format(Date(epochMillis))}.mp4"
+}
+
+internal fun videoSaveEntry(
+    sdkInt: Int,
+    epochMillis: Long = System.currentTimeMillis(),
+    timeZone: TimeZone = TimeZone.getDefault(),
+): VideoSaveEntry =
+    VideoSaveEntry(
+        displayName = mochiClipFileName(epochMillis, timeZone),
+        mimeType = MOCHI_VIDEO_MIME_TYPE,
+        relativePath = if (sdkInt >= 29) MOCHI_VIDEO_RELATIVE_PATH else null,
+        usePending = sdkInt >= 29,
+    )
+
+internal fun mapSaveException(error: Exception): Exception =
+    when {
+        error.isNoSpace() -> SaveException.NoSpace(error)
+        generateSequence<Throwable>(error) { it.cause }.any { it is SecurityException } -> SaveException.NoPermission(error)
+        else -> error
+    }
+
+private fun Throwable.isNoSpace(): Boolean =
+    generateSequence(this) { it.cause }.any { cause ->
+        (cause is ErrnoException && cause.errno == OsConstants.ENOSPC) ||
+            (cause is IOException && cause.message.orEmpty().contains("ENOSPC", ignoreCase = true))
+    }

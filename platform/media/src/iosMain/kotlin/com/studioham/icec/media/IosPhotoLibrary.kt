@@ -39,9 +39,11 @@ import platform.Foundation.NSData
 import platform.Foundation.NSError
 import platform.Foundation.NSNumber
 import platform.Foundation.NSSortDescriptor
+import platform.Foundation.NSURL
 import platform.Foundation.create
 import platform.Foundation.timeIntervalSince1970
 import platform.Photos.PHAsset
+import platform.Photos.PHAssetChangeRequest
 import platform.Photos.PHAssetCreationRequest
 import platform.Photos.PHAssetMediaTypeImage
 import platform.Photos.PHAssetPlaybackStyleImageAnimated
@@ -207,16 +209,30 @@ class IosPhotoLibrary : PhotoLibrary {
                         ?: error("JPEG encode failed")
                 bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) }
             }
+        return createAsset {
+            val request = PHAssetCreationRequest.creationRequestForAsset()
+            request.addResourceWithType(PHAssetResourceTypePhoto, data, null)
+            request.placeholderForCreatedAsset?.localIdentifier
+        }
+    }
+
+    /** Readwrite and limited access both allow adding, so no add-only usage text is needed. Background time as [save]. */
+    override suspend fun saveVideo(path: String): String =
+        createAsset {
+            PHAssetChangeRequest
+                .creationRequestForAssetFromVideoAtFileURL(NSURL.fileURLWithPath(path))
+                ?.placeholderForCreatedAsset
+                ?.localIdentifier
+        }
+
+    /** UX-014: runs one PhotoKit creation [change] with iOS background time and returns the new asset id. */
+    private suspend fun createAsset(change: () -> String?): String {
         val app = UIApplication.sharedApplication
         val task = app.beginBackgroundTaskWithExpirationHandler(null)
         try {
             return suspendCancellableCoroutine { continuation ->
                 var created: String? = null
-                PHPhotoLibrary.sharedPhotoLibrary().performChanges({
-                    val request = PHAssetCreationRequest.creationRequestForAsset()
-                    request.addResourceWithType(PHAssetResourceTypePhoto, data, null)
-                    created = request.placeholderForCreatedAsset?.localIdentifier
-                }) { success, error ->
+                PHPhotoLibrary.sharedPhotoLibrary().performChanges({ created = change() }) { success, error ->
                     val id = created
                     if (success && id != null) {
                         continuation.resume(id)
