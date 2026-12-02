@@ -1,7 +1,8 @@
 # ADR-0007: 모찌 영역별 스프링과 원본 뒤·앞 레이어 렌더링
 
-> 상태: Proposed
+> 상태: Accepted
 > 결정일: 2026-12-02
+> 승인일: 2026-12-02. 사용자가 TestFlight `1.2.0(12)`를 실기기에서 확인한 뒤 1.2.0 범위를 승인했습니다.
 > 대체 대상: [ADR-0006](0006-mochi-elastic-architecture.md)의 메쉬 변형 모델(전체 사진 메쉬 1개와 공용 스프링 변위). ADR-0006의 나머지 결정은 유지합니다.
 > 기준 원본: [Wiki 기능 명세](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/docs/mochi-elastic/planning/mochi-deformation/feature-spec.md) 1.5절 `AC-20`·`AC-21` · [모찌 탄성 복원 Spec](../specs/mochi-elastic.md) 4.2절, 4.3절, 4.4절, 5절
 

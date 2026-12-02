@@ -12,7 +12,7 @@
 - ViewModel은 기본적으로 `commonMain`에 두고 플랫폼 API는 추상화된 계약을 통해 호출합니다.
 - 사용자 의도나 상태 전이를 나타낼 가치가 있는 입력만 `Action`으로 정의합니다.
 - 각 화면의 `Action → State → Effect` 흐름은 공통 단위 테스트로 검증할 수 있어야 합니다.
-- 예외: 모찌 탄성 복원은 60/120fps 물리·메쉬 버퍼를 `UiState` 밖의 시뮬레이션 상태에 둡니다. 화면은 draw phase에서 그 버퍼를 읽습니다. 프레임 루프는 물리가 활성이고 포그라운드일 때만 실행합니다([ADR-0006](../adr/0006-mochi-elastic-architecture.md), `Proposed`).
+- 예외: 모찌 탄성 복원은 60/120fps 물리·메쉬 버퍼를 `UiState` 밖의 시뮬레이션 상태에 둡니다. 화면은 draw phase에서 그 버퍼를 읽습니다. 프레임 루프는 물리가 활성이고 포그라운드일 때만 실행합니다([ADR-0006](../adr/0006-mochi-elastic-architecture.md), `Accepted`).
 
 ```kotlin
 sealed interface EditorAction {
@@ -42,7 +42,7 @@ sealed interface EditorEffect {
 - `BackStackTest`가 맨 위 route 검사, 중복 이동 무시와 `Home` 유지를 검증합니다.
 - 정상 흐름은 `Home → Gallery → PhotoPreview(도구 팔레트)`입니다. 팔레트에서 `BasicEdit → Result` 또는 `FaceAnalysis → Editor → Result`로 갈라집니다([ADR-0005](../adr/0005-basic-photo-edit.md)).
 - 팔레트의 `모자이크`는 팔레트 위에 `FaceAnalysis`를 쌓아 얼굴 검출을 수행합니다. 검출된 얼굴이 있으면 `FaceAnalysis`를 `Editor`로 교체합니다. 분석 뒤로가기와 Editor `나가기`는 팔레트로, `다른 사진 선택`은 Gallery로 돌아갑니다(2026-12-02 build 10 #2). `편집`은 팔레트 위에 `BasicEdit`를 쌓습니다.
-- 팔레트의 `모찌`는 팔레트 위에 `MochiEdit`를 쌓습니다. 칠한 영역이 없고 활성 녹화도 없으면 뒤로가기가 Dialog 없이 팔레트로 돌아갑니다. 칠한 영역이 있거나 녹화가 준비·진행·마무리 중이면 상단·시스템 뒤로가기가 `ExitDialog`를 엽니다. `나가기`는 녹화를 중단·삭제하고 팔레트로 돌아갑니다. `계속 편집`은 Dialog만 닫고 녹화를 유지합니다. `MochiEdit`는 `Result`로 이동하지 않습니다([ADR-0006](../adr/0006-mochi-elastic-architecture.md), [ADR-0008](../adr/0008-mochi-clip-save-and-share.md), `Proposed`).
+- 팔레트의 `모찌`는 팔레트 위에 `MochiEdit`를 쌓습니다. 칠한 영역이 없고 활성 녹화도 없으면 뒤로가기가 Dialog 없이 팔레트로 돌아갑니다. 칠한 영역이 있거나 녹화가 준비·진행·마무리 중이면 상단·시스템 뒤로가기가 `ExitDialog`를 엽니다. `나가기`는 녹화를 중단·삭제하고 팔레트로 돌아갑니다. `계속 편집`은 Dialog만 닫고 녹화를 유지합니다. `MochiEdit`는 `Result`로 이동하지 않습니다([ADR-0006](../adr/0006-mochi-elastic-architecture.md), [ADR-0008](../adr/0008-mochi-clip-save-and-share.md), `Accepted`).
 - 모찌 녹화 결과는 Route가 아니라 `MochiEdit` 위의 전체 화면 오버레이입니다. 결과 오버레이에서 MP4를 기기 사진 보관함에 저장(`저장` → `저장됨`)하거나 시스템 공유 시트로 공유할 수 있습니다. `닫기`와 시스템 뒤로가기는 결과 오버레이를 닫고 임시 클립을 삭제한 뒤 같은 `MochiEdit`로 돌아갑니다. 이미 사진 보관함에 저장한 사본은 유지합니다.
 - 얼굴이 없거나 분석에 실패·시간 초과한 경우에는 각각 `NoFaceDetected`, `AnalysisFailed`, `AnalysisTimeout` 화면으로 이동합니다. 오류·시간 초과 화면은 같은 사진 재분석과 `다른 사진 선택`(이전 Gallery 탐색 위치 복귀)을 지원합니다.
 - 분석 중과 복구 화면의 상단·시스템 뒤로가기는 같은 사진의 팔레트로 돌아갑니다(2026-12-02 build 10 #2). 분석 동작은 Editor의 편집 상태와 구분합니다.

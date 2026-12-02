@@ -47,7 +47,7 @@
 
 ## 모찌 탄성 복원 (미검증)
 
-기준 문서: [모찌 탄성 복원 Spec](../specs/mochi-elastic.md) (`Draft`) · [ADR-0006](../adr/0006-mochi-elastic-architecture.md) (`Proposed`) · [ADR-0007](../adr/0007-mochi-region-front-layer.md) (`Proposed`). 구현 후 결과를 Spec과 ADR에 옮기고 이 절을 지웁니다.
+기준 문서: [모찌 탄성 복원 Spec](../specs/mochi-elastic.md) (`Accepted`) · [ADR-0006](../adr/0006-mochi-elastic-architecture.md) (`Accepted`) · [ADR-0007](../adr/0007-mochi-region-front-layer.md) (`Accepted`) · [ADR-0008](../adr/0008-mochi-clip-save-and-share.md) (`Accepted`). 아래 항목은 2026-12-02 사용자 승인 뒤에도 기기 실측 전입니다. 구현 후 결과를 Spec과 ADR에 옮기고 이 절을 지웁니다.
 
 - 반동 스프링 튜닝: 제안값 `7.5Hz`, `ζ 0.22`는 시뮬레이션 값입니다. 60/120Hz 기기에서 `f = 7~8Hz`, `ζ = 0.20~0.25` 범위로 튜닝합니다(`NOT VERIFIED`).
 - Android API 24~28 `drawBitmapMesh`: 에뮬레이터·기기 크래시 0건, 경계 줄, 색 오차(`NOT VERIFIED`).

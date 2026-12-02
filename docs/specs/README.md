@@ -24,4 +24,4 @@ Spec은 승인된 제품·UX 요구사항을 구현 가능한 계약으로 표�
 - [Editor](editor.md) — Accepted (2026-11-19)
 - [Result](result.md) — Accepted (2026-11-19)
 - [도구 팔레트와 기본 편집](basic-edit.md) — Accepted (2026-11-27)
-- [모찌 탄성 복원](mochi-elastic.md) — Draft (2026-12-02)
+- [모찌 탄성 복원](mochi-elastic.md) — Accepted (2026-12-02)

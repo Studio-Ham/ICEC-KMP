@@ -1,7 +1,8 @@
 # ADR-0008: 모찌 녹화 클립 저장·공유 경계, 이탈 확인과 줌·팬 녹화
 
-> 상태: Proposed
+> 상태: Accepted
 > 결정일: 2026-12-02
+> 승인일: 2026-12-02. 사용자가 TestFlight `1.2.0(12)`를 실기기에서 확인한 뒤 1.2.0 범위를 승인했습니다.
 > 대체 대상: [ADR-0006](0006-mochi-elastic-architecture.md)의 저장·공유 전면 제외, `PhotoLibrary` 확장 제한(`decode` 전용)과 `ExitDialog` 제외. 정지 이미지 저장 제외, `Route.Result` 미이동, 모듈 경계와 고주사율 상태 분리는 유지합니다.
 > 영향 받는 Architecture v1 기준: [애플리케이션 아키텍처](../architecture/application-architecture.md)(`MochiEdit` 이탈 확인과 전체 화면 녹화 결과 오버레이), [플랫폼 기능 경계](../architecture/platform-capabilities.md)(`PhotoLibrary.saveVideo`, `MochiClipExporter`), [모듈 경계](../architecture/module-boundaries.md)(`platform/media` 클립 저장·공유와 `androidApp` `FileProvider`·`res/xml/mochi_share_paths.xml`·`WRITE_EXTERNAL_STORAGE`)
 > 기준 원본: 2026-12-02 실기기 테스트 후 사용자 결정 7건(`1.2.0(11)` → build 12) · [모찌 탄성 복원 Spec](../specs/mochi-elastic.md) · [플랫폼 기능 경계](../architecture/platform-capabilities.md)
