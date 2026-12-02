@@ -2,7 +2,7 @@
 
 > 상태: Accepted
 > SSOT: Git Repository
-> 최종 검토일: 2026-12-01
+> 최종 검토일: 2026-12-02
 
 ## 얼굴 검출
 
@@ -26,7 +26,7 @@
 - iOS `preview()`는 `PHImageManager`의 `AspectFit`과 `ResizeModeExact`를 사용합니다. PhotoKit 결과 콜백이 여러 번 호출될 수 있으므로 저화질(`PHImageResultIsDegradedKey`) 결과는 건너뛰고 첫 최종 결과로 한 번만 재개합니다. 코루틴을 취소하면 요청도 취소합니다. 이미지 변환은 메인 스레드 밖에서 실행합니다.
 - 기본 편집의 회전·반전·자르기도 공통 코드(`Canvas.orient`, `edited`)가 처리합니다. 미리보기와 저장이 같은 변환을 씁니다.
 - `decode(id, maxSidePx)`는 알파를 유지한 미리보기를 반환하고, 읽을 수 없으면 예외를 던집니다. 기본 구현은 `preview()`를 사용합니다. Android는 `preview()`가 이미 알파를 유지하므로 재정의하지 않습니다. iOS만 JPEG를 거치지 않는 RGBA 변환으로 재정의합니다. 현재 사용처는 모찌 탄성 복원뿐입니다([ADR-0006](../adr/0006-mochi-elastic-architecture.md), `Proposed`).
-- 모찌 메쉬·마스크 렌더링 어댑터는 `com.studioham.icec.media.graphics` 패키지에 둡니다([ADR-0006](../adr/0006-mochi-elastic-architecture.md), `Proposed`).
+- 모찌 메쉬·마스크 렌더링 어댑터는 `com.studioham.icec.media.graphics` 패키지에 둡니다([ADR-0006](../adr/0006-mochi-elastic-architecture.md), `Proposed`). `drawsFreeMeshes`는 자유 텍스처 좌표 메쉬(iOS, Android API 29+)를 그릴 수 있는지 알립니다([ADR-0007](../adr/0007-mochi-region-front-layer.md), `Proposed`).
   - `createLinearImageShader(image)`: iOS는 Skia `SamplingMode.LINEAR`를 명시합니다.
   - `Canvas.drawMeshGrid(...)`: Android API 24~28은 모든 캔버스에서 `drawBitmapMesh`를 씁니다. Android API 29+와 iOS는 공통 `Canvas.drawVertices`를 씁니다.
   - `MaskOverlaySurface`: 비트맵 1개와 픽셀 버퍼 1개를 재사용해 dirty rect만 갱신합니다.
@@ -41,9 +41,18 @@ interface PhotoLibrary {
     suspend fun preview(id: String, maxSidePx: Int): ImageBitmap?  // 고른 사진 전체
     suspend fun original(id: String): ImageBitmap
     suspend fun save(image: ImageBitmap): String
+    suspend fun saveVideo(path: String): String                    // MP4 사진 보관함 저장
     suspend fun decode(id: String, maxSidePx: Int): ImageBitmap =  // 알파 보존 미리보기
         preview(id, maxSidePx) ?: error("Cannot read photo $id")
 }
+
+interface MochiClipExporter {
+    suspend fun save(path: String)
+    suspend fun share(path: String)
+}
+
+@Composable
+expect fun rememberMochiClipExporter(): MochiClipExporter
 
 internal fun ImageBitmap.withMosaic(faces: List<IntRect>): ImageBitmap
 ```
@@ -53,6 +62,16 @@ internal fun ImageBitmap.withMosaic(faces: List<IntRect>): ImageBitmap
 - Gallery 접근, 권한 상태와 저장 API는 `platform/media`가 담당합니다.
 - feature는 플랫폼 사진 식별자와 공통 모델만 사용합니다.
 - 원본 사진을 변경하지 않고 플랫폼 사진 보관함에 새 결과를 저장합니다.
+- `PhotoLibrary.saveVideo(path)`는 임시 MP4 파일을 기기 사진 보관함에 새 영상으로 저장하고 식별자를 반환합니다([ADR-0008](../adr/0008-mochi-clip-save-and-share.md), `Proposed`).
+  - Android는 `MediaStore.Video`에 저장합니다. API 29 이상에서는 `Movies/ICEC` 경로와 `IS_PENDING`을 사용합니다.
+  - iOS는 `PHAssetChangeRequest.creationRequestForAssetFromVideoAtFileURL`을 사용합니다. 기존 `save()`와 같은 iOS 백그라운드 시간 보호를 적용합니다.
+  - 공간 부족과 권한 부족은 `SaveException.NoSpace`와 `SaveException.NoPermission`으로 매핑합니다.
+- `MochiClipExporter`와 `@Composable expect fun rememberMochiClipExporter()`는 녹화 완료 MP4의 저장과 시스템 공유를 담당합니다([ADR-0008](../adr/0008-mochi-clip-save-and-share.md), `Proposed`).
+  - 각 호출은 임시 클립과 분리된 전용 사본을 사용합니다. 그래서 결과 `닫기`나 화면 이탈로 임시 클립을 삭제해도 진행 중인 저장·공유가 깨지지 않습니다.
+  - iOS는 `tmp/mochi-export/save/`(저장 완료 후 삭제)와 `tmp/mochi-export/share/`(다음 공유 시 이전 사본 삭제)에 `ICEC-mochi-yyyyMMdd-HHmmss.mp4` 하드링크 사본(실패 시 복사)을 만듭니다. 공유는 `UIActivityViewController`를 열고 iPad에서는 최상위 컨트롤러 뷰 중앙에 popover 소스를 지정합니다.
+  - Android `save(path)`는 `prepareSaveCopy`로 `cacheDir/mochi-save/save-*.mp4` 하드링크(`Os.link`, 실패 시 복사)를 만들고 `NonCancellable` `finally`에서 삭제합니다.
+  - Android `share(path)`는 `cacheDir/mochi-share/ICEC-mochi-yyyyMMdd-HHmmss.mp4` 사본을 만들고 이전 사본을 지웁니다. `androidApp`의 `androidx.core.content.FileProvider`(권한 `${applicationId}.fileprovider`, `res/xml/mochi_share_paths.xml`) URI로 `ACTION_SEND` chooser를 읽기 권한과 함께 엽니다.
+  - 인스타그램 등 특정 앱 전용 API는 두지 않습니다.
 - 권한, 제한 접근, 원본 로드 실패와 저장 실패의 UX는 Wiki UX 결정을 따르고 구체적인 오류 매핑은 관련 Spec에서 확정합니다.
 
 ## 성능 계약

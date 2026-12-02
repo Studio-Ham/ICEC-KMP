@@ -8,7 +8,7 @@
 
 ## 목적
 
-도구 팔레트에서 `모자이크`를 고른 사진의 얼굴을 기기 안에서 찾습니다([기본 편집 Spec](basic-edit.md)). 팔레트는 이 화면으로 교체됩니다. 결과에 따라 Editor 또는 복구 화면으로 이동합니다.
+도구 팔레트에서 `모자이크`를 고른 사진의 얼굴을 기기 안에서 찾습니다([기본 편집 Spec](basic-edit.md)). 이 화면은 팔레트 위에 쌓입니다(2026-12-02 build 10 #2). 결과에 따라 Editor 또는 복구 화면으로 이동합니다.
 
 ## 범위
 
@@ -54,12 +54,12 @@
 - ViewModel은 Navigation 3 entry마다 하나입니다. 생성될 때 한 번만 분석하고, entry가 back stack에서 빠지면 분석을 취소합니다.
 - 상태는 `Analyzing`, `Detected(faces)`, `NoFace`, `Failed`, `Timeout`입니다.
 - Analyzing은 선택 사진의 썸네일(512px)을 흑백으로 바꾸고 블러 처리한 뒤 검정 60%로 덮습니다. 그 위에 회전하는 로딩 표시와 `얼굴을 찾는 중...` 안내를 둡니다(UX-002, Figma `316:2600`). 편집 입력은 없습니다.
-- `Detected`이면 `composeApp`이 back stack의 FaceAnalysis를 `Route.Editor(photoId, faces)`로 바꿉니다. Editor에서 뒤로 가면 Gallery로 돌아갑니다. Editor 구현 전까지는 임시 화면을 보여 줍니다.
-- 분석 중 시스템 뒤로가기는 확인 없이 Gallery의 이전 위치로 돌아갑니다. Figma 디자인에는 상단 뒤로가기가 없습니다.
+- `Detected`이면 `composeApp`이 back stack의 FaceAnalysis를 `Route.Editor(photoId, faces)`로 바꿉니다. Editor에서 뒤로 가면 같은 사진의 팔레트로 돌아갑니다. Editor 구현 전까지는 임시 화면을 보여 줍니다.
+- 분석 중 시스템 뒤로가기는 확인 없이 같은 사진의 팔레트로 돌아갑니다. Figma 디자인에는 상단 뒤로가기가 없습니다.
 - Background에서 분석이 끝나면 결과를 상태로 보관합니다. 화면 이동은 화면이 다시 보일 때 실행합니다. 분석을 다시 실행하지 않습니다(UX-040).
 - NoFaceDetected(Figma `316:2750`)는 상단 뒤로가기, 미검출 아이콘, 안내와 `다른 사진 선택` 버튼을 보여 줍니다.
-- AnalysisFailed(`340:397`)와 AnalysisTimeout(`316:2774`)은 아이콘과 안내만 다릅니다. 두 화면은 한 줄 본문과 `다시 분석하기`, `다른 사진 선택` 버튼을 보여 줍니다(UX-038, UX-045).
-- `다시 분석하기`는 같은 화면에서 같은 사진을 다시 분석합니다. `다른 사진 선택`과 뒤로가기는 Gallery의 이전 위치로 돌아갑니다.
+- AnalysisFailed(`340:397`)와 AnalysisTimeout(`316:2774`)은 아이콘과 안내만 다릅니다. 두 화면은 한 줄 본문과 `다시 분석하기`, `다른 사진 선택` 버튼을 보여 줍니다(UX-038, UX-045). 2026-12-02 build 10부터 두 화면도 NoFaceDetected와 같은 상단 뒤로가기를 보여 줍니다. 승인 Figma 프레임에는 이 버튼이 없습니다.
+- `다시 분석하기`는 같은 화면에서 같은 사진을 다시 분석합니다. `다른 사진 선택`은 Gallery의 이전 위치로 돌아갑니다. 상단·시스템 뒤로가기는 같은 사진의 팔레트로 돌아갑니다.
 
 ## 실패와 복구
 
@@ -94,13 +94,13 @@
 ### ② Analyzing과 Editor 이동
 
 - [x] 사진 선택 → Analyzing(블러 배경, 로딩 표시, 안내) → 얼굴이 있으면 Editor 임시 화면
-- [x] Editor 임시 화면에서 뒤로 가면 Gallery로 돌아간다
-- [x] 분석 중 뒤로가기는 Gallery의 이전 위치로 돌아간다
+- [x] Editor 임시 화면에서 뒤로 가면 Gallery로 돌아간다(2026-12-02 build 10부터 같은 사진의 팔레트)
+- [x] 분석 중 뒤로가기는 Gallery의 이전 위치로 돌아간다(2026-12-02 build 10부터 같은 사진의 팔레트)
 - [x] `FaceAnalysisViewModelTest`: 검출 결과별 상태(`Detected`, `NoFace`, `Failed`)
 
 ### ③ 복구 화면과 Background 유지
 
 - [x] 얼굴 0개는 NoFaceDetected, 처리 오류는 AnalysisFailed, 10초 초과는 AnalysisTimeout
-- [x] `다시 분석하기`는 같은 사진을 다시 분석하고, `다른 사진 선택`·뒤로가기는 Gallery로 돌아간다
+- [x] `다시 분석하기`는 같은 사진을 다시 분석하고, `다른 사진 선택`·뒤로가기는 Gallery로 돌아간다(2026-12-02 build 10부터 뒤로가기는 같은 사진의 팔레트, `다른 사진 선택`만 Gallery)
 - [x] Background 중 끝난 결과는 보관했다가 화면이 다시 보일 때 이동한다
 - [x] `FaceAnalysisViewModelTest`: 시간 초과 후 재분석

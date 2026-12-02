@@ -3,6 +3,8 @@
 > 상태: Proposed
 > 결정일: 2026-12-01
 > 대체 대상: 없음. 이 ADR은 ADR-0004와 ADR-0005를 확장합니다.
+> 후속: [ADR-0007](0007-mochi-region-front-layer.md)이 메쉬 변형 모델(전체 사진 메쉬 1개, 공용 스프링 변위, 면적 guard)을 영역별 앞 레이어로 대체합니다. 모듈 경계, 고주사율 상태 분리, Android API 24~28 `drawBitmapMesh` 가드 결정은 유지합니다.
+> 후속(2): [ADR-0008](0008-mochi-clip-save-and-share.md)이 저장·공유 전면 제외, `PhotoLibrary` 확장 제한(`decode` 전용)과 `ExitDialog` 제외를 녹화 MP4 저장·시스템 공유와 작업·녹화 중 이탈 확인 범위로 개정합니다. 정지 이미지 저장 제외, `Route.Result` 미이동, 모듈 경계와 고주사율 상태 분리는 유지합니다.
 > 기준 원본: [Wiki 기능 명세](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/docs/mochi-elastic/planning/mochi-deformation/feature-spec.md) · [모찌 탄성 복원 Spec](../specs/mochi-elastic.md)
 > 원본 상태: Wiki 문서는 브랜치 `docs/mochi-elastic`에 있습니다.
 

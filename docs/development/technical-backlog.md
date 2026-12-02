@@ -47,12 +47,12 @@
 
 ## 모찌 탄성 복원 (미검증)
 
-기준 문서: [모찌 탄성 복원 Spec](../specs/mochi-elastic.md) (`Draft`) · [ADR-0006](../adr/0006-mochi-elastic-architecture.md) (`Proposed`). 구현 후 결과를 Spec과 ADR에 옮기고 이 절을 지웁니다.
+기준 문서: [모찌 탄성 복원 Spec](../specs/mochi-elastic.md) (`Draft`) · [ADR-0006](../adr/0006-mochi-elastic-architecture.md) (`Proposed`) · [ADR-0007](../adr/0007-mochi-region-front-layer.md) (`Proposed`). 구현 후 결과를 Spec과 ADR에 옮기고 이 절을 지웁니다.
 
 - 반동 스프링 튜닝: 제안값 `7.5Hz`, `ζ 0.22`는 시뮬레이션 값입니다. 60/120Hz 기기에서 `f = 7~8Hz`, `ζ = 0.20~0.25` 범위로 튜닝합니다(`NOT VERIFIED`).
 - Android API 24~28 `drawBitmapMesh`: 에뮬레이터·기기 크래시 0건, 경계 줄, 색 오차(`NOT VERIFIED`).
 - Android API 27 칠하기 오버레이: `setPixels` + `drawImageRect` + 둥근 모서리 클립의 안정성과 화질(`NOT VERIFIED`).
 - 성능: 60Hz `≥ 55fps`(`p95 ≤ 16.7ms`), 120Hz `≥ 90fps`(`p95 ≤ 11.1ms`), 유휴 `0fps`, 메쉬 칸 수 확정(`NOT VERIFIED`).
 - 접근성: TalkBack/VoiceOver, `48dp`, 글꼴 200%, 대비, iOS Reduce Motion 실행 중 반영(`NOT VERIFIED`).
-- 물리 상수와 자리 넘김: `r 0.20`, `L 0.085`, `bulge 0.085`는 초안 슬라이더 중간값입니다. 기기 실측으로 `L`을 정합니다. [자리 넘김 검증](../specs/mochi-elastic.md#자리-넘김-검증)의 입력으로 교체 직전과 직후 정점의 최대 화면 이동을 기록합니다. 기기에서는 표시 프레임 사이의 이동과 시인성도 확인합니다(`NOT VERIFIED`).
+- 물리 상수와 자리 넘김: `r 0.20`은 초안 슬라이더 중간값이고 `L 0.9`, `DEAD 1.5`는 2026-12-02 기술 실험 값입니다. 기기 실측으로 정합니다. 영역별 앞 레이어의 표시 이동량, `0.15` 당김 정착 약 `525ms`, Android API 24~28 사진 격자 fallback의 대각선 한계도 확인합니다([4.4절](../specs/mochi-elastic.md#44-앞-레이어-메쉬와-정지-상태-원본-일치), [ADR-0007](../adr/0007-mochi-region-front-layer.md)). [자리 넘김 검증](../specs/mochi-elastic.md#자리-넘김-검증)의 입력으로 교체 직전과 직후 정점의 최대 화면 이동을 기록합니다. 기기에서는 표시 프레임 사이의 이동과 시인성도 확인합니다(`NOT VERIFIED`).
 - 칠하기 오버레이 알파 `45%`의 시인성(디자인 D-3, 알려진 문제)을 기기에서 확인합니다.

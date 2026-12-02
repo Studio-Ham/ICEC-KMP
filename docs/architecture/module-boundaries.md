@@ -3,7 +3,7 @@
 > 상태: Accepted
 > SSOT: Git Repository
 > 원본: [Architecture v1](overview.md)
-> 최종 검토일: 2026-12-01
+> 최종 검토일: 2026-12-02
 
 ICEC는 프로젝트 규모에 맞는 목적 중심 모듈화를 사용합니다.
 
@@ -31,7 +31,7 @@ platform/
 
 ## 책임
 
-- `androidApp`: Android 진입점(`MainActivity`, 매니페스트, applicationId). Android 플랫폼 구현을 만들어 `composeApp`의 앱 그래프에 넘기고 `App()`을 호출합니다([ADR-0002](../adr/0002-android-app-module.md)).
+- `androidApp`: Android 진입점(`MainActivity`, 매니페스트, applicationId). Android 플랫폼 구현을 만들어 `composeApp`의 앱 그래프에 넘기고 `App()`을 호출합니다([ADR-0002](../adr/0002-android-app-module.md)). MP4 시스템 공유용 `androidx.core.content.FileProvider`(`${applicationId}.fileprovider`, `res/xml/mochi_share_paths.xml`)와 API 28 이하 저장 권한(`WRITE_EXTERNAL_STORAGE`)을 매니페스트에 선언합니다([ADR-0008](../adr/0008-mochi-clip-save-and-share.md), `Proposed`).
 - `composeApp`: 공통 UI 진입점(`App()`), iOS 프레임워크, 공통 back stack과 전체 의존성 조립.
 - `iosApp`: iOS 진입점 Xcode 프로젝트. `composeApp` 프레임워크를 링크합니다.
 - `core/designsystem`: Compose로 표현되는 디자인 토큰과 재사용 컴포넌트 계약.
@@ -39,8 +39,8 @@ platform/
 - `core/model`: 플랫폼 독립 공통 모델.
 - `feature/*`: 기능별 화면, `Action`, `UiState`, `Effect`, ViewModel과 UI 로직.
 - `feature/editor`: 초기에는 `FaceAnalysis`(얼굴 검출·복구)와 `Editor`(얼굴 선택·모자이크·저장)의 **서로 다른 Navigation Route**를 함께 소유합니다. 별도 Gradle 모듈을 추가하지 않으며 Route별 상태와 책임을 혼동하지 않습니다([ADR-0001](../adr/0001-face-analysis-route.md)). 2026-11-27부터 `PhotoPreview`(도구 팔레트)와 `BasicEdit`(기본 편집) Route도 소유합니다([ADR-0005](../adr/0005-basic-photo-edit.md)). 모찌 탄성 복원(`Route.MochiEdit`)은 `com.studioham.icec.feature.editor.mochi` 패키지의 `commonMain`에 둡니다([ADR-0006](../adr/0006-mochi-elastic-architecture.md), `Proposed`).
-- `platform/*`: Android/iOS SDK, 이미지 타입, 권한과 저장 API 같은 네이티브 기능 경계.
-  - `platform/media`: 사진 목록·디코딩·저장(`PhotoLibrary`)과 모찌 메쉬·마스크 그래픽 어댑터(`com.studioham.icec.media.graphics`)를 소유합니다. 그래서 `feature/editor`는 네이티브 비트맵과 Skia에 직접 의존하지 않습니다([ADR-0006](../adr/0006-mochi-elastic-architecture.md), `Proposed`).
+- `platform/*`: Android/iOS SDK, 이미지 타입, 권한, 저장과 시스템 공유 API 같은 네이티브 기능 경계.
+  - `platform/media`: 사진·영상 목록·디코딩·저장(`PhotoLibrary.save`, `PhotoLibrary.saveVideo`), 모찌 무음 녹화·로컬 재생(`MochiRecorder`, `MochiClipPlayer`), 클립 저장·공유(`MochiClipExporter`, `rememberMochiClipExporter`)와 모찌 메쉬·마스크 그래픽 어댑터(`com.studioham.icec.media.graphics`)를 소유합니다. 그래서 `feature/editor`는 네이티브 비트맵, Skia, `MediaStore`, `FileProvider`, `PHAssetChangeRequest`, `UIActivityViewController`에 직접 의존하지 않습니다([ADR-0006](../adr/0006-mochi-elastic-architecture.md), [ADR-0008](../adr/0008-mochi-clip-save-and-share.md), `Proposed`).
 
 ## 의존성 규칙
 

@@ -4,7 +4,7 @@
 > SSOT: Git Repository
 > 관련 요구사항: [Wiki FaceAnalysis · Editor UX](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/editor.md) · [Wiki PRD](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/prd.md) · Figma `[승인] 화면 4` (`316:3606`, `316:4197`, `316:4294`, `335:2`, Snackbar `316:4050`·`316:3747`·`316:3897`)
 > 관련 결정: [UX-039](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-039), [UX-041](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-041), [UX-014](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-014), [UX-016](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-016), [UX-042](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-042), [UX-045](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-045), [UX-046](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-046), [UX-048](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-048), [ADR-0001](../adr/0001-face-analysis-route.md), [ADR-0004](../adr/0004-common-mosaic-rendering.md)
-> 최종 검토일: 2026-11-28
+> 최종 검토일: 2026-12-02
 
 ## 목적
 
@@ -25,7 +25,7 @@
 ### 진입과 상태
 
 - `feature/editor`가 `EditorViewModel`과 `EditorScreen`을 제공합니다. FaceAnalysis와 같은 모듈입니다([ADR-0001](../adr/0001-face-analysis-route.md)).
-- `Route.Editor(photoId, faces)`로 진입합니다. FaceAnalysis를 대체하므로 Editor를 나가면 Gallery로 돌아갑니다.
+- `Route.Editor(photoId, faces)`로 진입합니다. `FaceAnalysis`를 대체하며, `FaceAnalysis`가 팔레트(`PhotoPreview`) 위에 쌓이므로 Editor를 나가면 같은 사진의 팔레트로 돌아갑니다(2026-12-02 build 10 #2. 이전 2026-11-19 Gallery 직접 복귀 규칙 대체).
 - 화면 이미지는 `PhotoLibrary.preview(photoId, 2048)`입니다. 방향을 바로 세운 원본 비율 이미지이므로 정규화한 얼굴 좌표가 그대로 맞습니다. 저장 이미지는 ③에서 원본 해상도로 따로 렌더링합니다.
 - 사진 상자는 이미지 비율에 맞추고 12dp 둥근 모서리로 자릅니다. 1dp 테두리를 두르고 바깥 여백 배경은 채우지 않습니다.
 - 얼굴은 왼쪽부터 정렬합니다. 사진 위 가이드와 하단 목록이 같은 순서를 씁니다.
@@ -53,7 +53,7 @@
 ### 뒤로가기
 
 - 상단 뒤로가기와 시스템 뒤로가기는 선택 여부와 관계없이 이탈 확인 Dialog를 엽니다(Figma `316:4294`).
-- `나가기`는 `IcecColors.AlertRedStrong`(#F87171) 색상을 사용하며, Editor를 닫고 Gallery의 이전 위치로 돌아갑니다. `계속 편집`은 Dialog를 닫고 선택을 유지합니다.
+- `나가기`는 `IcecColors.AlertRedStrong`(#F87171) 색상을 사용하며, Editor를 닫고 같은 사진의 팔레트(`PhotoPreview`)로 돌아갑니다(2026-12-02 build 10 #2). `계속 편집`은 Dialog를 닫고 선택을 유지합니다.
 
 ### 저장
 
@@ -94,7 +94,7 @@
 - [x] 선택한 얼굴에 모자이크 미리보기가 바로 보인다
 - [x] 선택 0개이면 `전체 선택`과 비활성 저장, 1개 이상이면 `전체 해제`와 활성 저장
 - [x] 사진 상자가 이미지 비율에 맞고 12dp 둥근 모서리로 보인다
-- [x] 뒤로가기는 이탈 확인 Dialog를 열고, `나가기`는 Gallery, `계속 편집`은 선택을 유지한다
+- [x] 뒤로가기는 이탈 확인 Dialog를 열고, `나가기`는 Gallery, `계속 편집`은 선택을 유지한다 — 2026-11-19 이력(2026-12-02 build 10 #2로 `나가기`는 `PhotoPreview` 복귀로 변경)
 - [x] `EditorTest`: 선택·전체 선택/해제·저장 상태, 이탈 확인, 모자이크 칸 수, 좌표 변환, 얼굴 자르기
 
 ### ③ 저장
