@@ -23,4 +23,7 @@
         <item quantity="other">%1$s장</item>
     </plurals>
     <string name="gallery_photo_description">사진, %1$s</string>
+    <string name="gallery_limited_banner">허용한 사진만 표시합니다</string>
+    <string name="gallery_limited_allow_all">전체 허용</string>
+    <string name="gallery_limited_allow_all_description">모든 사진 접근 허용</string>
 </resources>
