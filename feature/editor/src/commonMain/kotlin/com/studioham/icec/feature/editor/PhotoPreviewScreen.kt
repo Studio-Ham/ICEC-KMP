@@ -6,29 +6,36 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemGestures
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,29 +47,30 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.studioham.icec.designsystem.IcecColors
 import com.studioham.icec.designsystem.Pretendard
 import com.studioham.icec.designsystem.hingeSplit
-import com.studioham.icec.designsystem.isSideBySide
 import com.studioham.icec.designsystem.separatingHinges
 import com.studioham.icec.feature.editor.resources.Res
 import com.studioham.icec.feature.editor.resources.ic_mosaic
 import com.studioham.icec.feature.editor.resources.ic_tool_edit
-import com.studioham.icec.feature.editor.resources.palette_background
+import com.studioham.icec.feature.editor.resources.ic_tool_mochi
 import com.studioham.icec.feature.editor.resources.photo_edit_title
 import com.studioham.icec.feature.editor.resources.photo_edit_tool_edit
+import com.studioham.icec.feature.editor.resources.photo_edit_tool_mochi
 import com.studioham.icec.feature.editor.resources.photo_edit_tool_mosaic
 import com.studioham.icec.media.PhotoLibrary
 import org.jetbrains.compose.resources.DrawableResource
@@ -71,8 +79,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Wiki 기본 사진 편집: the chosen photo with the tool palette. [onEdit] opens basic edit and [onMosaic] the existing face
- * analysis; both start from the original photo. Back returns to the Gallery's previous position (D1).
+ * Wiki 기본 사진 편집: the chosen photo with the tool row. [onEdit] opens basic edit, [onMosaic] the existing face
+ * analysis and [onMochi] the mochi deformation; all start from the original photo. Back returns to the Gallery's previous
+ * position (D1).
  */
 @Composable
 fun PhotoPreviewScreen(
@@ -81,15 +90,17 @@ fun PhotoPreviewScreen(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onMosaic: () -> Unit,
+    onMochi: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val image by produceState<ImageBitmap?>(null, photoId) { value = library.preview(photoId, PREVIEW_PX) }
-    PhotoPreviewContent(image, separatingHinges(), onBack, onEdit, onMosaic, modifier)
+    PhotoPreviewContent(image, separatingHinges(), onBack, onEdit, onMosaic, onMochi, modifier)
 }
 
 /**
- * Figma `[탐색] 사진 미리보기와 도구 팔레트` (623:87). A separating hinge puts the photo and the palette on its two sides;
- * otherwise wide windows put the palette beside the photo and narrow ones below it (Wiki 적응형 배치).
+ * Figma Draft-2 `PhotoPreview` (727:719, 727:760): the photo with a [ToolRow] at the bottom (AC-19, build 10). A
+ * separating hinge puts the photo before it and the row at the bottom of the pane after it; otherwise, wide windows
+ * included, the row sits under the photo so the photo keeps the rest of the body.
  */
 @Composable
 internal fun PhotoPreviewContent(
@@ -98,24 +109,25 @@ internal fun PhotoPreviewContent(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onMosaic: () -> Unit,
+    onMochi: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val beside = isSideBySide()
     var area by remember { mutableStateOf(Rect.Zero) }
+    // Above the branches: rotation, a window resize or a hinge keeps the row position (it is saveable).
+    val row = rememberLazyListState()
     Column(modifier.fillMaxSize().background(Color.Black).windowInsetsPadding(WindowInsets.safeDrawing)) {
         BackTopBar(Res.string.photo_edit_title, onBack)
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { area = it.boundsInWindow() }) {
+        Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { area = it.boundsInWindow() }) {
             val px = LocalDensity.current
-            val width = maxWidth
             val split = hingeSplit(area, hinges, with(px) { MinHingePane.toPx() })
-            // A short window (under about 330dp) keeps 40% for the photo; the palette then falls back to its two buttons.
-            val paletteHeight = (maxHeight * 0.45f).coerceIn(PaletteMinHeight, PaletteMaxHeight).coerceAtMost(maxHeight * 0.6f)
             when {
                 split?.vertical == true -> {
                     Row {
                         PreviewPhoto(image, Modifier.width(with(px) { split.first.toDp() }).fillMaxHeight())
                         Spacer(Modifier.width(with(px) { split.gap.toDp() }))
-                        ToolPalette(onEdit, onMosaic, Modifier.weight(1f).fillMaxHeight())
+                        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
+                            ToolRow(row, onEdit, onMosaic, onMochi)
+                        }
                     }
                 }
 
@@ -123,27 +135,16 @@ internal fun PhotoPreviewContent(
                     Column {
                         PreviewPhoto(image, Modifier.height(with(px) { split.first.toDp() }).fillMaxWidth())
                         Spacer(Modifier.height(with(px) { split.gap.toDp() }))
-                        ToolPalette(onEdit, onMosaic, Modifier.weight(1f).fillMaxWidth())
-                    }
-                }
-
-                // A narrow split window under 480dp tall stays one column (Wiki: 좁은 분할 창은 아래).
-                beside -> {
-                    Row {
-                        PreviewPhoto(image, Modifier.weight(1f).fillMaxHeight())
-                        // Like basic edit: at most half the width, so a window near 580dp keeps room for the photo.
-                        ToolPalette(onEdit, onMosaic, Modifier.width(minOf(PaletteColumn, width / 2)).fillMaxHeight())
+                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+                            ToolRow(row, onEdit, onMosaic, onMochi)
+                        }
                     }
                 }
 
                 else -> {
                     Column {
                         PreviewPhoto(image, Modifier.weight(1f).fillMaxWidth())
-                        ToolPalette(
-                            onEdit,
-                            onMosaic,
-                            Modifier.fillMaxWidth().height(paletteHeight),
-                        )
+                        ToolRow(row, onEdit, onMosaic, onMochi)
                     }
                 }
             }
@@ -168,88 +169,113 @@ private fun PreviewPhoto(
 }
 
 /**
- * The palette vector (Figma 623:101) with separate round buttons at its anchors. It scales as one piece, so a hinge never
- * passes between the palette and its buttons; scale 0.75 or more keeps every button at least 48dp and apart.
+ * Figma 727:719 / 727:760: `편집`, `모자이크` and `모찌` in a [LazyRow], each a 104dp item with the same 64dp icon
+ * circle above its name (user decision 2026-12-02). A window wide enough for all three centers them (31dp sides at
+ * 390dp); a narrower one starts at the inset and scrolls, so at 320dp the third tool shows 64dp. A swipe only scrolls; a tap calls the tool's route event.
  */
 @Composable
-internal fun ToolPalette(
+internal fun ToolRow(
+    state: LazyListState,
     onEdit: () -> Unit,
     onMosaic: () -> Unit,
+    onMochi: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        val fit = minOf((maxWidth - 32.dp) / PaletteWidth, (maxHeight - 32.dp) / PaletteHeight)
-        if (fit < MIN_SCALE) {
-            // Too small for the palette with 48dp buttons (a short window): keep just the two buttons, scrolling with large fonts.
-            Row(Modifier.verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                ToolButton(Res.drawable.ic_tool_edit, Res.string.photo_edit_tool_edit, MIN_SCALE, onEdit)
-                ToolButton(Res.drawable.ic_mosaic, Res.string.photo_edit_tool_mosaic, MIN_SCALE, onMosaic)
-            }
-            return@BoxWithConstraints
-        }
-        val s = fit.coerceAtMost(1.25f)
-        Box(Modifier.requiredSize(PaletteWidth * s, PaletteHeight * s)) {
-            Image(painterResource(Res.drawable.palette_background), null, Modifier.fillMaxSize())
-            ToolButton(Res.drawable.ic_tool_edit, Res.string.photo_edit_tool_edit, s, onEdit, Modifier.offset(42.dp * s, 61.dp * s))
-            ToolButton(Res.drawable.ic_mosaic, Res.string.photo_edit_tool_mosaic, s, onMosaic, Modifier.offset(126.dp * s, 60.dp * s))
-        }
+    val tools =
+        listOf(
+            Triple(Res.drawable.ic_tool_edit, Res.string.photo_edit_tool_edit, onEdit),
+            Triple(Res.drawable.ic_mosaic, Res.string.photo_edit_tool_mosaic, onMosaic),
+            Triple(Res.drawable.ic_tool_mochi, Res.string.photo_edit_tool_mochi, onMochi),
+        )
+    // The body is already inside the safe area. Android's edge back gesture takes swipes from the screen side, so the
+    // tools rest out of its zone too (at least 16dp), like the crop corners of basic edit.
+    val inset =
+        WindowInsets.systemGestures
+            .exclude(WindowInsets.safeDrawing)
+            .only(WindowInsetsSides.Horizontal)
+            .union(WindowInsets(left = 16.dp, right = 16.dp))
+            .asPaddingValues()
+    val direction = LocalLayoutDirection.current
+    LazyRow(
+        modifier.fillMaxWidth(),
+        state,
+        contentPadding =
+            PaddingValues(
+                start = inset.calculateStartPadding(direction),
+                end = inset.calculateEndPadding(direction),
+                top = ToolRowTop,
+                bottom = ToolRowBottom,
+            ),
+        horizontalArrangement = Arrangement.spacedBy(ToolGap, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.Top,
+    ) {
+        items(tools) { (icon, label, onClick) -> ToolItem(icon, label, onClick) }
     }
 }
 
-/** Figma 623:103 / 623:109: a 64dp circle and its name, scaled with the palette. Both are one named button. */
+/**
+ * One tool button: the 24dp white icon in a 64dp circle (fill #2C2C2C, 1.2dp line #737373, like the old palette), 8dp,
+ * then its 14sp name; 104 x 100dp with 4dp above and below (Figma 727:775), taller when large fonts wrap.
+ */
 @Composable
-private fun ToolButton(
+private fun ToolItem(
     icon: DrawableResource,
     label: StringResource,
-    s: Float,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier.requiredWidth(84.dp * s).clip(RoundedCornerShape(12.dp * s)).clickable(role = Role.Button, onClick = onClick),
+        modifier
+            .width(ToolWidth)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = ToolItemVertical),
+        verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             Modifier
-                .requiredSize(64.dp * s)
+                .size(ToolCircle)
                 .clip(CircleShape)
-                .background(ButtonFill)
-                .border((1.2f * s).dp, ButtonStroke, CircleShape),
+                .background(ToolCircleFill)
+                .border(1.2.dp, ToolCircleStroke, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Image(painterResource(icon), null, Modifier.size(24.dp * s))
+            Image(painterResource(icon), null, Modifier.size(24.dp), colorFilter = ColorFilter.tint(Color.White))
         }
         BasicText(
             stringResource(label),
-            Modifier.padding(top = 9.dp * s),
-            style = TextStyle(Color.White, (16 * s).sp, FontWeight.SemiBold, fontFamily = Pretendard(), textAlign = TextAlign.Center),
+            Modifier.padding(top = 8.dp),
+            style = TextStyle(Color.White, 14.sp, FontWeight.Medium, fontFamily = Pretendard(), textAlign = TextAlign.Center),
         )
     }
 }
 
 private const val PREVIEW_PX = 2048
-private val PaletteWidth = 358.dp
-private val PaletteHeight = 222.dp
-private val PaletteColumn = 390.dp
+internal const val TOOL_COUNT = 3
+internal val ToolWidth = 104.dp
+internal val ToolGap = 8.dp
+internal val ToolCircle = 64.dp
 
-/** A hinge pane must fit the two-button palette (2 x 63dp + 16dp at scale 0.75) or the photo with its 16dp padding. */
-private val MinHingePane = 160.dp
+/** Figma 727:734: the 124dp bar is 8dp, the 100dp item (4dp, circle, 8dp, 20dp label, 4dp) and 16dp. */
+internal val ToolRowTop = 8.dp
+internal val ToolRowBottom = 16.dp
+internal val ToolItemVertical = 4.dp
+private val ToolCircleFill = Color(0xFF2C2C2C)
+private val ToolCircleStroke = Color(0xFF737373)
 
-/** At this scale the buttons are 48dp and still apart. */
-private const val MIN_SCALE = 0.75f
-private val PaletteMinHeight: Dp = PaletteHeight * 0.75f + 32.dp
-private val PaletteMaxHeight: Dp = PaletteHeight + 32.dp
-private val ButtonFill = Color(0xFF2C2C2C)
-private val ButtonStroke = Color(0xFF737373)
+/** The narrowest hinge pane; a pane under the 360dp the three tools and their sides need scrolls the row. */
+private val MinHingePane = 253.dp
 
 @Preview
 @Composable
 private fun PhotoPreviewPreview() {
-    PhotoPreviewContent(null, emptyList(), {}, {}, {})
+    PhotoPreviewContent(null, emptyList(), {}, {}, {}, {})
 }
 
-@Preview
+/** The 320dp window: the third tool shows 64dp and the row scrolls. */
+@Preview(widthDp = 320)
 @Composable
-private fun ToolPalettePreview() {
-    ToolPalette({}, {}, Modifier.size(390.dp, 254.dp))
+private fun ToolRowPreview() {
+    ToolRow(rememberLazyListState(), {}, {}, {})
 }

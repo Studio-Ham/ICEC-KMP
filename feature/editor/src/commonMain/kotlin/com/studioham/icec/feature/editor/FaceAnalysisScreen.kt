@@ -84,11 +84,12 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import com.studioham.icec.designsystem.resources.Res as DesignRes
 
-/** [onPickAnother] returns to the Gallery's previous position, like the back action (UX-038). */
+/** [onBack] (top back) returns to the photo palette; [onPickAnother] returns to the Gallery's previous position (UX-038). */
 @Composable
 fun FaceAnalysisScreen(
     viewModel: FaceAnalysisViewModel,
     onFacesDetected: (List<FaceBounds>) -> Unit,
+    onBack: () -> Unit,
     onPickAnother: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -96,7 +97,7 @@ fun FaceAnalysisScreen(
     val background by produceState<ImageBitmap?>(null, viewModel) { value = viewModel.background(BACKGROUND_PX) }
     // Collecting with lifecycle holds a result reached in the background until the screen is visible again (UX-040).
     LaunchedEffect(state) { (state as? FaceAnalysisState.Detected)?.let { onFacesDetected(it.faces) } }
-    FaceAnalysisContent(state, background, viewModel::onRetryClick, onPickAnother, modifier)
+    FaceAnalysisContent(state, background, viewModel::onRetryClick, onBack, onPickAnother, modifier)
 }
 
 @Composable
@@ -104,13 +105,14 @@ internal fun FaceAnalysisContent(
     state: FaceAnalysisState,
     background: ImageBitmap?,
     onRetryClick: () -> Unit,
+    onBack: () -> Unit,
     onPickAnother: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.fillMaxSize().background(Color.Black)) {
         when (state) {
             FaceAnalysisState.NoFace -> {
-                NoFace(onPickAnother)
+                NoFace(onBack, onPickAnother)
             }
 
             FaceAnalysisState.Failed -> {
@@ -119,6 +121,7 @@ internal fun FaceAnalysisContent(
                     Res.string.face_analysis_failed_title,
                     Res.string.face_analysis_failed_body,
                     onRetryClick,
+                    onBack,
                     onPickAnother,
                 )
             }
@@ -129,6 +132,7 @@ internal fun FaceAnalysisContent(
                     Res.string.face_analysis_timeout_title,
                     Res.string.face_analysis_timeout_body,
                     onRetryClick,
+                    onBack,
                     onPickAnother,
                 )
             }
@@ -190,22 +194,30 @@ private fun Spinner() {
     }
 }
 
+/** The top back to the photo palette: a 48dp touch target with the 24dp icon where the 40dp design puts it. */
+@Composable
+private fun BackBar(onBack: () -> Unit) {
+    Box(Modifier.height(56.dp).padding(start = 8.dp), contentAlignment = Alignment.CenterStart) {
+        Image(
+            painterResource(Res.drawable.ic_back),
+            stringResource(Res.string.back),
+            Modifier
+                .size(48.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .clickable(role = Role.Button, onClick = onBack)
+                .padding(12.dp),
+        )
+    }
+}
+
 /** Figma `[승인] 화면 3-Fail: 얼굴 검출 실패` (316:2750), UX-038 NoFaceDetected. */
 @Composable
-private fun NoFace(onPickAnother: () -> Unit) {
+private fun NoFace(
+    onBack: () -> Unit,
+    onPickAnother: () -> Unit,
+) {
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-        Box(Modifier.height(56.dp).padding(start = 8.dp), contentAlignment = Alignment.CenterStart) {
-            // 48dp touch target, same 24dp icon position as the 40dp design.
-            Image(
-                painterResource(Res.drawable.ic_back),
-                stringResource(Res.string.back),
-                Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .clickable(role = Role.Button, onClick = onPickAnother)
-                    .padding(12.dp),
-            )
-        }
+        BackBar(onBack)
         Message(
             Res.drawable.ic_no_face,
             80.dp,
@@ -219,16 +231,21 @@ private fun NoFace(onPickAnother: () -> Unit) {
     }
 }
 
-/** Figma `[승인] 화면 3-Failed` (340:397) and `3-Timeout` (316:2774), UX-038. */
+/**
+ * Figma `[승인] 화면 3-Failed` (340:397) and `3-Timeout` (316:2774), UX-038, plus the NoFace top back (build 10 #2): the
+ * approved frames have no top bar, but iOS needs a visible way back to the photo besides `다른 사진 선택`.
+ */
 @Composable
 private fun Problem(
     icon: DrawableResource,
     title: StringResource,
     body: StringResource,
     onRetryClick: () -> Unit,
+    onBack: () -> Unit,
     onPickAnother: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        BackBar(onBack)
         Message(icon, 40.dp, title, body, Modifier.weight(1f))
         Footer {
             Button(DesignRes.drawable.ic_retry, Res.string.face_analysis_retry, primary = true, onRetryClick)
@@ -339,23 +356,23 @@ private val Grayscale = ColorFilter.colorMatrix(ColorMatrix().apply { setToSatur
 @Preview
 @Composable
 private fun AnalyzingPreview() {
-    FaceAnalysisContent(FaceAnalysisState.Analyzing, null, {}, {})
+    FaceAnalysisContent(FaceAnalysisState.Analyzing, null, {}, {}, {})
 }
 
 @Preview
 @Composable
 private fun NoFacePreview() {
-    FaceAnalysisContent(FaceAnalysisState.NoFace, null, {}, {})
+    FaceAnalysisContent(FaceAnalysisState.NoFace, null, {}, {}, {})
 }
 
 @Preview
 @Composable
 private fun FailedPreview() {
-    FaceAnalysisContent(FaceAnalysisState.Failed, null, {}, {})
+    FaceAnalysisContent(FaceAnalysisState.Failed, null, {}, {}, {})
 }
 
 @Preview
 @Composable
 private fun TimeoutPreview() {
-    FaceAnalysisContent(FaceAnalysisState.Timeout, null, {}, {})
+    FaceAnalysisContent(FaceAnalysisState.Timeout, null, {}, {}, {})
 }

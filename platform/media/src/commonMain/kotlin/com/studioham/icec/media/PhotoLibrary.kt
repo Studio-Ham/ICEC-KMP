@@ -54,6 +54,22 @@ interface PhotoLibrary {
      * Throws [SaveException] for a full disk or a missing permission, other exceptions for any other failure.
      */
     suspend fun save(image: ImageBitmap): String
+
+    /**
+     * Saves the MP4 at [path] as a new video (iOS Photos, Android Movies/ICEC) and returns its id. The file stays.
+     * Throws [SaveException] for a full disk or a missing permission, other exceptions for any other failure. The
+     * default throws [UnsupportedOperationException], so test fakes need no override.
+     */
+    suspend fun saveVideo(path: String): String = throw UnsupportedOperationException("Video save is not supported")
+
+    /**
+     * The whole photo upright with its alpha kept, long side at most [maxSidePx]. Throws when it cannot be read.
+     * The default returns [preview]; only a platform whose preview loses alpha overrides it.
+     */
+    suspend fun decode(
+        id: String,
+        maxSidePx: Int,
+    ): ImageBitmap = preview(id, maxSidePx) ?: error("Cannot load photo $id")
 }
 
 sealed class SaveException(

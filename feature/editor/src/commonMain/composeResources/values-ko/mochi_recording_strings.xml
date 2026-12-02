@@ -1,0 +1,21 @@
+<resources>
+    <string name="mochi_recording_start">녹화</string>
+    <string name="mochi_recording_active_label">녹화 중</string>
+    <string name="mochi_recording_stop_action">녹화 종료</string>
+    <string name="mochi_recording_elapsed">%1$s</string>
+    <string name="mochi_recording_failed">녹화를 시작하지 못했어요.</string>
+    <string name="mochi_recording_interrupted">녹화가 중단됐어요.</string>
+    <string name="mochi_recording_low_space">저장 공간이 부족해 녹화를 완료할 수 없어요.</string>
+    <string name="mochi_recording_result_title">녹화 완료</string>
+    <string name="mochi_recording_play">재생</string>
+    <string name="mochi_recording_pause">일시정지</string>
+    <string name="mochi_recording_replay">다시 보기</string>
+    <string name="mochi_recording_close">닫기</string>
+    <string name="mochi_recording_save">저장</string>
+    <string name="mochi_recording_saved">저장됨</string>
+    <string name="mochi_recording_share">공유</string>
+    <string name="mochi_recording_save_failed">영상을 저장하지 못했어요.</string>
+    <string name="mochi_recording_share_failed">공유를 열지 못했어요.</string>
+    <string name="mochi_recording_playback_time">%1$s / %2$s</string>
+    <string name="mochi_recording_playback_failed">영상을 재생하지 못했어요.</string>
+</resources>
