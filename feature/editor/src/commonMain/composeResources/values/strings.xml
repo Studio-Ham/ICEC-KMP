@@ -41,6 +41,7 @@
     <!-- Mochi elastic -->
     <string name="photo_edit_tool_mochi">Mochi</string>
     <string name="mochi_title">Mochi</string>
+    <string name="mochi_exit_body">All Mochi work and the recording\non this photo will be cleared.</string>
     <string name="mochi_mode_paint">Paint</string>
     <string name="mochi_mode_pull">Pull</string>
     <string name="mochi_tab_state_disabled">Disabled</string>

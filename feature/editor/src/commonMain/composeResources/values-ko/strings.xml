@@ -41,6 +41,7 @@
     <!-- Mochi elastic -->
     <string name="photo_edit_tool_mochi">모찌</string>
     <string name="mochi_title">모찌</string>
+    <string name="mochi_exit_body">현재 사진에서 작업 중인\n모찌 내역과 녹화가 모두 초기화됩니다.</string>
     <string name="mochi_mode_paint">칠하기</string>
     <string name="mochi_mode_pull">당기기</string>
     <string name="mochi_tab_state_disabled">사용 안 함</string>

@@ -129,9 +129,37 @@ final class IcecFlowUITests: XCTestCase {
         )).firstMatch
         XCTAssertTrue(zoomed.waitForExistence(timeout: 5))
         element("Back").tap()
-        XCTAssertTrue(element("Mosaic").waitForExistence(timeout: 5)) // AC-01, AC-11: no dialog, back on the palette
-        XCTAssertFalse(element("Leave").exists)
+        // Build 12 #6: a painted area asks before leaving.
+        let leave = element("Leave")
+        XCTAssertTrue(leave.waitForExistence(timeout: 5))
+        leave.tap()
+        XCTAssertTrue(element("Mosaic").waitForExistence(timeout: 5)) // AC-01: back on the palette
         snap("14-mochi-left")
+    }
+
+    /// Build 12 #3: a pinch during recording reaches the clip. Needs a photo with a visible grid as the newest item.
+    /// The test stops on the result; the clip stays in the app's `tmp/mochi-recordings` for frame checks.
+    func testMochiRecordingKeepsZoom() {
+        openEditor(tool: "Mochi")
+        let canvas = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Mochi canvas, '")).firstMatch
+        XCTAssertTrue(canvas.waitForExistence(timeout: 30))
+        element("Record").tap()
+        let stop = element("Stop recording")
+        XCTAssertTrue(stop.waitForExistence(timeout: 10))
+        sleep(2) // frames at 1x
+        canvas.pinch(withScale: 2.5, velocity: 2)
+        let zoomed = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label BEGINSWITH 'Mochi canvas, ' AND NOT (label ENDSWITH 'zoom 1x')"
+        )).firstMatch
+        XCTAssertTrue(zoomed.waitForExistence(timeout: 5))
+        sleep(2) // zoomed frames
+        snap("15-mochi-recording-zoomed")
+        stop.tap()
+        XCTAssertTrue(element("Recording complete").waitForExistence(timeout: 20))
+        XCTAssertTrue(element("Save").exists)
+        XCTAssertTrue(element("Share").exists)
+        snap("16-mochi-recording-result")
     }
 
     func testRapidLeaveDoesNotCrash() {
@@ -150,12 +178,11 @@ final class IcecFlowUITests: XCTestCase {
 
         Thread.sleep(forTimeInterval: 1)
         XCTAssertEqual(app.state, .runningForeground)
-        let photo = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH 'Photo, '")).firstMatch
-        // With a full gallery, the extra taps can land on a photo and open its tool palette.
-        // Both mean the Editor closed without a crash (#43).
-        XCTAssertTrue(photo.exists || element("Edit photo").exists)
-        snap("gallery-after-rapid-leave")
+        // Build 10 #2: Leave returns to the same photo's tool palette, not the Gallery.
+        // The extra taps land on the palette photo, so the Editor closed without a crash (#43).
+        XCTAssertTrue(element("Edit photo").exists)
+        XCTAssertTrue(element("Mosaic").exists)
+        snap("palette-after-rapid-leave")
     }
 
     func testResultBlocksSwipeBack() {

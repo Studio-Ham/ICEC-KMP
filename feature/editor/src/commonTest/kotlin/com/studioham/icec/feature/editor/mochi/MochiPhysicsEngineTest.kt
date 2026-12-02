@@ -41,7 +41,6 @@ class MochiPhysicsEngineTest {
         engine.drag(0.6f, 0.5f)
         engine.frame()
         assertTrue(engine.curX[0] > 0f, "first frame cur ${engine.curX[0]}")
-        assertTrue(engine.ramp[0] > 0f && engine.ramp[0] < 1f, "ramp ${engine.ramp[0]}")
     }
 
     @Test
@@ -62,14 +61,17 @@ class MochiPhysicsEngineTest {
             if (engine.count > 0) least = minOf(least, engine.curX[0])
         }
         assertTrue(least < 0f, "the rebound passes the original ($least)")
-        assertTrue(seconds <= 0.5f, "settled after ${seconds}s")
+        // Build 10 (ζ 0.22): first peak 48.5% of the released displacement, at rest after 0.47s.
+        assertTrue(-least / cur in 0.30f..0.42f, "first peak ${-least / cur} of the release")
+        assertTrue(seconds <= 0.4f, "settled after ${seconds}s")
         assertEquals(0, engine.count)
         assertEquals(-1, engine.dragIndex)
     }
 
+    /** A spring moves its whole region, so a grab anywhere in the region holds its live spring. */
     @Test
-    fun aStillRegrabOnTheSamePointOrANeighbourKeepsTheDisplacement() {
-        for (offset in listOf(0f, 0.09f)) {
+    fun aStillRegrabAnywhereKeepsTheDisplacement() {
+        for (offset in listOf(0f, 0.09f, 0.4f)) {
             val engine = MochiPhysicsEngine(1000, 1000)
             engine.normalPull()
             engine.release()
@@ -77,6 +79,7 @@ class MochiPhysicsEngineTest {
             val before = engine.curX[0] to engine.curY[0]
             assertTrue(abs(before.first) > 0.01f)
             assertTrue(engine.grab(0.5f + offset, 0.5f, 0.3f, 0.3f), "regrab at +$offset")
+            assertEquals(0.5f, engine.originU[0], "the first grab point stays the origin")
             assertEquals(1, engine.count) // the same spring, not a new one
             assertEquals(0f, engine.velX[0])
             engine.frame()
@@ -102,50 +105,33 @@ class MochiPhysicsEngineTest {
         assertEquals(SPRING_RADIUS * k, engine.curY[0], 1e-4f)
     }
 
-    @Test
-    fun aFarGrabAddsASpringAndTheOthersKeepRebounding() {
-        val engine = MochiPhysicsEngine(1000, 1000)
-        engine.normalPull()
-        engine.release()
-        engine.frame()
-        assertTrue(engine.grab(0.2f, 0.2f, 0.2f, 0.2f))
-        assertEquals(2, engine.count)
-        assertEquals(1, engine.dragIndex)
-        assertEquals(0f, engine.ramp[1])
-        val first = engine.curX[0]
-        engine.frame()
-        assertTrue(engine.curX[0] != first, "the released spring keeps moving")
-    }
-
-    /** Spec 자리 넘김 검증, 주입 테스트: the smallest shown displacement goes, though its speed is the highest. */
+    /** Spec 자리 넘김 검증, 주입 테스트: a pulse at the cap replaces the smallest shown displacement, though its speed is the highest. */
     @Test
     fun theCapTakesTheReleasedSpringShownTheLeast() {
         val engine = MochiPhysicsEngine(1000, 1000)
         val points = listOf(0.25f, 0.5f, 0.75f).flatMap { v -> listOf(0.25f, 0.5f, 0.75f).map { u -> u to v } }
         points.take(8).forEachIndexed { i, (u, v) ->
             when (i) {
-                0 -> engine.addReleased(u, v, 0.01f, 0f, 0f, 0f)
-                1 -> engine.addReleased(u, v, 0.001f, 0f, 1f, 0f)
-                else -> engine.addReleased(u, v, 0.02f, 0f, 0f, 0f)
+                0 -> engine.addReleased(u, v, 0.01f, 0f, 0f, 0f, region = i)
+                1 -> engine.addReleased(u, v, 0.001f, 0f, 1f, 0f, region = i)
+                else -> engine.addReleased(u, v, 0.02f, 0f, 0f, 0f, region = i)
             }
         }
         val (u9, v9) = points[8]
-        assertTrue(engine.grab(u9, v9, u9, v9))
+        engine.pulse(u9, v9, region = 8)
         assertEquals(MAX_SPRINGS, engine.count)
-        assertEquals(1, engine.dragIndex, "the second spring's slot")
-        assertEquals(u9, engine.originU[1])
+        assertEquals(u9, engine.originU[1], "the second spring's slot")
         assertEquals(0f, engine.velX[1])
         assertEquals(0.01f, engine.curX[0])
         for (i in 2 until 8) assertEquals(0.02f, engine.curX[i])
 
-        // At the cap a near grab holds the existing spring.
-        engine.release()
-        assertTrue(engine.grab(points[3].first + 0.05f, points[3].second, 0f, 0f))
+        // At the cap a grab holds the spring of its region.
+        assertTrue(engine.grab(points[3].first + 0.05f, points[3].second, 0f, 0f, region = 3))
         assertEquals(3, engine.dragIndex)
         assertEquals(MAX_SPRINGS, engine.count)
 
         // A pulse during the drag never takes the dragged slot.
-        engine.pulse(0.1f, 0.9f)
+        engine.pulse(0.1f, 0.9f, region = 9)
         assertEquals(MAX_SPRINGS, engine.count)
         assertEquals(3, engine.dragIndex)
         assertEquals(0.02f, engine.curX[3])
@@ -154,8 +140,8 @@ class MochiPhysicsEngineTest {
     @Test
     fun aTieTakesTheOldestSpring() {
         val engine = MochiPhysicsEngine(1000, 1000)
-        for (i in 0 until 8) engine.addReleased(0.1f + 0.1f * i, 0.5f, 0.02f, 0f, 0f, 0f)
-        engine.pulse(0.5f, 0.9f)
+        for (i in 0 until 8) engine.addReleased(0.1f + 0.1f * i, 0.5f, 0.02f, 0f, 0f, 0f, region = i)
+        engine.pulse(0.5f, 0.9f, region = 8)
         assertEquals(0.9f, engine.originV[0], "the oldest slot")
         for (i in 1 until 8) assertEquals(0.5f, engine.originV[i])
         assertEquals(MAX_SPRINGS, engine.count)
@@ -167,7 +153,6 @@ class MochiPhysicsEngineTest {
         engine.pulse(0.5f, 0.5f)
         assertEquals(1, engine.count)
         assertEquals(-1, engine.dragIndex)
-        assertEquals(1f, engine.ramp[0])
         assertEquals(0f, engine.curX[0])
         assertEquals(-0.0648f, engine.curY[0], 1e-3f)
         assertTrue(engine.settle() <= 0.5f)
@@ -207,11 +192,11 @@ class MochiPhysicsEngineTest {
     @Test
     fun reduceMotionDropsReleasedSpringsAndReturnsInTheSameFrame() {
         val engine = MochiPhysicsEngine(1000, 1000)
-        engine.normalPull()
-        engine.release()
         assertTrue(engine.grab(0.1f, 0.1f, 0.1f, 0.1f))
         engine.drag(0.2f, 0.1f)
+        engine.pulse(0.5f, 0.5f, region = 1)
         engine.frame()
+        assertEquals(2, engine.count)
         engine.reduceMotion = true
         assertEquals(1, engine.count, "only the dragged spring stays")
         assertEquals(0, engine.dragIndex)
@@ -228,7 +213,7 @@ class MochiPhysicsEngineTest {
     fun clearDropsEverythingAtOnce() {
         val engine = MochiPhysicsEngine(1000, 1000)
         engine.normalPull()
-        engine.pulse(0.2f, 0.2f)
+        engine.pulse(0.2f, 0.2f, region = 1)
         engine.clear()
         assertEquals(0, engine.count)
         assertEquals(-1, engine.dragIndex)
@@ -262,5 +247,169 @@ class MochiPhysicsEngineTest {
         engine.frame()
         assertTrue(engine.curX[0] > 0f && engine.curX[0].isFinite())
         assertFalse(engine.grab(0.2f, 0.2f, 0.2f, 0.2f), "one drag at a time")
+    }
+
+    /**
+     * AC-20: one spring per region. A pulse restarts its region's released spring and leaves a held one alone; a grab
+     * of another region during a rebound adds its own spring, and the rebound keeps its course.
+     */
+    @Test
+    fun eachRegionHasItsOwnSpring() {
+        val solo = MochiPhysicsEngine(1000, 1000)
+        val both = MochiPhysicsEngine(1000, 1000)
+        var t = 0L
+        val step = {
+            t += 16_666_667L
+            solo.step(t)
+            both.step(t)
+        }
+        for (e in listOf(solo, both)) {
+            assertTrue(e.grab(0.5f, 0.5f, 0.5f, 0.5f))
+            e.drag(0.65f, 0.5f)
+        }
+        repeat(6) { step() }
+        solo.release()
+        both.release()
+        repeat(3) { step() }
+        assertTrue(both.grab(0.2f, 0.2f, 0.2f, 0.2f, region = 1))
+        both.drag(0.3f, 0.2f)
+        assertEquals(2, both.count)
+        repeat(10) {
+            step()
+            val i = both.indexOf(0)
+            if (i >= 0) assertEquals(solo.curX[0], both.curX[i], "the rebound keeps its course")
+        }
+        val held = both.indexOf(1)
+        val before = both.curX[held]
+        both.pulse(0.2f, 0.2f, region = 1)
+        assertEquals(held, both.dragIndex, "a pulse leaves the held spring alone")
+        assertEquals(before, both.curX[held])
+        both.release()
+        both.pulse(0.2f, 0.2f, region = 1)
+        val i = both.indexOf(1)
+        assertEquals(0f, both.velX[i])
+        assertTrue(both.curY[i] < 0f, "restarted at the accessibility pull")
+    }
+
+    /** A face result relabels: springs follow their origin; two in one region keep the dragged one. */
+    @Test
+    fun aRelabelKeepsTheDraggedSpringOfAMergedRegion() {
+        val engine = MochiPhysicsEngine(1000, 1000)
+        engine.addReleased(0.2f, 0.5f, 0.02f, 0f, 0f, 0f, region = 0)
+        assertTrue(engine.grab(0.8f, 0.5f, 0.8f, 0.5f, region = 1))
+        engine.addReleased(0.5f, 0.1f, 0.02f, 0f, 0f, 0f, region = 2)
+        engine.retarget { u, v -> if (v > 0.3f) 5 else -1 }
+        assertEquals(1, engine.count)
+        assertEquals(5, engine.region[engine.dragIndex])
+        assertEquals(0.8f, engine.originU[engine.dragIndex])
+    }
+
+    /** A grab or pulse needs a cap above 0 and finite; otherwise nothing changes. */
+    @Test
+    fun aGrabAndAPulseNeedAPositiveFiniteCap() {
+        val engine = MochiPhysicsEngine(1000, 1000)
+        for (limit in listOf(0f, -0.1f, Float.NaN, Float.POSITIVE_INFINITY)) {
+            assertFalse(engine.grab(0.5f, 0.5f, 0.5f, 0.5f, limit))
+            engine.pulse(0.5f, 0.5f, limit)
+        }
+        assertEquals(0, engine.count)
+        assertEquals(-1, engine.dragIndex)
+    }
+
+    /** Spec 8절: two fingers hold two regions at once; each release lets go of its own region only, in either order. */
+    @Test
+    fun twoFingersHoldTwoRegionsAndReleaseInAnyOrder() {
+        for (firstOut in listOf(1L, 2L)) {
+            val engine = MochiPhysicsEngine(1000, 1000)
+            assertTrue(engine.grab(0.3f, 0.5f, 0.3f, 0.5f, region = 0, pointer = 1L))
+            assertTrue(engine.grab(0.7f, 0.5f, 0.7f, 0.5f, region = 1, pointer = 2L))
+            assertTrue(engine.holds(1L) && engine.holds(2L))
+            engine.drag(0.4f, 0.5f, pointer = 1L)
+            engine.drag(0.7f, 0.6f, pointer = 2L)
+            repeat(6) { engine.frame() }
+            val a = engine.indexOf(0)
+            val b = engine.indexOf(1)
+            assertTrue(engine.curX[a] > 0.04f && abs(engine.curY[a]) < 1e-4f, "finger 1 moves region 0 only along x")
+            assertTrue(engine.curY[b] > 0.04f && abs(engine.curX[b]) < 1e-4f, "finger 2 moves region 1 only along y")
+            assertFalse(engine.release(3L), "an unknown finger releases nothing")
+            assertTrue(engine.release(firstOut))
+            assertFalse(engine.release(firstOut), "a second release of the same finger does nothing")
+            val stillHeld = 3L - firstOut
+            val heldRegion = if (stillHeld == 1L) 0 else 1
+            assertTrue(engine.holds(stillHeld))
+            engine.drag(if (stillHeld == 1L) 0.45f else 0.7f, if (stillHeld == 1L) 0.5f else 0.65f, pointer = stillHeld)
+            repeat(60) { engine.frame() }
+            assertEquals(1, engine.count, "the released region rested; the held one stays")
+            assertEquals(heldRegion, engine.region[0])
+            assertEquals(0, engine.dragIndex)
+            assertTrue(engine.release(stillHeld))
+            engine.settle()
+        }
+    }
+
+    /** No duplicate ownership: a held region refuses another finger, and a finger holds one region at most. */
+    @Test
+    fun aHeldRegionAndAHoldingFingerRefuseASecondGrab() {
+        val engine = MochiPhysicsEngine(1000, 1000)
+        assertTrue(engine.grab(0.3f, 0.5f, 0.3f, 0.5f, region = 0, pointer = 1L))
+        assertFalse(engine.grab(0.35f, 0.5f, 0.35f, 0.5f, region = 0, pointer = 2L), "same region, other finger")
+        assertFalse(engine.grab(0.7f, 0.5f, 0.7f, 0.5f, region = 1, pointer = 1L), "same finger, other region")
+        assertEquals(1, engine.count)
+        assertFalse(engine.holds(2L))
+        // Released, the region regrabs with any finger.
+        engine.release(1L)
+        engine.frame()
+        assertTrue(engine.grab(0.35f, 0.5f, 0.35f, 0.5f, region = 0, pointer = 2L))
+        assertEquals(1, engine.count)
+    }
+
+    /** A cancelled stream lets go of every finger; Reduce Motion drops only the released finger's spring. */
+    @Test
+    fun releaseAllAndReduceMotionKeepTheOtherFinger() {
+        val engine = MochiPhysicsEngine(1000, 1000)
+        assertTrue(engine.grab(0.3f, 0.5f, 0.3f, 0.5f, region = 0, pointer = 1L))
+        assertTrue(engine.grab(0.7f, 0.5f, 0.7f, 0.5f, region = 1, pointer = 2L))
+        engine.drag(0.4f, 0.5f, pointer = 1L)
+        engine.drag(0.8f, 0.5f, pointer = 2L)
+        repeat(6) { engine.frame() }
+        engine.reduceMotion = true
+        assertEquals(2, engine.count, "held springs keep tracking")
+        engine.release(2L)
+        assertEquals(1, engine.count)
+        assertEquals(0, engine.region[0])
+        assertTrue(engine.holds(1L))
+        assertTrue(engine.releaseAll())
+        assertFalse(engine.isActive)
+        assertFalse(engine.releaseAll())
+        engine.reduceMotion = false
+        assertTrue(engine.grab(0.3f, 0.5f, 0.3f, 0.5f, region = 0, pointer = 1L))
+        assertTrue(engine.grab(0.7f, 0.5f, 0.7f, 0.5f, region = 1, pointer = 2L))
+        assertTrue(engine.releaseAll())
+        assertFalse(engine.isDragging)
+        assertEquals(2, engine.count, "both rebound")
+    }
+
+    /** Fingers on every slot: a ninth region does not grab and takes no held slot. */
+    @Test
+    fun heldSpringsAreNeverTakenOver() {
+        val engine = MochiPhysicsEngine(1000, 1000)
+        for (k in 0 until MAX_SPRINGS) assertTrue(engine.grab(0.1f * k, 0.5f, 0.1f * k, 0.5f, region = k, pointer = k.toLong()))
+        assertFalse(engine.grab(0.95f, 0.5f, 0.95f, 0.5f, region = MAX_SPRINGS, pointer = 99L))
+        engine.pulse(0.95f, 0.5f, region = MAX_SPRINGS)
+        assertEquals(MAX_SPRINGS, engine.count)
+        assertEquals(-1, engine.indexOf(MAX_SPRINGS))
+    }
+
+    /** Two held regions merged by a relabel: the latest grab keeps its finger, the other goes with its finger. */
+    @Test
+    fun aRelabelMergingTwoHeldSpringsKeepsTheLatest() {
+        val engine = MochiPhysicsEngine(1000, 1000)
+        assertTrue(engine.grab(0.3f, 0.5f, 0.3f, 0.5f, region = 0, pointer = 1L))
+        assertTrue(engine.grab(0.7f, 0.5f, 0.7f, 0.5f, region = 1, pointer = 2L))
+        engine.retarget { _, _ -> 4 }
+        assertEquals(1, engine.count)
+        assertTrue(engine.holds(2L))
+        assertFalse(engine.holds(1L))
+        assertFalse(engine.release(1L))
     }
 }

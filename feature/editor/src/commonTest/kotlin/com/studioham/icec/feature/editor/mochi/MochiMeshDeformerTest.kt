@@ -1,124 +1,127 @@
 package com.studioham.icec.feature.editor.mochi
 
-import androidx.compose.ui.geometry.Offset
-import com.studioham.icec.face.FaceBounds
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-// docs/specs/mochi-elastic.md 4.4절 and the MochiMeshDeformerTest row of the test plan.
+// docs/specs/mochi-elastic.md 4.4절 and the MochiMeshDeformerTest row of the test plan (AC-20, AC-21).
 class MochiMeshDeformerTest {
-    private var now = 0L
-
-    private fun MochiMeshDeformer.u(k: Int) = (k % (mesh.cols + 1)).toFloat() / mesh.cols + displacementUv[2 * k]
-
-    private fun MochiMeshDeformer.v(k: Int) = (k / (mesh.cols + 1)).toFloat() / mesh.rows + displacementUv[2 * k + 1]
-
-    private fun MochiMeshDeformer.maxDelta(): Float {
-        var m = 0f
-        for (d in displacementUv) m = max(m, abs(d))
-        return m
-    }
-
-    /** The smallest signed area over the 4 diagonal triangles of every cell, as a share of the original. */
-    private fun MochiMeshDeformer.minAreaRatio(): Float {
-        val cols = mesh.cols
-        val original = 1f / (cols.toFloat() * mesh.rows)
-        var smallest = Float.MAX_VALUE
-        for (r in 0 until mesh.rows) {
-            for (c in 0 until cols) {
-                val k00 = r * (cols + 1) + c
-                val k10 = k00 + 1
-                val k01 = k00 + cols + 1
-                val k11 = k01 + 1
-                for ((a, b, d) in listOf(Triple(k00, k10, k01), Triple(k01, k10, k11), Triple(k00, k10, k11), Triple(k00, k11, k01))) {
-                    val area = (u(b) - u(a)) * (v(d) - v(a)) - (v(b) - v(a)) * (u(d) - u(a))
-                    smallest = min(smallest, area / original)
-                }
-            }
-        }
-        return smallest
-    }
-
-    private fun MochiMeshDeformer.assertBorderStill() {
-        val cols = mesh.cols
-        for (k in 0 until mesh.vertexCount) {
-            val c = k % (cols + 1)
-            val r = k / (cols + 1)
-            if (c == 0 || c == cols || r == 0 || r == mesh.rows) {
-                assertTrue(displacementUv[2 * k] == 0f && displacementUv[2 * k + 1] == 0f, "border vertex $c, $r moved")
-            }
-        }
-    }
-
-    /** A mask painted everywhere: every vertex weight is 1. */
-    private fun fullMask(deformer: MochiMeshDeformer): MochiMaskBuffer {
-        val mask = MochiMaskBuffer(1000, 1000, deformer.mesh)
-        mask.restore(ByteArray(mask.width * mask.height) { -1 })
-        mask.flush()
-        return mask
-    }
-
-    private fun frame(
-        engine: MochiPhysicsEngine,
-        deformer: MochiMeshDeformer,
-        mask: MochiMaskBuffer,
-        nanos: Long = 16_666_667L,
+    /** A 720 x 960 photo (mask 384 x 512), its regions, and the deformer of one mesh kind. */
+    private class Rig(
+        alongTheMove: Boolean,
+        paint: MochiMaskBuffer.() -> Unit,
     ) {
-        now += nanos
-        engine.step(now)
-        deformer.update(mask)
-    }
+        val physics = MochiPhysicsEngine(720, 960)
+        val mask = MochiMaskBuffer(720, 960).apply { paint() }
+        val regions = MochiRegions(mask)
+        val deformer = MochiMeshDeformer(physics, regions, mask.width, mask.height, alongTheMove)
+        private var now = 0L
 
-    /** The shown point of original (u, v): the drawn triangle that holds it, the same as drawBitmapMesh. */
-    private fun MochiMeshDeformer.forward(
-        u: Float,
-        v: Float,
-    ): Offset {
-        val cols = mesh.cols
-        val rows = mesh.rows
-        val c = min(floor(u * cols).toInt(), cols - 1)
-        val r = min(floor(v * rows).toInt(), rows - 1)
-        val fx = u * cols - c
-        val fy = v * rows - r
-        val k00 = r * (cols + 1) + c
-        val k11 = k00 + cols + 2
-        // The lower-left triangle (TL, BL, BR) when fy >= fx, else the upper-right one (TL, TR, BR).
-        val mid = if (fy >= fx) k00 + cols + 1 else k00 + 1
-        val wMid = abs(fy - fx)
-        val wBr = min(fx, fy)
-        val wTl = 1f - wMid - wBr
-        return Offset(
-            wTl * u(k00) + wMid * u(mid) + wBr * u(k11),
-            wTl * v(k00) + wMid * v(mid) + wBr * v(k11),
-        )
-    }
-
-    /**
-     * The largest vertex move between two meshes in screen px for a 1,000 px photo: at 1x, at 4x around the center,
-     * and at 4x over the vertices on screen.
-     */
-    private fun MochiMeshDeformer.jump(before: FloatArray): Triple<Float, Float, Float> {
-        var all = 0f
-        var visible = 0f
-        for (k in 0 until mesh.vertexCount) {
-            val d = hypot(displacementUv[2 * k] - before[2 * k], displacementUv[2 * k + 1] - before[2 * k + 1]) * 1000f
-            all = max(all, d)
-            val x = (u(k) - 0.5f) * 4f
-            val y = (v(k) - 0.5f) * 4f
-            if (abs(x) <= 0.5f && abs(y) <= 0.5f) visible = max(visible, d * 4f)
+        init {
+            assertTrue(mask.flush())
+            regions.sync()
         }
-        return Triple(all, all * 4f, visible)
+
+        fun frame() {
+            now += 16_666_667L
+            physics.step(now)
+            deformer.update()
+        }
+
+        /** Grabs (u, v), moves the finger ([dx], [dy]) physics units away, and runs [frames] 60Hz frames. */
+        fun pull(
+            u: Float,
+            v: Float,
+            dx: Float,
+            dy: Float,
+            frames: Int = 60,
+        ): Int {
+            val id = regions.at(u, v)
+            assertTrue(id >= 0 && mask.grabbable(u, v), "no region at $u, $v")
+            assertTrue(physics.grab(u, v, u, v, PULL_LIMIT, id))
+            physics.drag(u + dx / physics.scaleX, v + dy / physics.scaleY)
+            repeat(frames) { frame() }
+            return id
+        }
+
+        fun settle() {
+            physics.release()
+            var frames = 0
+            while (physics.isActive && frames++ < 120) frame()
+            assertTrue(!physics.isActive, "settled")
+        }
+
+        fun mesh(id: Int) = assertNotNull(deformer.meshOf(id), "region $id has no layer")
+
+        /** The largest vertex move of region [id], physics units: the full spring move at the grab point and ahead. */
+        fun move(id: Int): Float {
+            val m = mesh(id)
+            var largest = 0f
+            for (k in 0 until m.spec.vertexCount) {
+                largest =
+                    max(
+                        largest,
+                        hypot(
+                            (m.shown[2 * k] - m.base[2 * k]) * physics.scaleX,
+                            (m.shown[2 * k + 1] - m.base[2 * k + 1]) * physics.scaleY,
+                        ),
+                    )
+            }
+            return largest
+        }
+
+        /** The drawn triangles of region [id] whose shown area is under [ratio] of the original, or turned over. */
+        fun folds(
+            id: Int,
+            ratio: Float = 1e-3f,
+        ): Int {
+            val m = mesh(id)
+            val idx = mochiMeshIndices(m.spec)
+            var folds = 0
+            for (t in idx.indices step 3) {
+                val (i, j, k) = Triple(idx[t], idx[t + 1], idx[t + 2])
+                val before = area(m.base, i, j, k)
+                val after = area(m.shown, i, j, k)
+                if (!(after / before >= ratio)) folds++
+            }
+            return folds
+        }
+
+        private fun area(
+            p: FloatArray,
+            i: Int,
+            j: Int,
+            k: Int,
+        ) = (p[2 * j] - p[2 * i]) * (p[2 * k + 1] - p[2 * i + 1]) - (p[2 * j + 1] - p[2 * i + 1]) * (p[2 * k] - p[2 * i])
+    }
+
+    private fun MochiMaskBuffer.stroke(
+        ratio: Float,
+        vararg points: Pair<Float, Float>,
+    ) {
+        beginStroke(points[0].first, points[0].second, ratio, MaskBrushTool.Brush)
+        for ((u, v) in points.drop(1)) strokeTo(u, v)
+        endStroke()
+    }
+
+    // The cheeks of the experiment report: 95 px of 720 is 0.13 of the short side, 240 px apart.
+    private val left = 240f / 720 to 585f / 960
+    private val right = 480f / 720 to 585f / 960
+    private val twoCheeks = { m: MochiMaskBuffer ->
+        m.stroke(0.13f, left)
+        m.stroke(0.13f, right)
+    }
+    private val joined = { m: MochiMaskBuffer ->
+        twoCheeks(m)
+        m.stroke(0.036f, left, right)
     }
 
     @Test
@@ -132,255 +135,215 @@ class MochiMeshDeformerTest {
         assertFailsWith<IllegalArgumentException> { MeshSpec(200, 200) }
     }
 
+    /** AC-20: paint apart is two regions, paint that touches is one; the 0.05 blur edge decides. */
     @Test
-    fun aDragMovesTheMeshInTheFirstFrame() {
-        val engine = MochiPhysicsEngine(1000, 1000)
-        val deformer = MochiMeshDeformer(engine)
-        val mask = fullMask(deformer)
-        engine.grab(0.5f, 0.5f, 0.5f, 0.5f)
-        engine.drag(0.6f, 0.5f)
-        frame(engine, deformer, mask)
-        assertTrue(deformer.maxDelta() > 0f)
-        deformer.assertBorderStill()
+    fun separatePaintIsTwoRegionsAndTouchingPaintIsOne() {
+        for ((paint, count) in listOf(twoCheeks to 2, joined to 1)) {
+            val rig = Rig(true, paint)
+            assertEquals(count, rig.regions.count)
+            val a = rig.regions.at(left.first, left.second)
+            val b = rig.regions.at(right.first, right.second)
+            assertTrue(a >= 0 && b >= 0)
+            assertEquals(count == 1, a == b)
+            assertEquals(-1, rig.regions.at(0.5f, 0.1f), "unpainted")
+            assertTrue(rig.regions.alpha(a, left.first * rig.mask.width, left.second * rig.mask.height) > 0.9f)
+            if (count == 2) assertEquals(0f, rig.regions.alpha(a, right.first * rig.mask.width, right.second * rig.mask.height))
+        }
+        // Painting again labels again.
+        val rig = Rig(true, twoCheeks)
+        rig.mask.stroke(0.036f, left, right)
+        assertTrue(rig.mask.flush())
+        assertTrue(rig.regions.sync())
+        assertEquals(1, rig.regions.count)
+        assertTrue(!rig.regions.sync(), "no change, no relabel")
     }
 
+    /**
+     * AC-20: the grabbed cheek alone gets a layer; while it rebounds the other cheek is pulled on its own, and the first
+     * one's mesh is the same, bit for bit, as without the second pull. The joined band moves as one region.
+     */
     @Test
-    fun unpaintedVerticesNeverMoveAndRestIsExactlyTheOriginal() {
-        val engine = MochiPhysicsEngine(400, 400)
-        val deformer = MochiMeshDeformer(engine)
-        val mask = MochiMaskBuffer(400, 400, deformer.mesh)
-        assertTrue(mask.fillFaces(listOf(FaceBounds(0.05f, 0.2f, 0.45f, 0.8f))))
-        assertTrue(mask.flush())
-        deformer.update(mask)
-        engine.grab(0.25f, 0.5f, 0.25f, 0.5f)
-        var moved = false
-        for (step in 1..90) {
-            if (step <= 10) engine.drag(0.25f + 0.02f * step, 0.5f)
-            if (step == 11) engine.release()
-            frame(engine, deformer, mask)
-            for (k in 0 until deformer.mesh.vertexCount) {
-                val du = deformer.displacementUv[2 * k]
-                val dv = deformer.displacementUv[2 * k + 1]
-                if (mask.vertexWeights[k] == 0f) assertTrue(du == 0f && dv == 0f, "unpainted vertex $k moved at step $step")
-                if (du != 0f) moved = true
-            }
+    fun aReboundingRegionKeepsItsCourseWhileAnotherIsPulled() {
+        val solo = Rig(true, twoCheeks)
+        val both = Rig(true, twoCheeks)
+        val a = solo.pull(left.first, left.second, -0.20f, 0.12f, frames = 27)
+        assertEquals(a, both.pull(left.first, left.second, -0.20f, 0.12f, frames = 27))
+        val b = both.regions.at(right.first, right.second)
+        assertNull(both.deformer.meshOf(b), "the other cheek has no layer: it shows the original")
+        solo.physics.release()
+        both.physics.release()
+        repeat(6) {
+            solo.frame()
+            both.frame()
         }
-        assertTrue(moved)
-        assertTrue(!engine.isActive, "settled")
-        assertTrue(deformer.displacementUv.all { it == 0f }, "every offset is 0f at rest")
+        val rebounding = both.physics.indexOf(a)
+        assertTrue(hypot(both.physics.curX[rebounding], both.physics.curY[rebounding]) > 0.01f, "still rebounding")
+        assertTrue(both.physics.grab(right.first, right.second, right.first, right.second, PULL_LIMIT, b))
+        both.physics.drag(right.first + 0.22f, right.second - 0.14f / both.physics.scaleY)
+        repeat(20) {
+            solo.frame()
+            both.frame()
+            if (solo.physics.indexOf(a) >= 0) assertContentEquals(solo.mesh(a).shown, both.mesh(a).shown)
+        }
+        assertTrue(both.move(b) > 0.2f, "the second cheek follows its finger: ${both.move(b)}")
+        assertEquals(0, both.folds(b))
+        both.settle()
+        assertNull(both.deformer.meshOf(a))
+        assertNull(both.deformer.meshOf(b), "at rest every layer is gone: the original alone")
+
+        val band = Rig(true, joined)
+        val id = band.pull(left.first, left.second, 0.1f, 0f)
+        assertEquals(id, band.regions.at(right.first, right.second))
+        assertEquals(1, band.physics.count)
     }
 
+    /**
+     * AC-21 and the slider removal: the layer follows the finger from the render mesh, short and long, with no area guard
+     * cap (build 9 high stopped near 0.108 here). Nothing folds; the rear tail stays; the settled photo has no layer.
+     */
     @Test
-    fun maxPullsRegrabsAndTakeoversKeepEveryTriangleAndTheBorder() {
-        var largest = 0f
-        for ((width, height) in listOf(1000 to 1000, 1200 to 900)) {
-            val engine = MochiPhysicsEngine(width, height)
-            val deformer = MochiMeshDeformer(engine)
-            val mask = fullMask(deformer)
-
-            fun check() {
-                frame(engine, deformer, mask)
-                assertTrue(deformer.minAreaRatio() >= 0.15f - 1e-4f, "area ${deformer.minAreaRatio()}, $width x $height")
-                deformer.assertBorderStill()
-                largest = max(largest, deformer.maxDelta())
+    fun theFrontLayerStretchesShortAndLongPullsWithoutFolding() {
+        val cases =
+            listOf(
+                Triple(twoCheeks, left, -0.07f to 0.07f),
+                Triple(twoCheeks, left, 0.40f to 0.40f),
+                Triple(twoCheeks, right, 0.22f to -0.14f),
+                Triple(joined, left, -0.20f to 0.12f),
+                Triple(joined, right, 0.25f to 0f),
+            )
+        val ratios = mutableListOf<Float>()
+        for ((paint, at, finger) in cases) {
+            val rig = Rig(true, paint)
+            val id = rig.pull(at.first, at.second, finger.first, finger.second)
+            val move = rig.move(id)
+            ratios += move / hypot(finger.first, finger.second)
+            assertEquals(0, rig.folds(id), "folds at $at $finger")
+            val m = rig.mesh(id)
+            for (k in 0 until m.spec.vertexCount) {
+                val still = m.shown[2 * k] == m.base[2 * k] && m.shown[2 * k + 1] == m.base[2 * k + 1]
+                if (m.integral[k] <= 1.5f) assertTrue(still, "rear $k moved")
             }
-
-            fun pull(
-                u: Float,
-                v: Float,
-                du: Float,
-                dv: Float,
-            ) {
-                assertTrue(engine.grab(u, v, u, v))
-                for (step in 1..6) {
-                    engine.drag(u + du * step / 6, v + dv * step / 6)
-                    check()
-                }
-                engine.release()
-                check()
-            }
-
-            // Eight springs on a ring, pulled hard into the center: they overlap and squeeze it.
-            val ring = List(8) { i -> (0.5f + 0.25f * cos(i * PI / 4).toFloat()) to (0.5f + 0.25f * sin(i * PI / 4).toFloat()) }
-            for ((u, v) in ring) pull(u, v, 0.5f - u, 0.5f - v)
-            // Regrab them during the rebound and twist the ring, then pull them out to the border.
-            for ((u, v) in ring) pull(u, v, -(v - 0.5f), u - 0.5f)
-            for ((u, v) in ring) pull(u, v, (u - 0.5f) * 3f, (v - 0.5f) * 3f)
-            // New places at the cap take slots.
-            while (engine.count < MAX_SPRINGS) engine.addReleased(0.3f + 0.05f * engine.count, 0.7f, 0.05f, 0.02f, 1f, 0f)
-            for ((u, v) in listOf(0.04f to 0.5f, 0.96f to 0.5f, 0.5f to 0.04f, 0.5f to 0.96f)) {
-                pull(
-                    u,
-                    v,
-                    (u - 0.5f) * 0.6f,
-                    (v - 0.5f) * 0.6f,
-                )
-            }
-            repeat(60) { check() }
+            rig.settle()
+            assertNull(rig.deformer.meshOf(id))
         }
-        assertTrue(largest > 0.05f, "the mesh moved $largest")
+        println("Front layer move / finger: ${ratios.joinToString()}")
+        assertTrue(ratios[0] >= 0.97f, "short pull ${ratios[0]}")
+        assertTrue(ratios[1] >= 0.80f && ratios[1] * hypot(0.4f, 0.4f) > 0.3f, "long diagonal ${ratios[1]}")
     }
 
-    /** Spec 자리 넘김 검증 정지 재잡기: same point and a neighbour, the next frame moves no vertex 1 screen px. */
+    /** AC-21: the region where it was stays covered by the stretched photo (back fill), so a concave band shows no double. */
     @Test
-    fun aStillRegrabMovesNoVertexAScreenPixel() {
-        for (offset in listOf(0f, 0.08f)) {
-            val engine = MochiPhysicsEngine(1000, 1000)
-            val deformer = MochiMeshDeformer(engine)
-            val mask = fullMask(deformer)
-            engine.pulse(0.5f, 0.5f)
-            repeat(2) { frame(engine, deformer, mask) }
-            val before = deformer.displacementUv.copyOf()
-            val finger = deformer.forward(0.5f + offset, 0.5f)
-            val origin = deformer.toOriginal(finger.x, finger.y)
-            assertTrue(engine.grab(origin.x, origin.y, finger.x, finger.y))
-            frame(engine, deformer, mask)
-            val (jump) = deformer.jump(before)
-            assertTrue(jump <= 1f, "still regrab +$offset moved a vertex $jump px")
-        }
-    }
-
-    /** Spec 자리 넘김 검증, 주입 테스트: the vertex jump of the takeover, recorded in px. */
-    @Test
-    fun theInjectedTakeoverJumpIsRecorded() {
-        val engine = MochiPhysicsEngine(1000, 1000)
-        val deformer = MochiMeshDeformer(engine)
-        val mask = fullMask(deformer)
-        val points = listOf(0.25f, 0.5f, 0.75f).flatMap { v -> listOf(0.25f, 0.5f, 0.75f).map { u -> u to v } }
-        points.take(8).forEachIndexed { i, (u, v) ->
-            when (i) {
-                0 -> engine.addReleased(u, v, 0.01f, 0f, 0f, 0f)
-                1 -> engine.addReleased(u, v, 0.001f, 0f, 1f, 0f)
-                else -> engine.addReleased(u, v, 0.02f, 0f, 0f, 0f)
+    fun theRestingRegionStaysUnderTheStretchedPhoto() {
+        val rig = Rig(true, joined)
+        val id = rig.pull(left.first, left.second, -0.20f, 0.12f)
+        var inside = 0
+        var bare = 0
+        for (y in 0 until rig.mask.height step 2) {
+            for (x in 0 until rig.mask.width step 2) {
+                if (rig.regions.alpha(id, x + 0.5f, y + 0.5f) < 0.9f) continue
+                inside++
+                if (rig.deformer.toOriginal(id, (x + 0.5f) / rig.mask.width, (y + 0.5f) / rig.mask.height) == null) bare++
             }
         }
-        deformer.update(mask)
-        val before = deformer.displacementUv.copyOf()
-        assertTrue(engine.grab(points[8].first, points[8].second, points[8].first, points[8].second))
-        deformer.update(mask)
-        val (x1, x4, visible) = deformer.jump(before)
-        println("Takeover injection: 1x $x1 px, 4x $x4 px, 4x on screen $visible px")
-        assertTrue(x1 > 0f && x1.isFinite())
-        assertTrue(deformer.minAreaRatio() >= 0.15f - 1e-4f)
+        assertTrue(inside > 1000)
+        assertEquals(0, bare, "original pixels of the band no layer covers")
     }
 
-    /** Spec 자리 넘김 검증, 포인터 재현 테스트: 9 grabs 1/30s apart, each pulled 0.15 right and let go after 1/60s. */
+    /** Spec 5절 직각 테두리: a region on the photo edge pulled inward keeps its rear on the edge. */
     @Test
-    fun thePointerTakeoverReplayIsRecorded() {
-        for (hz in listOf(60, 120)) {
-            now = 0L
-            val engine = MochiPhysicsEngine(1000, 1000)
-            val deformer = MochiMeshDeformer(engine)
-            val mask = fullMask(deformer)
-            val period = 1_000_000_000L / hz
-            val points = listOf(0.25f, 0.5f, 0.75f).flatMap { v -> listOf(0.25f, 0.5f, 0.75f).map { u -> u to v } }
-            val releases = mutableListOf<String>()
-            var springsBeforeNinth = 0
-            var jump = Triple(0f, 0f, 0f)
-            points.forEachIndexed { i, (u, v) ->
-                val finger = deformer.forward(u, v)
-                val origin = deformer.toOriginal(finger.x, finger.y)
-                if (i == 8) springsBeforeNinth = engine.count
-                val before = deformer.displacementUv.copyOf()
-                assertTrue(engine.grab(origin.x, origin.y, finger.x, finger.y), "grab $i")
-                if (i == 8) {
-                    deformer.update(mask)
-                    jump = deformer.jump(before)
-                }
-                engine.drag(finger.x + 0.15f, finger.y)
-                repeat(hz / 60) { frame(engine, deformer, mask, period) }
-                val d = engine.dragIndex
-                releases += "|cur| ${hypot(engine.curX[d], engine.curY[d])} |vel| ${hypot(engine.velX[d], engine.velY[d])}"
-                engine.release()
-                repeat(hz / 60) { frame(engine, deformer, mask, period) }
-                assertTrue(deformer.minAreaRatio() >= 0.15f - 1e-4f)
-            }
-            println("Takeover replay ${hz}Hz: springs before the 9th grab $springsBeforeNinth, jump 1x ${jump.first} px, ")
-            println("  4x ${jump.second} px, 4x on screen ${jump.third} px; releases ${releases.joinToString()}")
-            assertTrue(jump.first.isFinite())
+    fun aRegionOnThePhotoEdgeKeepsItsRearThere() {
+        val rig = Rig(true) { stroke(0.16f, 700f / 720 to 600f / 960) }
+        val id = rig.pull(700f / 720, 600f / 960, -0.25f, 0.03f)
+        val m = rig.mesh(id)
+        var edge = 0
+        for (k in 0 until m.spec.vertexCount) {
+            if (m.base[2 * k] < 1f) continue
+            edge++
+            assertEquals(m.base[2 * k], m.shown[2 * k], "vertex $k past the right edge moved")
         }
+        assertTrue(edge > 0)
+        assertEquals(0, rig.folds(id))
     }
 
     @Test
     fun toOriginalInvertsTheShownMesh() {
-        val engine = MochiPhysicsEngine(1000, 800) // a 50 x 40 mesh: (0.5, 0.5) is vertex (25, 20)
-        val deformer = MochiMeshDeformer(engine)
-        val mask = fullMask(deformer)
-        assertEquals(0.3f, deformer.toOriginal(0.3f, 0.6f).x)
-        engine.grab(0.5f, 0.5f, 0.5f, 0.5f)
-        engine.drag(0.58f, 0.53f)
-        repeat(60) { frame(engine, deformer, mask) } // a held drag rests on its target
-        assertTrue(deformer.maxDelta() > 0.02f)
-
-        val cols = deformer.mesh.cols
-        for (k in 0 until deformer.mesh.vertexCount step 3) {
-            val original = deformer.toOriginal(deformer.u(k), deformer.v(k))
-            assertEquals((k % (cols + 1)).toFloat() / cols, original.x, 1e-4f, "vertex $k")
-            assertEquals((k / (cols + 1)).toFloat() / deformer.mesh.rows, original.y, 1e-4f, "vertex $k")
+        for (along in listOf(true, false)) {
+            val rig = Rig(along, twoCheeks)
+            val id = rig.pull(left.first, left.second, 0.12f, 0.05f)
+            val m = rig.mesh(id)
+            for (k in 0 until m.spec.vertexCount step 7) {
+                val original = assertNotNull(rig.deformer.toOriginal(id, m.shown[2 * k], m.shown[2 * k + 1]))
+                assertEquals(m.base[2 * k], original.x, 1e-4f, "vertex $k, along $along")
+                assertEquals(m.base[2 * k + 1], original.y, 1e-4f, "vertex $k, along $along")
+            }
+            assertNull(rig.deformer.toOriginal(id + 1, 0.5f, 0.5f), "a resting region has no layer")
         }
-        // The centroid of a drawn triangle (top-left, bottom-left, bottom-right) maps to the centroid of the original one.
-        val k00 = 22 * (cols + 1) + 27
-        val k01 = k00 + cols + 1
-        val k11 = k01 + 1
-        val centroid =
-            deformer.toOriginal(
-                (deformer.u(k00) + deformer.u(k01) + deformer.u(k11)) / 3,
-                (deformer.v(k00) + deformer.v(k01) + deformer.v(k11)) / 3,
-            )
-        assertEquals((27 + 27 + 28) / 3f / cols, centroid.x, 1e-4f)
-        assertEquals((22 + 23 + 23) / 3f / deformer.mesh.rows, centroid.y, 1e-4f)
-        // Outside the deformed area the point stays.
-        val corner = deformer.toOriginal(0.02f, 0.97f)
-        assertEquals(0.02f, corner.x)
-        assertEquals(0.97f, corner.y)
-        // forward() and toOriginal() are inverses.
-        val there = deformer.forward(0.52f, 0.47f)
-        val back = deformer.toOriginal(there.x, there.y)
-        assertEquals(0.52f, back.x, 1e-5f)
-        assertEquals(0.47f, back.y, 1e-5f)
     }
 
     @Test
-    fun toOriginalSplitsCellsLikeDrawBitmapMesh() {
+    fun theTrianglesAreCutLikeDrawBitmapMesh() {
         // AOSP SkiaCanvas::drawBitmapMesh cuts each cell from top-left to bottom-right; drawVertices takes the same indices.
         assertEquals(listOf(0, 2, 3, 0, 3, 1), mochiMeshIndices(MeshSpec(1, 1)))
-        val engine = MochiPhysicsEngine(1000, 800)
-        val deformer = MochiMeshDeformer(engine)
-        val mask = fullMask(deformer)
-        engine.grab(0.5f, 0.5f, 0.5f, 0.5f)
-        engine.drag(0.58f, 0.53f)
-        repeat(60) { frame(engine, deformer, mask) }
-
-        val cols = deformer.mesh.cols
-        val rows = deformer.mesh.rows
-        var worst = 0f
-        for (r in 17 until 24) {
-            for (c in 22 until 29) {
-                val k00 = r * (cols + 1) + c
-                val k01 = k00 + cols + 1
-                val k11 = k01 + 1
-                // (0.3, 0.6) of the cell lies in the lower-left triangle (TL, BL, BR): weights 0.4, 0.3, 0.3.
-                val shown =
-                    deformer.toOriginal(
-                        0.4f * deformer.u(k00) + 0.3f * deformer.u(k01) + 0.3f * deformer.u(k11),
-                        0.4f * deformer.v(k00) + 0.3f * deformer.v(k01) + 0.3f * deformer.v(k11),
-                    )
-                worst = max(worst, max(abs(shown.x - (c + 0.3f) / cols), abs(shown.y - (r + 0.6f) / rows)))
-            }
-        }
-        assertTrue(worst < 1e-5f, "toOriginal off the drawn triangles by $worst")
     }
 
+    /** AC-06: a still regrab of the stretched tip during the rebound holds the same region and moves nothing 1px. */
     @Test
-    fun theAreaGuardRejectsNonFiniteOffsets() {
-        val engine = MochiPhysicsEngine(1000, 1000)
-        val deformer = MochiMeshDeformer(engine)
-        val mask = fullMask(deformer)
-        engine.addReleased(0.5f, 0.5f, 0.05f, 0f, 0f, 0f)
-        deformer.update(mask)
-        val valid = deformer.displacementUv.copyOf()
-        engine.curX[0] = Float.NaN
-        deformer.update(mask)
-        assertContentEquals(valid, deformer.displacementUv) // the last valid mesh stays
+    fun aStillRegrabOfTheTipHoldsTheRegionAndDoesNotJump() {
+        val rig = Rig(true, twoCheeks)
+        val id = rig.pull(left.first, left.second, 0.15f, 0f, frames = 6)
+        rig.physics.release()
+        repeat(2) { rig.frame() }
+        val m = rig.mesh(id)
+        val n = m.spec.cols
+        val tip = (n / 2) * (n + 1) + n / 2 + 3 // ahead of the grab point: on the full move
+        val fingerU = m.shown[2 * tip]
+        val fingerV = m.shown[2 * tip + 1]
+        val origin = assertNotNull(rig.deformer.toOriginal(id, fingerU, fingerV))
+        assertEquals(id, rig.regions.at(origin.x, origin.y))
+        val before = m.shown.copyOf()
+        assertTrue(rig.physics.grab(origin.x, origin.y, fingerU, fingerV, PULL_LIMIT, id))
+        assertEquals(1, rig.physics.count, "the same spring")
+        rig.frame()
+        var jump = 0f
+        for (k in 0 until m.spec.vertexCount) {
+            jump =
+                max(jump, hypot(m.shown[2 * k] - before[2 * k], m.shown[2 * k + 1] - before[2 * k + 1]))
+        }
+        assertTrue(jump * 720 <= 1f, "the regrab moved a vertex ${jump * 720} px")
+    }
+
+    /**
+     * Android API 24–28 fallback: the fixed photo grid keeps regions apart and every triangle at 15%; an axis pull
+     * follows like the front layer, a diagonal one keeps the main axis and gives up part of the cross axis.
+     */
+    @Test
+    fun thePhotoGridFallbackKeepsRegionsApartWithoutFolding() {
+        val axis = Rig(false, twoCheeks)
+        val a = axis.pull(left.first, left.second, -0.15f, 0f)
+        assertNull(axis.deformer.meshOf(axis.regions.at(right.first, right.second)))
+        assertEquals(0, axis.folds(a, 0.15f - 1e-4f))
+        val axisRatio = axis.move(a) / 0.15f
+        assertTrue(axisRatio >= 0.97f, "axis $axisRatio")
+        axis.settle()
+        assertNull(axis.deformer.meshOf(a))
+
+        val diagonal = Rig(false, twoCheeks)
+        val d = diagonal.pull(left.first, left.second, 0.40f, 0.40f)
+        assertEquals(0, diagonal.folds(d, 0.15f - 1e-4f))
+        val m = diagonal.mesh(d)
+        var along = 0f
+        var across = 0f
+        for (k in 0 until m.spec.vertexCount) {
+            val du = (m.shown[2 * k] - m.base[2 * k]) * diagonal.physics.scaleX
+            val dv = (m.shown[2 * k + 1] - m.base[2 * k + 1]) * diagonal.physics.scaleY
+            along = max(along, max(abs(du), abs(dv)))
+            across = max(across, min(abs(du), abs(dv)))
+        }
+        val i = diagonal.physics.indexOf(d)
+        println(
+            "Photo grid: axis $axisRatio, diagonal main $along cross $across of ${diagonal.physics.curX[i]}, ${diagonal.physics.curY[i]}",
+        )
+        assertEquals(max(abs(diagonal.physics.curX[i]), abs(diagonal.physics.curY[i])), along, 1e-4f)
+        assertTrue(across < along, "the cross axis gives way: $across of $along")
     }
 }

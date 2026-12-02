@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import com.studioham.icec.designsystem.IcecColors
 import com.studioham.icec.media.graphics.MaskOverlaySurface
+import com.studioham.icec.media.graphics.drawsFreeMeshes
 
 // The high-frequency half of the screen state: docs/specs/mochi-elastic.md 3절, 4.5절.
 
@@ -30,15 +31,11 @@ internal class MochiSimulationState(
     val alphaMap: MochiAlphaMap?,
 ) {
     val physics = MochiPhysicsEngine(image.width, image.height)
-    val deformer = MochiMeshDeformer(physics)
-    val mask = MochiMaskBuffer(image.width, image.height, deformer.mesh, alphaMap)
-    private val mesh = deformer.mesh
+    val mask = MochiMaskBuffer(image.width, image.height, alphaMap)
+    val regions = MochiRegions(mask)
+    val deformer = MochiMeshDeformer(physics, regions, mask.width, mask.height, drawsFreeMeshes)
 
-    /** The shown vertex positions in [image] pixels, the [MochiRenderer] format; rewritten in place. */
-    val deformedPixels = FloatArray(mesh.vertexCount * 2)
-
-    private val rendererLazy = lazy { MochiRenderer(image, mesh, deformedPixels) }
-    val renderer by rendererLazy
+    val renderer by lazy { MochiRenderer(image, physics, deformer, regions, mask.width, mask.height) }
 
     private val overlayLazy =
         lazy {
@@ -82,20 +79,11 @@ internal class MochiSimulationState(
         while (runsFrameLoop) withFrameNanos(::frame)
     }
 
-    /** Recomputes the mesh from the current springs and mask, and starts or stops the frame loop. */
+    /** Recomputes the front layer meshes from the current springs and mask, and starts or stops the frame loop. */
     fun refresh() {
-        deformer.update(mask)
-        val cols = mesh.cols
-        val stride = cols + 1
-        val w = image.width
-        val h = image.height
-        val offsets = deformer.displacementUv
-        for (k in 0 until mesh.vertexCount) {
-            // The texel exactly as MochiRenderer computes it, so a zero offset stays on its texel.
-            deformedPixels[2 * k] = (k % stride) * w / cols.toFloat() + offsets[2 * k] * w
-            deformedPixels[2 * k + 1] = (k / stride) * h / mesh.rows.toFloat() + offsets[2 * k + 1] * h
-        }
-        if (rendererLazy.isInitialized()) renderer.invalidate()
+        // Labels only while something moves, so a paint stroke never pays for them.
+        if (physics.count > 0) syncRegions()
+        deformer.update()
         frameTick++
         val wasActive = isPhysicsActive
         isPhysicsActive = physics.isActive
@@ -117,16 +105,46 @@ internal class MochiSimulationState(
         refresh()
     }
 
-    /** The original point under the shown point (u, v), or null when a grab may not start there (spec 4.2절). */
-    fun grabPoint(
+    /**
+     * Starts a drag at shown point (u, v) when a region is there (spec 4.2절): the latest moving layer first, through its
+     * mesh, then the resting paint. The original point under the finger must pass the grab predicate in that region. A
+     * region that another finger holds does not grab again (spec 8절).
+     */
+    fun grab(
         u: Float,
         v: Float,
-    ): Offset? {
-        if (!(u in 0f..1f && v in 0f..1f)) return null
-        return deformer.toOriginal(u, v).takeIf { mask.grabbable(it.x, it.y) }
+        pointer: Long = SOLO_POINTER,
+    ): Boolean {
+        // AC-24: a pull starts only on the shown photo (0..1, finite); a moving layer outside its square edge never grabs.
+        if (u !in 0f..1f || v !in 0f..1f) return false
+        syncRegions()
+        for (i in (0 until physics.count).sortedByDescending { physics.serial[it] }) {
+            val id = physics.region[i]
+            val origin = deformer.toOriginal(id, u, v) ?: continue
+            if (mask.grabbable(origin.x, origin.y) && regions.at(origin.x, origin.y) == id) {
+                return physics.grab(origin.x, origin.y, u, v, PULL_LIMIT, id, pointer)
+            }
+        }
+        if (!mask.grabbable(u, v)) return false
+        return physics.grab(u, v, u, v, PULL_LIMIT, regions.at(u, v), pointer)
+    }
+
+    /** `칠한 영역 당겼다 놓기` on the region at [accessibilityPoint] (spec 4.7절); false when no point passes. */
+    fun pulse(): Boolean {
+        val point = accessibilityPoint() ?: return false
+        syncRegions()
+        physics.pulse(point.x, point.y, PULL_LIMIT, regions.at(point.x, point.y))
+        return true
     }
 
     /** `칠한 영역 당겼다 놓기`: the photo center when it passes, else the kept point nearest it (spec 4.7절). */
     fun accessibilityPoint(): Offset? =
         Offset(0.5f, 0.5f).takeIf { mask.grabbable(it.x, it.y) } ?: mask.nearestGrabbable(physics.scaleX, physics.scaleY)
+
+    /** After a mask change the region ids change: each spring takes the region of its origin. */
+    private fun syncRegions() {
+        if (!regions.sync()) return
+        physics.retarget(regions::at)
+        deformer.forget()
+    }
 }

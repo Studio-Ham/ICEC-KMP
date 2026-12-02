@@ -49,6 +49,8 @@ data class MochiUiState(
     val canUndoMask: Boolean = false,
     val canRedoMask: Boolean = false,
     val reduceMotion: Boolean = false,
+    /** `편집을 취소하시겠습니까?`: back with a painted area or an active recording. */
+    val exitDialog: Boolean = false,
 ) {
     val canEnterDeform: Boolean get() = imageLoaded && !isFullyTransparent && hasGrabbableMask
     val canClearMask: Boolean get() = imageLoaded && hasRawMask && !autoMaskLoading
@@ -93,21 +95,40 @@ sealed interface MochiIntent {
 
     data object RedoMask : MochiIntent
 
+    /** [pointer]: the finger id; each finger holds its own region (spec 8절). */
     data class DeformDragStart(
         val u: Float,
         val v: Float,
+        val pointer: Long = SOLO_POINTER,
     ) : MochiIntent
 
     data class DeformDragMove(
         val u: Float,
         val v: Float,
+        val pointer: Long = SOLO_POINTER,
     ) : MochiIntent
 
-    data object DeformDragEnd : MochiIntent
+    /** Releases the region of finger [pointer] only. */
+    data class DeformDragEnd(
+        val pointer: Long = SOLO_POINTER,
+    ) : MochiIntent
 
+    /** Releases every finger: a cancelled touch stream or a mode change. */
     data object DeformDragCancel : MochiIntent
 
-    data object RequestBack : MochiIntent
+    /**
+     * Top back or system back. [recordingActive]: a recording is preparing, running or finishing. A painted area or an
+     * active recording opens the exit dialog; otherwise the screen exits at once.
+     */
+    data class RequestBack(
+        val recordingActive: Boolean = false,
+    ) : MochiIntent
+
+    /** The dialog's `나가기`: the screen has stopped and deleted any recording; exit to the palette. */
+    data object ConfirmExit : MochiIntent
+
+    /** The dialog's `계속 편집`: close the dialog only; a recording goes on. */
+    data object KeepEditing : MochiIntent
 
     data object OnBackground : MochiIntent
 

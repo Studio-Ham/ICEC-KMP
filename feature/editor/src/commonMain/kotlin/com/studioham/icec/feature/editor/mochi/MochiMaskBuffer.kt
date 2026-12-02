@@ -65,18 +65,16 @@ private fun softness(
 }
 
 /**
- * The 8-bit mask of a [imageWidth] x [imageHeight] preview (spec 4.2절), its blurred weight at every [mesh] vertex,
- * and one grabbable original point per mask cell. [alpha] holds the preview alpha bits; null: every pixel is opaque.
+ * The 8-bit mask of a [imageWidth] x [imageHeight] preview (spec 4.2절), its blur, and one grabbable original point
+ * per mask cell. [alpha] holds the preview alpha bits; null: every pixel is opaque.
  * All buffers are allocated once. Not thread-safe: drive it from one thread.
  *
- * Each change marks a dirty rect. [flush] blurs it, re-searches the cells over the samples the blur changed, and
- * re-samples [vertexWeights]; then draw [pixels] in the `changed*` rect with `MaskOverlaySurface.update` and call
- * [MochiMeshDeformer.update].
+ * Each change marks a dirty rect. [flush] blurs it and re-searches the cells over the samples the blur changed; then
+ * draw [pixels] in the `changed*` rect with `MaskOverlaySurface.update`.
  */
 internal class MochiMaskBuffer(
     private val imageWidth: Int,
     private val imageHeight: Int,
-    private val mesh: MeshSpec,
     private val alpha: MochiAlphaMap? = null,
 ) {
     val width: Int
@@ -97,8 +95,9 @@ internal class MochiMaskBuffer(
 
     val hasRawMask: Boolean get() = nonZeroPixels > 0
 
-    /** The blurred mask at each mesh vertex, 0..1, row-major. */
-    val vertexWeights = FloatArray(mesh.vertexCount)
+    /** Counts the [flush] calls that changed something, so [MochiRegions] knows when to label again. */
+    var version = 0
+        private set
 
     /** The blurred mask, row-major unsigned bytes. Tests write it directly, then call [searchAll]. */
     internal val blurred = ByteArray(width * height)
@@ -311,7 +310,7 @@ internal class MochiMaskBuffer(
 
     /**
      * Blurs the changes since the last flush with a separable box blur, re-searches the cells over the samples it
-     * changed, and re-samples [vertexWeights] there. Returns false when nothing changed; else the `changed*` rect holds
+     * changed. Returns false when nothing changed; else the `changed*` rect holds
      * the rewritten area.
      */
     fun flush(): Boolean {
@@ -327,7 +326,7 @@ internal class MochiMaskBuffer(
         blur()
         // The cells i and i + 1 read sample i.
         if (blurLeft <= blurRight) search(blurLeft, blurTop, blurRight + 1, blurBottom + 1)
-        refreshVertexWeights()
+        version++
         return true
     }
 
@@ -506,21 +505,6 @@ internal class MochiMaskBuffer(
     ) {
         cellPoints[k] = u
         cellPoints[k + 1] = v
-    }
-
-    /** Re-samples the vertices whose bilinear neighbours fall in the `changed*` rect. */
-    private fun refreshVertexWeights() {
-        val cols = mesh.cols
-        val rows = mesh.rows
-        val c0 = floor((changedLeft - 1f) * cols / width).toInt().coerceIn(0, cols)
-        val c1 = ceil((changedRight + 1f) * cols / width).toInt().coerceIn(0, cols)
-        val r0 = floor((changedTop - 1f) * rows / height).toInt().coerceIn(0, rows)
-        val r1 = ceil((changedBottom + 1f) * rows / height).toInt().coerceIn(0, rows)
-        for (r in r0..r1) {
-            for (c in c0..c1) {
-                vertexWeights[r * (cols + 1) + c] = weightAt(c.toFloat() / cols, r.toFloat() / rows)
-            }
-        }
     }
 }
 

@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.asSkiaBitmap
 import org.jetbrains.skia.FilterTileMode
 import org.jetbrains.skia.SamplingMode
 
+actual val drawsFreeMeshes: Boolean = true
+
 actual fun createLinearImageShader(image: ImageBitmap): Shader =
     image.asSkiaBitmap().makeShader(FilterTileMode.CLAMP, FilterTileMode.CLAMP, SamplingMode.LINEAR).asComposeShader()
 

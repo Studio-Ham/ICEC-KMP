@@ -29,8 +29,7 @@ class MochiRestPixelTest {
         simulation.flushMask()
         val before = render(simulation)
 
-        val origin = simulation.grabPoint(0.5f, 0.5f)!!
-        simulation.physics.grab(origin.x, origin.y, 0.5f, 0.5f)
+        assertTrue(simulation.grab(0.5f, 0.5f))
         simulation.physics.drag(0.62f, 0.45f)
         var now = 0L
         repeat(6) { simulation.frame(16_666_667L * ++now) }

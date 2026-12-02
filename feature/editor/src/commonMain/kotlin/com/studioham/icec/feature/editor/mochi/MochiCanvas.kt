@@ -1,7 +1,6 @@
 package com.studioham.icec.feature.editor.mochi
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,8 +22,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Canvas
@@ -35,7 +34,10 @@ import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.onSizeChanged
@@ -60,6 +62,8 @@ import com.studioham.icec.designsystem.ZoomState
 import com.studioham.icec.designsystem.fitRect
 import com.studioham.icec.designsystem.rememberZoomState
 import com.studioham.icec.designsystem.zoomable
+import com.studioham.icec.feature.editor.mochi.recording.MochiRecordingController
+import com.studioham.icec.feature.editor.mochi.recording.drawMochiPhoto
 import com.studioham.icec.feature.editor.resources.Res
 import com.studioham.icec.feature.editor.resources.mochi_accessibility_canvas
 import com.studioham.icec.feature.editor.resources.mochi_accessibility_canvas_state
@@ -78,9 +82,11 @@ import kotlin.math.roundToInt
 // The interactive photo: docs/specs/mochi-elastic.md 3절 (프레임 루프), 5절 (렌더링), 8절 (제스처), 9절 (시맨틱).
 
 /**
- * The photo on a rounded surface, with pinch zoom (1–4x) and pan for two fingers; one finger paints or pulls, by
- * [MochiUiState.toolMode]. A second finger cancels the stroke or releases the drag, and no edit starts again until every
- * finger lifts (AC-08).
+ * The photo at its own ratio with a thin square line on its four edges (AC-24), with pinch zoom (1–4x) and pan for two
+ * fingers; one finger paints or pulls, by [MochiUiState.toolMode]. In Mask mode a second finger cancels the stroke and
+ * no stroke starts again until every finger lifts (AC-08). In Pull mode each finger that lands on another painted region
+ * holds it and lets go on its own, and a touch stream with a grab is not a pinch (spec 8절). Nothing draws outside the
+ * canvas area.
  */
 @Composable
 internal fun MochiCanvas(
@@ -89,6 +95,8 @@ internal fun MochiCanvas(
     zoom: ZoomState,
     onIntent: (MochiIntent) -> Unit,
     modifier: Modifier = Modifier,
+    pullReady: Boolean = true,
+    recording: MochiRecordingController? = null,
 ) {
     // Edits at the screen side would start Android's edge back gesture; keep them out of that zone (at least 16dp).
     val inset = WindowInsets.systemGestures.only(WindowInsetsSides.Horizontal).union(WindowInsets(left = 16.dp, right = 16.dp))
@@ -96,8 +104,7 @@ internal fun MochiCanvas(
         modifier
             .fillMaxSize()
             .windowInsetsPadding(inset)
-            .clip(RoundedCornerShape(12.dp))
-            .background(CanvasFill),
+            .clipToBounds(),
         contentAlignment = Alignment.Center,
     ) {
         if (simulation == null) {
@@ -116,7 +123,7 @@ internal fun MochiCanvas(
         }
         // The frame loop runs only while a spring moves or a drag runs, in the foreground (0fps otherwise, AC-05, AC-13).
         LaunchedEffect(simulation, simulation.runsFrameLoop) { if (simulation.runsFrameLoop) simulation.runFrames() }
-        Photo(state, simulation, zoom, onIntent, Modifier.fillMaxSize())
+        Photo(state, simulation, zoom, onIntent, pullReady, recording, Modifier.fillMaxSize())
     }
 }
 
@@ -126,6 +133,8 @@ private fun Photo(
     simulation: MochiSimulationState,
     zoom: ZoomState,
     onIntent: (MochiIntent) -> Unit,
+    pullReady: Boolean,
+    recording: MochiRecordingController?,
     modifier: Modifier = Modifier,
 ) {
     val image = simulation.image
@@ -133,7 +142,10 @@ private fun Photo(
     val mode by rememberUpdatedState(state.toolMode)
     val send by rememberUpdatedState(onIntent)
     val canPaintCenter by rememberUpdatedState(state.canAccessibilityPaintCenter)
-    val canPull by rememberUpdatedState(state.canAccessibilityElasticPull)
+    // [pullReady]: the screen's panel transition has settled in Pull mode, so the viewport cannot resize under a pull (AC-22).
+    val canPull by rememberUpdatedState(state.canAccessibilityElasticPull && pullReady)
+    val ready by rememberUpdatedState(pullReady)
+    val physics by rememberUpdatedState(simulation.physics)
     val paint = remember { Paint() }
     val density = LocalDensity.current
     val checker = if (state.hasTransparency) remember(density) { checkerBrush(with(density) { 8.dp.toPx() }) } else null
@@ -165,7 +177,7 @@ private fun Photo(
                         } else {
                             null
                         },
-                        if (state.canAccessibilityElasticPull) {
+                        if (state.canAccessibilityElasticPull && pullReady) {
                             CustomAccessibilityAction(pull) { canPull.also { if (it) send(MochiIntent.AccessibilityTriggerElasticPull) } }
                         } else {
                             null
@@ -178,15 +190,63 @@ private fun Photo(
                         },
                     )
             }.pointerInput(simulation) {
+                val uv = { position: Offset ->
+                    val shown = zoom.photoRect(imageSize, size.toSize())
+                    Offset((position.x - shown.left) / shown.width, (position.y - shown.top) / shown.height)
+                }
                 awaitEachGesture {
                     val down = awaitFirstDown()
-                    val deform = mode == MochiToolMode.Deform
-                    val uv = { position: Offset ->
-                        val shown = zoom.photoRect(imageSize, size.toSize())
-                        Offset((position.x - shown.left) / shown.width, (position.y - shown.top) / shown.height)
+                    if (mode == MochiToolMode.Deform) {
+                        if (!ready) return@awaitEachGesture
+                        val start = uv(down.position)
+                        send(MochiIntent.DeformDragStart(start.x, start.y, down.id.value))
+                        // A first finger off the paint leaves the stream to the pinch; no pull starts until every finger lifts.
+                        if (!physics.holds(down.id.value)) return@awaitEachGesture
+                        val grab = { change: PointerInputChange ->
+                            val at = uv(change.position)
+                            send(MochiIntent.DeformDragStart(at.x, at.y, change.id.value))
+                        }
+                        // A platform can deliver more than one new finger in the first event; each tries its own region.
+                        currentEvent.changes.forEach { if (it.id != down.id && it.changedToDown() && !it.isConsumed) grab(it) }
+                        var open = true
+                        try {
+                            do {
+                                val event = awaitPointerEvent()
+                                // A mode change began: let go before the viewport resizes.
+                                if (open && !ready) {
+                                    send(MochiIntent.DeformDragCancel)
+                                    open = false
+                                }
+                                // Another finger grabs only while a grab holds the stream, so a pinch never pulls. The
+                                // stream state at the event start decides, whatever the order of an up and a down in it.
+                                val claimed = open && physics.isDragging
+                                for (change in event.changes) {
+                                    val id = change.id.value
+                                    when {
+                                        change.changedToDown() -> {
+                                            if (claimed) grab(change)
+                                        }
+
+                                        !change.pressed -> {
+                                            if (physics.holds(id)) send(MochiIntent.DeformDragEnd(id))
+                                        }
+
+                                        change.positionChanged() && physics.holds(id) -> {
+                                            val at = uv(change.position)
+                                            send(MochiIntent.DeformDragMove(at.x, at.y, id))
+                                            change.consume()
+                                        }
+                                    }
+                                }
+                            } while (event.changes.any { it.pressed })
+                        } finally {
+                            // A gesture cut off (the node left, a new key) must not leave a finger holding a region.
+                            if (physics.isDragging) send(MochiIntent.DeformDragCancel)
+                        }
+                        return@awaitEachGesture
                     }
                     val start = uv(down.position)
-                    send(if (deform) MochiIntent.DeformDragStart(start.x, start.y) else MochiIntent.MaskStrokeStart(start.x, start.y))
+                    send(MochiIntent.MaskStrokeStart(start.x, start.y))
                     var editing = true
                     try {
                         do {
@@ -196,57 +256,71 @@ private fun Photo(
                                 when {
                                     // Not consumed, so `zoomable` below takes the pinch.
                                     event.changes.count { it.pressed } >= 2 -> {
-                                        send(if (deform) MochiIntent.DeformDragCancel else MochiIntent.MaskStrokeCancel)
+                                        send(MochiIntent.MaskStrokeCancel)
                                         editing = false
                                     }
 
                                     finger == null || !finger.pressed -> {
-                                        send(if (deform) MochiIntent.DeformDragEnd else MochiIntent.MaskStrokeEnd)
+                                        send(MochiIntent.MaskStrokeEnd)
                                         editing = false
                                     }
 
                                     finger.positionChanged() -> {
                                         val at = uv(finger.position)
-                                        send(if (deform) MochiIntent.DeformDragMove(at.x, at.y) else MochiIntent.MaskStrokeMove(at.x, at.y))
+                                        send(MochiIntent.MaskStrokeMove(at.x, at.y))
                                         finger.consume()
                                     }
                                 }
                             }
                         } while (event.changes.any { it.pressed })
                     } finally {
-                        // A gesture cut off (the node left, a new key) must not leave a drag or stroke open.
-                        if (editing) send(if (deform) MochiIntent.DeformDragCancel else MochiIntent.MaskStrokeCancel)
+                        // A gesture cut off (the node left, a new key) must not leave a stroke open.
+                        if (editing) send(MochiIntent.MaskStrokeCancel)
                     }
                 }
             }
-            // After the edit input, so a pinch reaches the zoom while one finger stays with the edit (spec 8절).
-            .zoomable(zoom, singleFingerPan = false, key = imageSize) { fitRect(imageSize, it) },
+            // After the edit input, which reads the pinch fingers but leaves them unconsumed (spec 8절). A null fit stops the
+            // zoom: no pinch while a finger holds a region.
+            .zoomable(zoom, singleFingerPan = false, key = imageSize) { if (physics.isDragging) null else fitRect(imageSize, it) },
     ) {
         // Reading the tick here redraws after each frame, mesh or mask change without recomposing (spec 3절).
         simulation.frameTick
         val shown = zoom.photoRect(imageSize, size)
         checker?.let { drawRect(it, shown.topLeft, shown.size) }
-        drawIntoCanvas { canvas ->
-            canvas.save()
-            canvas.translate(shown.left, shown.top)
-            canvas.scale(shown.width / image.width, shown.height / image.height)
-            simulation.renderer.draw(canvas)
-            // Mask mode always shows the original mesh, so the overlay needs no mesh (spec 5절).
-            if (state.toolMode == MochiToolMode.Mask) {
-                val mask = simulation.maskOverlay.image
-                canvas.drawImageRect(
-                    mask,
-                    IntOffset.Zero,
-                    IntSize(mask.width, mask.height),
-                    IntOffset.Zero,
-                    IntSize(image.width, image.height),
-                    paint,
-                )
+        // The photo content in original pixels: the helper places it on [shown] and records only it (no checker, no frame),
+        // as seen inside the 1x photo rect with the current zoom and pan.
+        drawMochiPhoto(recording, shown, fitRect(imageSize, size), IntSize(image.width, image.height)) {
+            drawIntoCanvas { canvas ->
+                simulation.renderer.draw(canvas)
+                // Mask mode always shows the original mesh, so the overlay needs no mesh (spec 5절).
+                if (state.toolMode == MochiToolMode.Mask) {
+                    val mask = simulation.maskOverlay.image
+                    canvas.drawImageRect(
+                        mask,
+                        IntOffset.Zero,
+                        IntSize(mask.width, mask.height),
+                        IntOffset.Zero,
+                        IntSize(image.width, image.height),
+                        paint,
+                    )
+                }
             }
-            canvas.restore()
         }
+        // Figma 717:751 and its contrast guide (718:51): a light line on the photo's edges and a dark one inside it, both
+        // within the shown photo, so light and dark photos both keep a visible square edge.
+        val line = FrameStroke.toPx()
+        val outer = photoFrameRect(shown, line)
+        drawRect(IcecColors.MutedSlate, outer.topLeft, outer.size, style = Stroke(line))
+        val inner = photoFrameRect(outer, line * 2)
+        drawRect(FrameGuide, inner.topLeft, inner.size, style = Stroke(line))
     }
 }
+
+/** The rect a [strokePx] line is drawn on so it stays inside [shown]: its center runs half a line in. */
+internal fun photoFrameRect(
+    shown: Rect,
+    strokePx: Float,
+): Rect = shown.deflate(strokePx / 2)
 
 /** An 8dp [cell] checkerboard (Figma 652:493) as a repeating 2 x 2 tile under transparent pixels. */
 private fun checkerBrush(cell: Float): ShaderBrush {
@@ -267,7 +341,8 @@ private fun zoomLabel(scale: Float): String {
     return if (tenths % 10 == 0) "${tenths / 10}" else "${tenths / 10}.${tenths % 10}"
 }
 
-private val CanvasFill = Color(0xFF161616)
+private val FrameStroke = 1.dp
+private val FrameGuide = Color.Black.copy(alpha = 0.4f)
 private val CheckerDark = Color(0xFF1C1C1C)
 private val CheckerLight = Color(0xFF242424)
 

@@ -10,10 +10,12 @@ import com.studioham.icec.feature.editor.mochi.MochiIntent.AccessibilityPaintCen
 import com.studioham.icec.feature.editor.mochi.MochiIntent.AccessibilityTriggerElasticPull
 import com.studioham.icec.feature.editor.mochi.MochiIntent.ChangeBrushSize
 import com.studioham.icec.feature.editor.mochi.MochiIntent.ClearMaskAll
+import com.studioham.icec.feature.editor.mochi.MochiIntent.ConfirmExit
 import com.studioham.icec.feature.editor.mochi.MochiIntent.DeformDragCancel
 import com.studioham.icec.feature.editor.mochi.MochiIntent.DeformDragEnd
 import com.studioham.icec.feature.editor.mochi.MochiIntent.DeformDragMove
 import com.studioham.icec.feature.editor.mochi.MochiIntent.DeformDragStart
+import com.studioham.icec.feature.editor.mochi.MochiIntent.KeepEditing
 import com.studioham.icec.feature.editor.mochi.MochiIntent.MaskStrokeCancel
 import com.studioham.icec.feature.editor.mochi.MochiIntent.MaskStrokeEnd
 import com.studioham.icec.feature.editor.mochi.MochiIntent.MaskStrokeMove
@@ -65,7 +67,7 @@ class MochiEditViewModelTest {
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
     @Test
-    fun entryStartsInPaintWithAnEmptyMaskAndBackLeavesAtOnce() =
+    fun entryStartsInPaintWithAnEmptyMask() =
         runTest {
             val library = FakeLibrary()
             val screen = open(library)
@@ -77,9 +79,66 @@ class MochiEditViewModelTest {
                 assertFalse(canEnterDeform)
             }
             assertEquals(listOf(2048), library.decodeSizes)
+        }
+
+    @Test
+    fun backWithNothingPaintedAndNoRecordingLeavesAtOnce() =
+        runTest {
+            val screen = open()
+            screen.send(RequestBack())
+            assertFalse(screen.state.exitDialog)
+            assertEquals(listOf<MochiEffect>(MochiEffect.ExitToPalette), screen.effects)
+        }
+
+    @Test
+    fun backWithAPaintedAreaAsksFirst() =
+        runTest {
+            val screen = open()
             screen.paint(0.5f, 0.5f)
-            screen.send(RequestBack)
-            assertEquals(listOf<MochiEffect>(MochiEffect.ExitToPalette), screen.effects) // no dialog, mask or not
+            screen.send(RequestBack())
+            assertTrue(screen.state.exitDialog)
+            assertTrue(screen.effects.isEmpty())
+            screen.send(RequestBack()) // back again keeps the dialog
+            assertTrue(screen.state.exitDialog)
+            assertTrue(screen.effects.isEmpty())
+        }
+
+    @Test
+    fun backWithAnActiveRecordingAsksFirst() =
+        runTest {
+            val screen = open()
+            screen.send(RequestBack(recordingActive = true))
+            assertTrue(screen.state.exitDialog)
+            assertTrue(screen.effects.isEmpty())
+        }
+
+    @Test
+    fun keepEditingClosesTheDialogOnly() =
+        runTest {
+            val screen = open()
+            screen.paint(0.5f, 0.5f)
+            screen.send(RequestBack(), KeepEditing)
+            assertFalse(screen.state.exitDialog)
+            assertTrue(screen.state.hasRawMask)
+            assertTrue(screen.effects.isEmpty())
+        }
+
+    @Test
+    fun leaveClosesTheDialogAndExits() =
+        runTest {
+            val screen = open()
+            screen.send(RequestBack(recordingActive = true), ConfirmExit)
+            assertFalse(screen.state.exitDialog)
+            assertEquals(listOf<MochiEffect>(MochiEffect.ExitToPalette), screen.effects)
+        }
+
+    @Test
+    fun theExitDialogStopsAnOpenStroke() =
+        runTest {
+            val screen = open()
+            screen.send(MaskStrokeStart(0.5f, 0.5f), RequestBack(recordingActive = true), MaskStrokeEnd)
+            assertTrue(screen.state.exitDialog)
+            assertFalse(screen.state.hasRawMask)
         }
 
     @Test
@@ -140,7 +199,7 @@ class MochiEditViewModelTest {
             )
             assertEquals(before, screen.state)
             assertEquals(1, screen.notices.size) // the tab takes no input and says nothing
-            screen.send(RequestBack)
+            screen.send(RequestBack())
             assertEquals(MochiEffect.ExitToPalette, screen.effects.last())
         }
 
@@ -245,7 +304,6 @@ class MochiEditViewModelTest {
             screen.paint(0.5f, 0.5f)
             screen.send(SelectToolMode(Deform))
             val sim = screen.sim
-            val original = sim.deformedPixels.copyOf()
             val emissions = mutableListOf<MochiUiState>()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { screen.viewModel.state.toList(emissions) }
             assertFalse(sim.runsFrameLoop)
@@ -255,13 +313,13 @@ class MochiEditViewModelTest {
             screen.frame()
             assertTrue(sim.maxShift() > 0f) // AC-04: the first frame moves the mesh
             repeat(6) { screen.frame() }
-            screen.send(DeformDragEnd)
+            screen.send(DeformDragEnd())
             screen.settle()
             assertFalse(sim.isPhysicsActive) // AC-05: at rest, 0fps
             assertEquals(1, emissions.size, "frames and the drag re-emit nothing")
             assertTrue(screen.notices.isEmpty(), "a finger release says nothing")
-            assertTrue(sim.deformer.displacementUv.all { it == 0f })
-            assertContentEquals(original, sim.deformedPixels)
+            assertEquals(0, sim.physics.count, "at rest no layer: the original alone")
+            assertEquals(0f, sim.maxShift())
         }
 
     @Test
@@ -291,12 +349,86 @@ class MochiEditViewModelTest {
             screen.send(UpdateReduceMotion(true), SelectToolMode(Deform), DeformDragStart(0.5f, 0.5f), DeformDragMove(0.6f, 0.5f))
             repeat(3) { screen.frame() }
             assertTrue(screen.sim.maxShift() > 0f)
-            screen.send(DeformDragEnd)
+            screen.send(DeformDragEnd())
             assertFalse(screen.sim.isPhysicsActive) // AC-15
-            assertTrue(
-                screen.sim.deformer.displacementUv
-                    .all { it == 0f },
-            )
+            assertEquals(0, screen.sim.physics.count)
+        }
+
+    /** AC-20: the stretched layer grabs its own region where it shows; another region grabs on its own during the rebound. */
+    @Test
+    fun theShownLayerGrabsItsRegionAndAnotherRegionGrabsDuringTheRebound() =
+        runTest {
+            val screen = open()
+            screen.paint(0.25f, 0.5f)
+            screen.paint(0.75f, 0.5f)
+            val sim = screen.sim
+            screen.send(SelectToolMode(Deform), DeformDragStart(0.25f, 0.5f), DeformDragMove(0.35f, 0.5f))
+            repeat(20) { screen.frame() }
+            screen.send(DeformDragEnd())
+            screen.frame()
+            val left = sim.physics.region[0]
+            assertFalse(sim.mask.grabbable(0.34f, 0.5f), "unpainted on the original")
+            screen.send(DeformDragStart(0.34f, 0.5f))
+            assertEquals(1, sim.physics.count, "the layer there holds the same spring")
+            assertEquals(left, sim.physics.region[sim.physics.dragIndex])
+            screen.send(DeformDragEnd(), DeformDragStart(0.75f, 0.5f), DeformDragMove(0.8f, 0.5f))
+            assertEquals(2, sim.physics.count)
+            assertTrue(sim.physics.region[sim.physics.dragIndex] != left)
+        }
+
+    /**
+     * Spec 8절: each finger holds its own painted region and lets go on its own; a second finger on a held region or off
+     * the paint claims nothing, so a stream with no grab stays a pinch. Cancel and a mode change let go of every finger.
+     */
+    @Test
+    fun eachFingerHoldsItsOwnRegionAndReleasesOnlyItself() =
+        runTest {
+            val screen = open()
+            screen.paint(0.25f, 0.5f)
+            screen.paint(0.75f, 0.5f)
+            val physics = screen.sim.physics
+            screen.send(SelectToolMode(Deform), DeformDragStart(0.05f, 0.05f, pointer = 7L))
+            assertFalse(physics.isDragging, "off the paint: the stream stays unclaimed for the pinch")
+            screen.send(DeformDragStart(0.25f, 0.5f, pointer = 1L), DeformDragStart(0.26f, 0.5f, pointer = 2L))
+            assertFalse(physics.holds(2L), "the held region refuses a second finger")
+            screen.send(DeformDragStart(0.75f, 0.5f, pointer = 2L))
+            assertTrue(physics.holds(1L) && physics.holds(2L))
+            assertEquals(2, physics.count)
+            val right = physics.region[physics.dragIndex]
+            screen.send(DeformDragMove(0.35f, 0.5f, pointer = 1L), DeformDragMove(0.75f, 0.6f, pointer = 2L))
+            repeat(6) { screen.frame() }
+            screen.send(DeformDragEnd(pointer = 1L))
+            assertFalse(physics.holds(1L))
+            assertTrue(physics.holds(2L), "only the matching finger lets go")
+            repeat(60) { screen.frame() }
+            assertEquals(1, physics.count)
+            assertEquals(right, physics.region[physics.dragIndex])
+            screen.send(DeformDragStart(0.25f, 0.5f, pointer = 3L), DeformDragCancel)
+            assertFalse(physics.isDragging, "a cancelled stream lets go of every finger")
+            assertEquals(2, physics.count, "both rebound")
+            screen.send(DeformDragStart(0.25f, 0.5f, pointer = 4L), SelectToolMode(Mask))
+            assertFalse(physics.isActive, "Mask mode drops every spring at once")
+        }
+
+    /** AC-24: a pull starts only on the shown photo, never on a layer stretched past its edge; a started pull may leave it. */
+    @Test
+    fun aPullStartsOnlyOnTheShownPhoto() =
+        runTest {
+            val screen = open()
+            screen.paint(0.95f, 0.5f)
+            val sim = screen.sim
+            screen.send(SelectToolMode(Deform), DeformDragStart(0.95f, 0.5f), DeformDragMove(1.3f, 0.5f))
+            assertEquals(0, sim.physics.dragIndex, "the started pull follows the finger past the edge")
+            repeat(20) { screen.frame() }
+            assertTrue(sim.maxShift() > 0f)
+            screen.send(DeformDragEnd())
+            screen.frame()
+            for ((u, v) in listOf(1.02f to 0.5f, -0.01f to 0.5f, Float.NaN to 0.5f, 0.5f to Float.POSITIVE_INFINITY)) {
+                screen.send(DeformDragStart(u, v))
+                assertEquals(-1, sim.physics.dragIndex, "start ($u, $v)")
+            }
+            screen.send(DeformDragStart(0.95f, 0.5f))
+            assertTrue(sim.physics.dragIndex >= 0, "the photo inside still grabs")
         }
 
     /** Spec 얼굴 검출 입력 검증: only mask edits wait; tabs, tools, size and pulls of the existing area go on. */
@@ -338,16 +470,16 @@ class MochiEditViewModelTest {
             assertEquals(Deform, screen.state.toolMode)
             screen.drag(0.25f, 0.5f)
             screen.send(AccessibilityTriggerElasticPull)
-            assertEquals(2, sim.physics.count)
+            assertEquals(1, sim.physics.count, "the pull restarts the region's own spring")
             assertContentEquals(painted, sim.mask.pixels)
             screen.send(SelectToolMode(Mask))
             assertTrue(screen.state.autoMaskLoading, "detection goes on in Paint")
 
-            // A result during a drag, with a released spring rebounding: added once; the mode, the drag and the rebound kept.
+            // A result during a drag, with another region rebounding: added once; the mode, the drag and the rebound kept.
             screen.send(SelectToolMode(Deform), DeformDragStart(0.25f, 0.9f), DeformDragMove(0.3f, 0.9f))
             repeat(6) { screen.frame() }
-            screen.send(DeformDragEnd, DeformDragStart(0.25f, 0.5f), DeformDragMove(0.3f, 0.5f))
-            screen.frame()
+            screen.send(DeformDragEnd(), DeformDragStart(0.25f, 0.5f), DeformDragMove(0.3f, 0.5f))
+            repeat(6) { screen.frame() }
             val physics = sim.physics
             assertEquals(2, physics.count)
             val springs = {
@@ -365,15 +497,14 @@ class MochiEditViewModelTest {
             }
             assertEquals(dragged, physics.dragIndex)
             assertEquals(before, springs(), "origin, cur and vel of the drag and the rebound stay")
-            screen.send(DeformDragEnd)
+            screen.send(DeformDragEnd())
             screen.send(DeformDragStart(0.75f, 0.5f)) // the new area grabs after the refresh
             assertTrue(sim.physics.dragIndex >= 0)
-            assertTrue(abs(sim.physics.originU[sim.physics.dragIndex] - 0.75f) < 1e-3f)
-            screen.send(DeformDragEnd, SelectToolMode(Mask), UndoMask)
+            screen.send(DeformDragEnd(), SelectToolMode(Mask), UndoMask)
             assertContentEquals(painted, sim.mask.pixels, "one Undo step for the result")
         }
 
-    /** Spec 얼굴 검출 입력 검증: a result during the rebound keeps the springs; outside them the mesh does not move. */
+    /** Spec 얼굴 검출 입력 검증: a result during the rebound keeps the springs; the face apart is its own resting region. */
     @Test
     fun aFaceResultDuringTheReboundKeepsTheSpringsAndAddsOneStep() =
         runTest {
@@ -386,20 +517,21 @@ class MochiEditViewModelTest {
             runCurrent()
             screen.send(SelectToolMode(Deform), DeformDragStart(0.25f, 0.5f), DeformDragMove(0.32f, 0.5f))
             repeat(6) { screen.frame() }
-            screen.send(DeformDragEnd)
+            screen.send(DeformDragEnd())
             repeat(2) { screen.frame() }
             val physics = sim.physics
             val spring = listOf(physics.count, physics.curX[0], physics.curY[0], physics.velX[0], physics.velY[0])
-            val mesh = sim.deformer.displacementUv.copyOf()
-            assertTrue(mesh.any { it != 0f }, "rebounding")
-            // The face lies outside the spring radius, so its new weight moves no vertex.
+            assertTrue(sim.maxShift() > 0f, "rebounding")
+            // AC-20: the face apart from the paint is its own region and stays at rest; the springs stay.
             faces.complete(listOf(FaceBounds(0.6f, 0.3f, 0.9f, 0.7f)))
             runCurrent()
             assertEquals(spring, listOf(physics.count, physics.curX[0], physics.curY[0], physics.velX[0], physics.velY[0]))
-            assertContentEquals(mesh, sim.deformer.displacementUv, "no jump")
+            val face = sim.regions.at(0.75f, 0.5f)
+            assertTrue(face >= 0 && face != physics.region[0], "the face is a region of its own")
+            assertEquals(null, sim.deformer.meshOf(face), "the face shows the original")
             assertEquals(Deform, screen.state.toolMode)
             screen.settle()
-            assertTrue(sim.deformer.displacementUv.all { it == 0f })
+            assertEquals(0f, sim.maxShift())
             screen.send(SelectToolMode(Mask))
             assertEquals(2, countUndos(screen), "the paint and one step for the result")
             screen.send(UndoMask)
@@ -472,7 +604,7 @@ class MochiEditViewModelTest {
             screen.send(OnBackground) // AC-13
             assertEquals(0, sim.physics.count)
             assertFalse(sim.runsFrameLoop)
-            assertTrue(sim.deformer.displacementUv.all { it == 0f })
+            assertEquals(0f, sim.maxShift())
             screen.send(OnForeground, SelectToolMode(Mask), MaskStrokeStart(0.8f, 0.8f), MaskStrokeMove(0.9f, 0.8f), OnBackground)
             assertEquals(1, countUndos(screen), "the unfinished stroke went back")
             screen.send(OnForeground, RunAutoFaceMask)
@@ -546,7 +678,7 @@ class MochiEditViewModelTest {
             // Reduce Motion with a drag: the notice waits for the original mesh.
             screen.send(DeformDragStart(0.5f, 0.5f), DeformDragMove(0.6f, 0.5f), AccessibilityTriggerElasticPull)
             assertEquals(2, screen.notices.size)
-            screen.send(DeformDragEnd)
+            screen.send(DeformDragEnd())
             assertEquals(
                 listOf(MochiNotice.ElasticPullDone, MochiNotice.ElasticPullDoneReduced, MochiNotice.ElasticPullDoneReduced),
                 screen.notices,
@@ -582,10 +714,7 @@ class MochiEditViewModelTest {
             assertEquals(-1, screen.sim.physics.dragIndex)
             screen.send(DeformDragStart(0.5f, 0.5f), DeformDragMove(Float.POSITIVE_INFINITY, Float.NaN))
             repeat(3) { screen.frame() }
-            assertTrue(
-                screen.sim.deformer.displacementUv
-                    .all { it.isFinite() },
-            )
+            assertTrue(screen.sim.maxShift().isFinite())
         }
 
     private class Screen(
@@ -607,7 +736,7 @@ class MochiEditViewModelTest {
         fun drag(
             u: Float,
             v: Float,
-        ) = send(DeformDragStart(u, v), DeformDragMove(u + 0.05f, v), DeformDragEnd)
+        ) = send(DeformDragStart(u, v), DeformDragMove(u + 0.05f, v), DeformDragEnd())
 
         fun frame() {
             now += 16_666_667L
@@ -632,7 +761,15 @@ class MochiEditViewModelTest {
         return Screen(viewModel, effects)
     }
 
-    private fun MochiSimulationState.maxShift() = deformer.displacementUv.maxOf { abs(it) }
+    /** The largest vertex move over the front layers, uv; 0f at rest. */
+    private fun MochiSimulationState.maxShift(): Float {
+        var largest = 0f
+        for (i in 0 until physics.count) {
+            val mesh = deformer.meshOf(physics.region[i]) ?: continue
+            for (k in 0 until 2 * mesh.spec.vertexCount) largest = maxOf(largest, abs(mesh.shown[k] - mesh.base[k]))
+        }
+        return largest
+    }
 
     /** A pixel-less image; [alpha] gives each pixel's alpha, or null for no alpha channel. */
     private class FakeImage(

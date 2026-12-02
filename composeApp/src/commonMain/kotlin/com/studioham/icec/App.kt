@@ -92,8 +92,8 @@ fun App(
                         onBack = { backStack.pop(route) },
                         // Basic edit stacks on the palette, so its back returns here (D1).
                         onEdit = { backStack.push(route, Route.BasicEdit(route.photoId)) },
-                        // Mosaic replaces the palette, so every analysis or editor exit returns to the Gallery (UX-017~019, UX-038).
-                        onMosaic = { backStack.replace(route, Route.FaceAnalysis(route.photoId)) },
+                        // Mosaic stacks on the palette, so analysis back and Editor exit return to this photo (build 10 #2).
+                        onMosaic = { backStack.push(route, Route.FaceAnalysis(route.photoId)) },
                         // Mochi stacks on the palette like basic edit, so leaving it returns here (AC-01).
                         onMochi = { backStack.push(route, Route.MochiEdit(route.photoId)) },
                     )
@@ -107,7 +107,7 @@ fun App(
                     )
                 }
                 entry<Route.MochiEdit> { route ->
-                    // In-app play only: no save, so no Result; back returns to the palette at once.
+                    // No Result route: a recording saves or shares from its own overlay. Back with work asks first.
                     MochiEditScreen(
                         viewModel { MochiEditViewModel(route.photoId, graph.photoLibrary, graph.faceDetector) },
                         onExit = { backStack.pop(route) },
@@ -116,15 +116,17 @@ fun App(
                 entry<Route.FaceAnalysis> { route ->
                     FaceAnalysisScreen(
                         viewModel { FaceAnalysisViewModel(route.photoId, graph.faceDetector, graph.photoLibrary) },
-                        // Replace FaceAnalysis so leaving the Editor returns to the Gallery (UX-037).
+                        // Replace FaceAnalysis so leaving the Editor returns to the palette, not to analysis (UX-037).
                         onFacesDetected = { faces -> backStack.replace(route, Route.Editor(route.photoId, faces)) },
-                        onPickAnother = { backStack.pop(route) },
+                        onBack = { backStack.pop(route) },
+                        // `다른 사진 선택` stays an explicit Gallery action (UX-038).
+                        onPickAnother = { backStack.popToGallery(route) },
                     )
                 }
                 entry<Route.Editor> { route ->
                     EditorScreen(
                         viewModel { EditorViewModel(route.photoId, route.faces, graph.photoLibrary, graph.photoPermission) },
-                        // Editor replaced FaceAnalysis, so leaving returns to the Gallery's previous position.
+                        // Editor replaced FaceAnalysis, so leaving returns to the palette of the same photo.
                         onExit = { backStack.pop(route) },
                         // Result sits on top of the Editor, so back returns to the same editing session.
                         onSaved = { backStack.push(route, Route.Result(it)) },
@@ -153,6 +155,12 @@ internal fun MutableList<Route>.replace(
     to: Route,
 ) {
     if (lastOrNull() == from) set(lastIndex, to)
+}
+
+/** Drops [from] and every route above the newest Gallery, so the Gallery keeps its previous position. */
+internal fun MutableList<Route>.popToGallery(from: Route) {
+    if (lastOrNull() != from) return
+    while (size > 1 && last() !is Route.Gallery) removeAt(lastIndex)
 }
 
 internal fun MutableList<Route>.push(

@@ -20,7 +20,7 @@ import kotlin.test.assertTrue
 // docs/specs/mochi-elastic.md 4.2절 and the MochiMaskBufferTest row of the test plan.
 class MochiMaskBufferTest {
     // 512 x 384 mask; a radius ratio of 0.1 is 38.4px.
-    private val mask = MochiMaskBuffer(4000, 3000, mochiMeshSpec(4000, 3000))
+    private val mask = MochiMaskBuffer(4000, 3000)
 
     private fun px(
         x: Int,
@@ -187,12 +187,6 @@ class MochiMaskBufferTest {
         }
         assertEquals(0, mismatches)
         assertTrue(painted > 1000)
-
-        val mesh = mochiMeshSpec(4000, 3000)
-        for (k in 0 until mesh.vertexCount) {
-            val expected = mask.weightAt((k % (mesh.cols + 1)).toFloat() / mesh.cols, (k / (mesh.cols + 1)).toFloat() / mesh.rows)
-            assertEquals(expected, mask.vertexWeights[k], "vertex $k")
-        }
         assertCounterExact()
     }
 
@@ -245,7 +239,7 @@ class MochiMaskBufferTest {
         val width = alphaRows[0].size
         val height = alphaRows.size
         val alpha = scan(width, height) { x, y -> alphaRows[y][x] }
-        val buffer = MochiMaskBuffer(width, height, MeshSpec(4, 4), alpha)
+        val buffer = MochiMaskBuffer(width, height, alpha)
         blurRows.flatten().forEachIndexed { i, b -> buffer.blurred[i] = b.toByte() }
         buffer.searchAll()
         return buffer
@@ -297,7 +291,7 @@ class MochiMaskBufferTest {
         val width = 600
         val height = 400
         val alpha = scan(width, height) { x, y -> if ((x / 37 + y / 23) % 3 == 0) 0 else 255 }
-        val buffer = MochiMaskBuffer(width, height, mochiMeshSpec(width, height), alpha)
+        val buffer = MochiMaskBuffer(width, height, alpha)
         val random = Random(7)
         val history = ArrayList<ByteArray>()
         repeat(40) { step ->
@@ -319,7 +313,7 @@ class MochiMaskBufferTest {
             }
             buffer.flush()
             history += buffer.copyPixels()
-            val full = MochiMaskBuffer(width, height, mochiMeshSpec(width, height), alpha)
+            val full = MochiMaskBuffer(width, height, alpha)
             buffer.blurred.copyInto(full.blurred)
             full.searchAll()
             assertContentEquals(full.cellPoints, buffer.cellPoints, "step $step")

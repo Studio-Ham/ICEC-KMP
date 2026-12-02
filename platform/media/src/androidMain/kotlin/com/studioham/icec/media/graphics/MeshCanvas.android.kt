@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.nativePaint
 
+actual val drawsFreeMeshes: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+
 actual fun createLinearImageShader(image: ImageBitmap): Shader = ImageShader(image, TileMode.Clamp, TileMode.Clamp)
 
 actual fun Canvas.drawMeshGrid(

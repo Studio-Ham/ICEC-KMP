@@ -6,8 +6,10 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.EaseOut
+import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
@@ -17,6 +19,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,10 +49,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.selected
@@ -68,7 +69,6 @@ import com.studioham.icec.designsystem.Pretendard
 import com.studioham.icec.feature.editor.resources.Res
 import com.studioham.icec.feature.editor.resources.ic_mochi_brush
 import com.studioham.icec.feature.editor.resources.ic_mochi_clear_area
-import com.studioham.icec.feature.editor.resources.ic_mochi_deform
 import com.studioham.icec.feature.editor.resources.ic_mochi_eraser
 import com.studioham.icec.feature.editor.resources.ic_mochi_face
 import com.studioham.icec.feature.editor.resources.ic_mochi_undo
@@ -81,7 +81,6 @@ import com.studioham.icec.feature.editor.resources.mochi_face_loading
 import com.studioham.icec.feature.editor.resources.mochi_mode_paint
 import com.studioham.icec.feature.editor.resources.mochi_mode_pull
 import com.studioham.icec.feature.editor.resources.mochi_percent
-import com.studioham.icec.feature.editor.resources.mochi_pull_hint_body
 import com.studioham.icec.feature.editor.resources.mochi_pull_hint_title
 import com.studioham.icec.feature.editor.resources.mochi_tab_state_disabled
 import com.studioham.icec.feature.editor.resources.mochi_undo
@@ -95,8 +94,9 @@ import kotlin.math.roundToInt
 
 /**
  * The mode tabs and the mode panel, padded 12dp on top, [bottomPadding] below (24dp in one column, 16dp beside the
- * photo) and 16dp on the sides. Both panels take the paint panel's height (D-1), so switching modes never moves the
- * canvas; the pull card keeps its own height at the top. The caller scrolls them when it caps their height.
+ * photo) and 16dp on the sides. Each panel keeps its own height (AC-22): the paint tools stay whole, and `당기기` shows
+ * one hint line, so the canvas above grows in Pull mode. The height change runs [PANEL_RESIZE_MILLIS] (at once with
+ * Reduce Motion). The caller scrolls them when it caps their height.
  */
 @Composable
 internal fun MochiControls(
@@ -104,40 +104,44 @@ internal fun MochiControls(
     onIntent: (MochiIntent) -> Unit,
     modifier: Modifier = Modifier,
     bottomPadding: Dp = 24.dp,
+    panel: Transition<MochiToolMode> = updateTransition(state.toolMode),
 ) {
     Column(modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = bottomPadding)) {
         ModeTabs(state, { onIntent(MochiIntent.SelectToolMode(it)) })
         Spacer(Modifier.height(16.dp))
-        val panel =
-            @Composable { mode: MochiToolMode ->
-                when (mode) {
-                    MochiToolMode.Mask -> PaintPanel(state, onIntent)
-                    MochiToolMode.Deform -> PullHintCard()
-                }
+        // A 150ms EaseOut crossfade and resize on [panel]; Reduce Motion switches at once.
+        panel.AnimatedContent(transitionSpec = { panelTransition(state.reduceMotion) }) {
+            when (it) {
+                MochiToolMode.Mask -> PaintPanel(state, onIntent)
+                MochiToolMode.Deform -> PullHint()
             }
-        Layout(
-            content = {
-                // A 150ms EaseOut crossfade at a fixed height; Reduce Motion switches at once.
-                AnimatedContent(state.toolMode, transitionSpec = { panelTransition(state.reduceMotion) }) { panel(it) }
-                // Measured only, never placed: not drawn, not touched, and hidden from screen readers.
-                MochiToolMode.entries.forEach { Box(Modifier.clearAndSetSemantics {}) { panel(it) } }
-            },
-        ) { measurables, constraints ->
-            val free = constraints.copy(minHeight = 0)
-            val height = measurables.drop(1).maxOf { it.measure(free).height }
-            val shown = measurables.first().measure(constraints.copy(minHeight = 0, maxHeight = maxOf(height, constraints.maxHeight)))
-            layout(shown.width, height) { shown.place(0, 0) }
         }
     }
 }
 
+/** How long the panel takes to change height between the modes; see [mochiPullReady]. */
+private const val PANEL_RESIZE_MILLIS = 150
+
+/**
+ * Pull input opens only when [panel] has settled in Pull mode: its fade and resize are done, so the canvas above keeps
+ * its size. A quick Pull, Paint, Pull change is still running, so it stays closed until the end.
+ */
+internal fun mochiPullReady(
+    current: MochiToolMode,
+    target: MochiToolMode,
+    running: Boolean,
+): Boolean = current == MochiToolMode.Deform && target == MochiToolMode.Deform && !running
+
 private fun panelTransition(reduceMotion: Boolean): ContentTransform {
-    val fade = tween<Float>(150, easing = EaseOut)
-    // The size snaps, so only the contents crossfade.
+    // Clipped, so the tools never draw outside the shrinking panel.
     return if (reduceMotion) {
-        ContentTransform(EnterTransition.None, ExitTransition.None, sizeTransform = SizeTransform(clip = false) { _, _ -> snap() })
+        ContentTransform(EnterTransition.None, ExitTransition.None, sizeTransform = SizeTransform(clip = true) { _, _ -> snap() })
     } else {
-        ContentTransform(fadeIn(fade), fadeOut(fade), sizeTransform = SizeTransform(clip = false) { _, _ -> snap() })
+        ContentTransform(
+            fadeIn(tween(PANEL_RESIZE_MILLIS, easing = EaseOut)),
+            fadeOut(tween(PANEL_RESIZE_MILLIS, easing = EaseOut)),
+            sizeTransform = SizeTransform(clip = true) { _, _ -> tween(PANEL_RESIZE_MILLIS, easing = EaseOut) },
+        )
     }
 }
 
@@ -242,26 +246,14 @@ private fun PaintPanel(
     }
 }
 
-/** `당기기 안내` (Figma 676:146): the only content of the pull panel. */
+/** `당기기` (Figma 717:815, 717:786): one centered hint line under the tabs, never over the photo. */
 @Composable
-internal fun PullHintCard(modifier: Modifier = Modifier) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(SecondaryFill)
-            .padding(16.dp),
-        Arrangement.spacedBy(8.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Image(painterResource(Res.drawable.ic_mochi_deform), null, Modifier.size(24.dp))
-            BasicText(stringResource(Res.string.mochi_pull_hint_title), style = LabelStyle.copy(lineHeight = 22.sp))
-        }
-        BasicText(
-            stringResource(Res.string.mochi_pull_hint_body),
-            style = TextStyle(IcecColors.MutedSlate, 14.sp, FontWeight.Medium, fontFamily = Pretendard(), lineHeight = 20.sp),
-        )
-    }
+internal fun PullHint(modifier: Modifier = Modifier) {
+    BasicText(
+        stringResource(Res.string.mochi_pull_hint_title),
+        modifier.fillMaxWidth(),
+        style = TextStyle(IcecColors.MutedSlate, 14.sp, FontWeight.Medium, fontFamily = Pretendard(), textAlign = TextAlign.Center),
+    )
 }
 
 /** A 48dp icon button of the status row: `실행 취소` and `다시 실행`, the icon at 38% when disabled. */
@@ -336,8 +328,24 @@ internal fun MochiTool(
 }
 
 /**
- * A label and percent over a 4dp track with a 20dp thumb (Figma 651:397–651:402) in a 48dp touch row. A drag or tap
- * calls [onValueChange]. Screen readers get the range and 10% steps.
+ * A screen reader step of [MochiSlider]: 10% of [range] from [value] toward [target], or null for a non-finite or
+ * equal target and for a step the range end makes no change.
+ */
+internal fun sliderStep(
+    value: Float,
+    target: Float,
+    range: ClosedFloatingPointRange<Float>,
+): Float? {
+    if (!target.isFinite() || target == value) return null
+    val span = range.endInclusive - range.start
+    val next = (value + if (target > value) span / 10 else -span / 10).coerceIn(range)
+    return next.takeIf { it != value }
+}
+
+/**
+ * A label and percent over a 4dp track with a 20dp thumb (Figma 651:397–651:402) in a 48dp touch row. A tap, or a drag
+ * once it passes the horizontal touch slop, calls [onValueChange]; a vertical move goes to a scrolling parent and
+ * changes nothing. Screen readers get the range and 10% steps ([sliderStep]).
  */
 @Composable
 internal fun MochiSlider(
@@ -359,7 +367,8 @@ internal fun MochiSlider(
                 progressBarRangeInfo = ProgressBarRangeInfo(value, range)
                 if (enabled) {
                     setProgress { target ->
-                        change((value + if (target > value) span / 10 else -span / 10).coerceIn(range))
+                        val next = sliderStep(value, target, range) ?: return@setProgress false
+                        change(next)
                         true
                     }
                 } else {
@@ -381,10 +390,17 @@ internal fun MochiSlider(
                     val valueAt = { x: Float -> range.start + span * ((x - inset) / (size.width - 2 * inset)).coerceIn(0f, 1f) }
                     awaitEachGesture {
                         val down = awaitFirstDown()
-                        change(valueAt(down.position.x))
-                        horizontalDrag(down.id) {
-                            change(valueAt(it.position.x))
-                            it.consume()
+                        val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { move, _ -> move.consume() }
+                        if (drag != null) {
+                            change(valueAt(drag.position.x))
+                            horizontalDrag(drag.id) {
+                                change(valueAt(it.position.x))
+                                it.consume()
+                            }
+                        } else {
+                            // A tap: the finger rose before the slop, and no scrolling parent took the move.
+                            val up = currentEvent.changes.firstOrNull { it.id == down.id }
+                            if (up != null && !up.pressed && !up.isConsumed) change(valueAt(up.position.x))
                         }
                     }
                 },
@@ -476,8 +492,8 @@ private fun FaceButtonLoadingPreview() {
 
 @Preview
 @Composable
-private fun PullHintCardPreview() {
-    PullHintCard()
+private fun PullHintPreview() {
+    PullHint()
 }
 
 @Preview

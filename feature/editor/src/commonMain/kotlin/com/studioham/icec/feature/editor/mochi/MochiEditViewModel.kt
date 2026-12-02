@@ -114,20 +114,33 @@ class MochiEditViewModel(
             }
 
             is MochiIntent.DeformDragStart -> {
-                deformDragStart(intent.u, intent.v)
+                deformDragStart(intent.u, intent.v, intent.pointer)
             }
 
             // The engine ignores a non-finite finger; the next frame shows the move.
             is MochiIntent.DeformDragMove -> {
-                simulation?.physics?.drag(intent.u, intent.v)
+                simulation?.physics?.drag(intent.u, intent.v, intent.pointer)
             }
 
-            MochiIntent.DeformDragEnd, MochiIntent.DeformDragCancel -> {
-                release()
+            is MochiIntent.DeformDragEnd -> {
+                simulation?.let { if (it.physics.release(intent.pointer)) it.refresh() }
             }
 
-            MochiIntent.RequestBack -> {
+            MochiIntent.DeformDragCancel -> {
+                simulation?.let { if (it.physics.releaseAll()) it.refresh() }
+            }
+
+            is MochiIntent.RequestBack -> {
+                requestBack(intent.recordingActive)
+            }
+
+            MochiIntent.ConfirmExit -> {
+                _state.update { it.copy(exitDialog = false) }
                 _effects.trySend(MochiEffect.ExitToPalette)
+            }
+
+            MochiIntent.KeepEditing -> {
+                _state.update { it.copy(exitDialog = false) }
             }
 
             MochiIntent.OnBackground -> {
@@ -330,22 +343,27 @@ class MochiEditViewModel(
         publish(simulation)
     }
 
+    /** A release or a tap ([MochiIntent.DeformDragEnd]) starts the rebound of that finger's region only (spec 4.3절). */
     private fun deformDragStart(
         u: Float,
         v: Float,
+        pointer: Long,
     ) {
         val simulation = simulation ?: return
         val current = _state.value
         if (current.toolMode != MochiToolMode.Deform || !current.canEnterDeform) return
-        val origin = simulation.grabPoint(u, v) ?: return
-        if (simulation.physics.grab(origin.x, origin.y, u, v)) simulation.refresh()
+        if (simulation.grab(u, v, pointer)) simulation.refresh()
     }
 
-    /** A release, a tap or a second finger: the target becomes `(0, 0)` and the rebound starts (spec 4.3절). */
-    private fun release() {
-        val simulation = simulation?.takeIf { it.physics.dragIndex >= 0 } ?: return
-        simulation.physics.release()
-        simulation.refresh()
+    /** Asks before a painted area or an active recording is lost; the dialog stops an open stroke and every grab. */
+    private fun requestBack(recordingActive: Boolean) {
+        if (!_state.value.hasRawMask && !recordingActive) {
+            _effects.trySend(MochiEffect.ExitToPalette)
+            return
+        }
+        cancelStroke()
+        simulation?.let { if (it.physics.releaseAll()) it.refresh() }
+        _state.update { it.copy(exitDialog = true) }
     }
 
     /** Spec 8절: the background puts back a stroke and drops every spring at once; face detection goes on. */
@@ -382,9 +400,8 @@ class MochiEditViewModel(
         val simulation = simulation ?: return
         val current = _state.value
         if (!current.canAccessibilityElasticPull) return
-        val origin = simulation.accessibilityPoint() ?: return
         val done = if (current.reduceMotion) MochiNotice.ElasticPullDoneReduced else MochiNotice.ElasticPullDone
-        simulation.physics.pulse(origin.x, origin.y)
+        if (!simulation.pulse()) return
         simulation.refresh()
         // Reduce Motion adds no spring: at rest already, the notice goes at once; else it waits for the rest.
         if (simulation.physics.isActive) pendingPullNotice = done else notice(done)
