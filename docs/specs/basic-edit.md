@@ -2,18 +2,21 @@
 
 > 상태: Accepted
 > SSOT: Git Repository
-> 관련 요구사항: [Wiki 기본 사진 편집 기획](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/planning/basic-photo-edit/plan.md) · [정책 변경 제안](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/proposals/2026-11-27-basic-photo-edit-policy.md) · Figma `[탐색]` `623:13` (`623:87`, `623:123`, `623:172`)
+> 관련 요구사항: [Wiki 기본 사진 편집 기획](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/planning/basic-photo-edit/plan.md) · [정책 변경 제안](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/proposals/2026-11-27-basic-photo-edit-policy.md) · Figma 도구 팔레트 ↳ 03 편집 분기 `776:2`(`[탐색]` 대표 화면 `777:3`) · 기본 편집 ↳ 04 기본 사진 편집 `622:26`(`[탐색]` 대표 화면 `765:122`, 화면 플로우 `765:123`), 이전 탐색 원본 `[Legacy]` `623:13` (`623:87`, `623:123`, `623:172`)
 > 관련 결정: [D1–D6 결정 결과](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/planning/basic-photo-edit/plan.md#decided), [UX-014](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-014), [UX-016](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-016), [UX-043](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-043), [ADR-0005](../adr/0005-basic-photo-edit.md)
-> 최종 검토일: 2026-12-02
+> 최종 검토일: 2026-12-04
+
+Figma의 `편집 분기`는 코드의 `PhotoPreview`에 대응합니다. 페이지와 문서의 이름 변경은 코드 식별자 변경을 뜻하지 않습니다.
 
 ## 목적
 
-사용자가 고른 사진을 미리 보고 기본 편집 또는 모자이크를 고르게 합니다. 기본 편집은 원본에 자르기·90도 회전·좌우 반전을 적용해 새 사진으로 저장합니다.
+사용자가 고른 사진을 미리 보고 기본 편집, 모자이크 또는 모찌를 고르게 합니다. 기본 편집은 원본에 자르기·90도 회전·좌우 반전을 적용해 새 사진으로 저장합니다.
 
 ## 범위
 
-- 다음 업데이트 기능입니다. Figma 시안은 `[탐색]` 상태입니다.
-- 정책 문서 반영은 1.0.0 출시 후 Wiki 제안 승인 절차를 따릅니다.
+- 1.2.0(release-1.2.0 `63875fe`)에 포함된 기능입니다.
+- 정책은 Wiki `prd`·`ux-overview`(2026-12-02)와 [UX-050](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-050)을 따릅니다.
+- Figma: 도구 팔레트는 `[승인]` `727:719`·`727:760`(↳ 08 모찌)이고 화면 페이지는 ↳ 03 편집 분기 `776:2`입니다. 기본 편집 화면은 ↳ 04 기본 사진 편집 `622:26`의 `[탐색]` 대표 화면입니다.
 - 얼굴 분석, 모자이크 Editor와 Result 동작은 각 Spec을 따릅니다.
 
 ## 계약
@@ -32,12 +35,22 @@
 
 - 미리보기 이미지는 `PhotoLibrary.preview(photoId, 2048)`입니다. 모자이크 Editor·Result와 같은 경로입니다. 플랫폼이 방향을 바로 세우고 원본 비율과 긴 변 2048px 이하를 보장합니다([플랫폼 기능 경계](../architecture/platform-capabilities.md#이미지와-모자이크-렌더링)). 사진 상자는 이미지 비율, 12dp 둥근 모서리와 1dp 테두리를 사용합니다.
 - 버튼의 원과 이름은 하나의 이름 있는 버튼입니다. 이름을 눌러도 동작합니다.
-- 2026-12-02 build 10/12(`AC-19` · 결정 7, Figma 2차 초안 `727:719`·`727:760`): `PhotoPreview` 하단에 가로 `LazyRow` 도구 줄(`편집`, `모자이크`, `모찌`)을 둡니다. `LazyRow` 패딩은 위 `8dp`·아래 `16dp`입니다. 각 도구 항목은 폭 `104dp`, 상하 패딩 `4dp`, 항목 간격 `8dp`입니다. 각 도구는 지름 `64dp` 원형 컨테이너(채움 `#2C2C2C`, 테두리 `1.2dp` `#737373`, 흰색 `24dp` 아이콘) 아래에 `8dp` 간격으로 라벨을 두며 세 도구 모두 같은 스타일을 씁니다. `390dp`에서는 양옆 `31dp`로 가운데 정렬하고, `320dp`에서는 인셋 `16dp`에서 시작해 가로로 스크롤합니다.
+- 2026-12-02 build 10/12(`AC-19` · 결정 7, Figma `[승인]` `727:719`·`727:760`, 페이지 `776:2`): `PhotoPreview` 하단에 가로 `LazyRow` 도구 줄(`편집`, `모자이크`, `모찌`)을 둡니다. `LazyRow` 패딩은 위 `8dp`·아래 `16dp`입니다. 각 도구 항목은 폭 `104dp`, 상하 패딩 `4dp`, 항목 간격 `8dp`입니다. 각 도구는 지름 `64dp` 원형 컨테이너(채움 `#2C2C2C`, 테두리 `1.2dp` `#737373`, 흰색 `24dp` 아이콘) 아래에 `8dp` 간격으로 라벨을 두며 세 도구 모두 같은 스타일을 씁니다. `390dp`에서는 양옆 `31dp`로 가운데 정렬하고, `320dp`에서는 인셋 `16dp`에서 시작해 가로로 스크롤합니다.
 - 2026-11-27 초기 구현 이력(Build 10에서 위 `LazyRow`로 대체): 당시에는 `palette_background.xml`(Figma `623:101`, 358×222, `evenOdd` path) 위에 `편집`·`모자이크` 2개 원형 버튼을 앵커 `(84, 93)`·`(168, 92)`와 배율 `0.75~1.25`로 배치했습니다. 현재 코드에서는 `palette_background.xml`을 쓰지 않습니다.
 
 ### 적응형 배치
 
-- 2026-12-02 build 10/12 `PhotoPreview` 기준: 분리형 힌지(양쪽 최소 `MinHingePane = 253.dp`)가 있으면 힌지 앞쪽에 사진, 뒤쪽 하단에 `LazyRow` 도구 줄을 둡니다. 그 밖에는 넓은 창을 포함해 사진 아래에 `LazyRow` 도구 줄을 둡니다. 아래 표의 `isSideBySide()` 팔레트 열과 `palette_background.xml` 배율 `0.75`·`160dp` 규칙은 2026-11-27 2버튼 팔레트 이력입니다. 기본 편집(`BasicEdit`)의 `isSideBySide()`와 조절부 스크롤 규칙은 그대로 유지합니다.
+현재 기준(1.2.0)입니다. Figma 예시는 ↳ 03 편집 분기 Adaptive `777:19`와 ↳ 04 기본 사진 편집 Adaptive `765:138`에 있습니다.
+
+- `PhotoPreview`: 분리형 힌지가 본문을 가르고 양쪽이 각각 `MinHingePane = 253.dp` 이상이면 힌지 앞쪽에 사진, 뒤쪽 하단에 `LazyRow` 도구 줄을 둡니다. 그 밖에는 넓은 창을 포함해 사진 아래에 `LazyRow` 도구 줄을 둡니다. `isSideBySide()`는 쓰지 않습니다.
+- 힌지는 `core/designsystem`의 `separatingHinges()`와 `hingeSplit()`으로 판정합니다. 힌지는 자체 축(높이가 폭 이상이면 세로)으로 판정합니다. 본문을 끝에서 끝까지 가로지르지 않는 힌지는 무시합니다. iOS에는 힌지가 없습니다.
+- 기본 편집 화면은 `isSideBySide()`(`isTwoPane()`이고 창 폭 580dp 이상)로 1단과 2단(오른쪽 조절 열, 390dp와 창 폭의 절반 중 작은 값)을 바꿉니다. 높이 480dp 미만의 좁은 분할 창은 1단입니다.
+- 조절부(비율·도구·`편집 완료`)는 공간이 부족하면 세로로 스크롤합니다. 1단에서 조절부는 본문 높이의 60% 이하이므로 사진은 40% 이상을 유지합니다.
+- 비율 칩(최대 76dp)과 도구 버튼(최대 104dp)은 좁은 창에서 줄의 폭을 나눠 모두 표시합니다.
+
+#### 2026-11-27 2버튼 팔레트 이력 (대체됨: 2026-12-02 build 10)
+
+아래 표와 항목은 `palette_background.xml` 2버튼 팔레트의 이력입니다. 현재 코드에는 적용하지 않습니다.
 
 | 조건 | 배치 |
 | --- | --- |
@@ -46,13 +59,9 @@
 | `isSideBySide()` (`isTwoPane()`이고 창 폭 580dp 이상) | 왼쪽에 사진, 오른쪽 열(390dp와 본문 폭의 절반 중 작은 값)에 팔레트 |
 | 그 밖(휴대폰 세로, 좁은 분할 창) | 위에 사진, 아래에 팔레트(본문 높이의 45%, 198.5~254dp, 본문 높이의 60% 이하) |
 
-- 힌지는 `core/designsystem`의 `separatingHinges()`와 `hingeSplit()`으로 판정합니다. iOS에는 힌지가 없습니다.
-- 팔레트 벡터와 버튼은 한 Composable이므로 힌지가 둘 사이를 지나가지 않습니다.
-- 기본 편집 화면도 `isSideBySide()`로 1단과 2단(오른쪽 조절 열, 390dp와 창 폭의 절반 중 작은 값)을 바꿉니다. 높이 480dp 미만의 좁은 분할 창은 1단입니다.
-- 조절부(비율·도구·`편집 완료`)는 공간이 부족하면 세로로 스크롤합니다. 1단에서 조절부는 본문 높이의 60% 이하이므로 사진은 40% 이상을 유지합니다.
-- 팔레트가 배율 0.75로도 들어가지 않는 작은 영역(높이 약 330dp 미만의 짧은 창)은 48dp 원형 버튼 두 개만 표시합니다. 큰 글꼴로 버튼이 영역보다 높으면 세로로 스크롤합니다.
-- 힌지는 자체 축(높이가 폭 이상이면 세로)으로 판정합니다. 힌지가 본문을 끝에서 끝까지 가로지르고 양쪽에 각각 160dp 이상을 남길 때만 분할합니다. 본문 가장자리나 모서리에만 걸친 힌지는 무시하고 일반 배치를 사용합니다. 그래서 사진이나 버튼이 0dp가 되지 않습니다. 160dp는 버튼 두 개 배치(배율 0.75에서 2 × 63dp + 16dp)와 16dp 여백의 사진이 들어가는 크기입니다.
-- 비율 칩(최대 76dp)과 도구 버튼(최대 104dp)은 좁은 창에서 줄의 폭을 나눠 모두 표시합니다.
+- 팔레트 벡터와 버튼은 한 Composable이었으므로 힌지가 둘 사이를 지나가지 않았습니다.
+- 팔레트가 배율 0.75로도 들어가지 않는 작은 영역(높이 약 330dp 미만의 짧은 창)은 48dp 원형 버튼 두 개만 표시했습니다.
+- 힌지는 양쪽에 각각 160dp 이상을 남길 때만 분할했습니다. 160dp는 버튼 두 개 배치(배율 0.75에서 2 × 63dp + 16dp)와 16dp 여백의 사진이 들어가는 크기였습니다.
 
 ### 기본 편집 상태
 
