@@ -3,9 +3,9 @@
 > 상태: Reference
 > SSOT: 제품·UX는 ICEC LLM Wiki
 > Wiki 저장소: [Studio-Ham/ICEC-LLM-WiKi](https://github.com/Studio-Ham/ICEC-LLM-WiKi)
-> 최종 검토일: 2026-11-17
+> 최종 검토일: 2026-12-04
 
-ICEC LLM Wiki는 ICEC 제품 요구사항·UX 정책·`UX-###` 결정의 **SSOT**입니다. 2026-11-17 사용자 결정으로 Notion에서 옮겼고 Notion은 더 이상 관리하지 않습니다. 시각 디자인은 Figma, 기술 기준과 구현은 이 저장소가 원본입니다([SSOT 소유권](../README.md#ssot-소유권)). Wiki에는 Figma 링크와 계획 문서도 있습니다.
+ICEC LLM Wiki는 ICEC 제품 요구사항·UX 정책·`UX-###` 결정의 **SSOT**입니다. 2026-11-17 사용자 결정으로 Notion에서 옮겼고 Notion은 더 이상 관리하지 않습니다. 시각 디자인은 Figma, 기술 기준과 구현은 이 저장소가 원본입니다([SSOT 소유권](../README.md#ssot-소유권)). 2026-12-04 사용자 결정으로 Figma 참조와 화면 승인 기록을 ICEC-Design으로 옮겼습니다([제품·UX·디자인 참조](product-design.md#icec-design)). Wiki에는 계획 문서도 있습니다.
 
 ## 준비
 
@@ -19,7 +19,7 @@ wiki() { PYTHONPATH="$ICEC_WIKI_ROOT" python3 -m tools.wiki --root "$ICEC_WIKI_R
 
 ## 작업 시작 시 확인
 
-[Agent 확인 순서](../README.md#agent-확인-순서)에서 제품·UX 요구사항과 Figma 노드를 찾을 때 Wiki를 사용합니다.
+[Agent 확인 순서](../README.md#agent-확인-순서)에서 제품·UX 요구사항을 찾을 때 Wiki를 사용합니다. 승인된 Figma 노드는 [제품·UX·디자인 참조](product-design.md#icec-design)에서 찾습니다.
 
 1. 작업 키워드나 `UX-###`로 현재 유효한 지식을 검색합니다.
 
@@ -50,6 +50,7 @@ wiki() { PYTHONPATH="$ICEC_WIKI_ROOT" python3 -m tools.wiki --root "$ICEC_WIKI_R
 | 상황 | 처리 |
 | --- | --- |
 | Wiki의 Figma 참조(Fact)가 Figma와 다름 | Figma를 기준으로 작업합니다. Wiki 저장소의 `proposals/`에 갱신 제안을 남깁니다. |
+| ICEC-Design의 디자인 참조가 Figma와 다름 | Figma를 기준으로 작업합니다. ICEC-Design 디자인 참조의 갱신을 사용자에게 제안합니다. |
 | 제품·UX 정책 변경이 필요함 | Wiki 저장소의 `proposals/`에 제안을 남깁니다. 사용자 승인 후 Wiki 정책을 먼저 갱신합니다. 그 다음 Repository 문서와 구현을 맞춥니다. |
 | 시각 디자인 변경이 필요함 | Figma에서 먼저 확정한 뒤 Compose 구현 계약을 갱신합니다. |
 | 기술 기준 변경이 필요함 | 이 저장소의 PR로 변경합니다. Architecture v1을 바꾸면 [ADR](../adr/README.md)을 작성합니다. |
