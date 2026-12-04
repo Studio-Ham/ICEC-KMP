@@ -1,17 +1,19 @@
-ICEC (Mosaic Editor Creator) is a photo editor that detects faces on your device.
+Choose a photo in ICEC (Mosaic Editor Creator), then pick Edit, Mosaic, or the new Mochi.
 
-Key Features
-- On-device face detection: Select a photo from your device. ICEC detects faces on your device.
-- Selective square mosaic: Select which faces to cover with square pixel mosaic.
-- Zoom and pan: Zoom and pan the photo to check and select each face.
-- Original preservation: ICEC saves a new photo at original resolution. ICEC keeps your original photo unchanged.
-- No metadata: The saved photo contains no metadata, including GPS data.
+New: Mochi
+Paint the part of a photo you want to move, then grab it and pull. It stretches, and when you let go, it bounces back to its original shape. Use Select faces to paint faces in one tap, and pull separate areas one at a time. Record your paint-and-pull moments, then save them as a video or share them right away.
 
-Privacy
-- ICEC has no accounts, no login, no advertisements, no payments, no developer servers, and no developer analytics tools.
-- ICEC does not send your photos or face data to the developer or external servers.
-- ICEC runs Google ML Kit on your device for face detection.
-- Google ML Kit may send SDK usage statistics and performance metrics to Google. Google receives no photos or face data.
+Basic Editing
+Includes three basic editing tools: crop, rotate, and flip. Crop freely or to 1:1, 4:3, and 16:9 aspect ratios, rotate in 90-degree steps, and flip horizontally.
 
-Supported Languages
-- Korean, English
+Automatic Face Detection
+Open Mosaic to automatically detect faces on your device. Zoom and pan to inspect every face clearly, even in group photos.
+
+Mosaic
+Apply square pixel mosaic only to the faces you select. Unselected faces stay crisp and untouched, and you can toggle each face with a single tap.
+
+Keep the Original
+Edits are saved as a new JPEG file with original metadata (including GPS) excluded, leaving your original photo untouched. Mochi recordings are saved as new video files. Photos and videos are never stored on external servers and stay safely on your device.
+
+No Login Required
+Start editing right away with no account or sign-in required. Supports Korean and English.
