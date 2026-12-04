@@ -1,1 +1,1 @@
-Detect faces on your device. Cover selected faces with square pixel mosaic. Save a new full-resolution photo with no GPS metadata. Keep the original photo unchanged.
+New: Mochi! Paint part of a photo, pull it, and watch it bounce back. Save or share it as a video. Face mosaic and easy crop, rotate, and flip are still here.
