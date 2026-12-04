@@ -2,7 +2,7 @@
 
 > 상태: Accepted
 > SSOT: Git Repository
-> 관련 요구사항: [Wiki 기본 사진 편집 기획](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/planning/basic-photo-edit/plan.md) · [정책 변경 제안](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/proposals/2026-11-27-basic-photo-edit-policy.md) · Figma 도구 팔레트 ↳ 03 편집 분기 `776:2`(`[탐색]` 대표 화면 `777:3`) · 기본 편집 ↳ 04 기본 사진 편집 `622:26`(`[탐색]` 대표 화면 `765:122`, 화면 플로우 `765:123`), 이전 탐색 원본 `[Legacy]` `623:13` (`623:87`, `623:123`, `623:172`)
+> 관련 요구사항: [Wiki 기본 사진 편집 기획](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/planning/basic-photo-edit/plan.md) · [정책 변경 제안](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/proposals/2026-11-27-basic-photo-edit-policy.md) · Figma 도구 팔레트 ↳ 03 편집 분기 `776:2`(`[승인]` 대표 화면 `777:3`) · 기본 편집 ↳ 04 기본 사진 편집 `622:26`(`[승인]` 대표 화면 `765:122`, 화면 플로우 `765:123`), 이전 탐색 원본 `[Legacy]` `623:13` (`623:87`, `623:123`, `623:172`)
 > 관련 결정: [D1–D6 결정 결과](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/planning/basic-photo-edit/plan.md#decided), [UX-014](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-014), [UX-016](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-016), [UX-043](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-043), [ADR-0005](../adr/0005-basic-photo-edit.md)
 > 최종 검토일: 2026-12-04
 
@@ -16,7 +16,7 @@ Figma의 `편집 분기`는 코드의 `PhotoPreview`에 대응합니다. 페이�
 
 - 1.2.0(release-1.2.0 `63875fe`)에 포함된 기능입니다.
 - 정책은 Wiki `prd`·`ux-overview`(2026-12-02)와 [UX-050](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-050)을 따릅니다.
-- Figma: 도구 팔레트는 `[승인]` `727:719`·`727:760`(↳ 08 모찌)이고 화면 페이지는 ↳ 03 편집 분기 `776:2`입니다. 기본 편집 화면은 ↳ 04 기본 사진 편집 `622:26`의 `[탐색]` 대표 화면입니다.
+- Figma: 도구 팔레트는 `[승인]` `727:719`·`727:760`(↳ 08 모찌)이고 화면 페이지는 ↳ 03 편집 분기 `776:2`입니다. 기본 편집 화면은 ↳ 04 기본 사진 편집 `622:26`의 `[승인]` 대표 화면입니다. 2026-12-04 사용자가 1.2.0 출시 화면으로 승인했습니다.
 - 얼굴 분석, 모자이크 Editor와 Result 동작은 각 Spec을 따릅니다.
 
 ## 계약
