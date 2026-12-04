@@ -12,7 +12,7 @@ class MochiLayoutTest {
     fun thePanelCapLeavesTheStatusRowAndTheCanvasMinimum() {
         assertEquals(402.dp, mochiControlsCap(600.dp))
         assertEquals(319.dp, mochiControlsCap(517.dp))
-        assertEquals(306.dp, mochiControlsCap(504.dp)) // Figma 684:729
+        assertEquals(306.dp, mochiControlsCap(504.dp)) // Figma 677:150 short window 390 x 560
         assertEquals(145.dp, mochiControlsCap(343.dp))
         assertNull(mochiControlsCap(342.dp)) // the whole body scrolls
     }

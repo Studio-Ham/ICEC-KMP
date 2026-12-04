@@ -286,7 +286,7 @@ private fun LimitedAccessBanner(
     }
 }
 
-/** Figma 316:2418 */
+/** Figma 506:369 (`TopAppBar / Gallery` in 316:2412) */
 @Composable
 private fun TopBar(
     count: Int?,

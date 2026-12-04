@@ -90,7 +90,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
-// The controls under the photo: Wiki ui-ux-spec 휴대폰 세로 배치, Figma 676:128 (칠하기) and 676:146 (당기기).
+// The controls under the photo: Wiki ui-ux-spec 휴대폰 세로 배치, Figma 727:832 (칠하기) and 727:901 (당기기).
 
 /**
  * The mode tabs and the mode panel, padded 12dp on top, [bottomPadding] below (24dp in one column, 16dp beside the
@@ -199,13 +199,13 @@ private fun ModeTabs(
     }
 }
 
-/** Brush, eraser and clear (68dp), the brush size and `얼굴 자동 선택`: 218dp at 100% text (Figma 676:128). */
+/** Brush, eraser and clear (68dp), the brush size and `얼굴 자동 선택`: 218dp at 100% text (Figma 727:832). */
 @Composable
 private fun PaintPanel(
     state: MochiUiState,
     onIntent: (MochiIntent) -> Unit,
 ) {
-    // Face detection blocks only mask edits: tools and size stay (spec 4.6절, Figma 676:108).
+    // Face detection blocks only mask edits: tools and size stay (spec 4.6절, Figma 727:867).
     val loaded = state.imageLoaded
     Column {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
@@ -246,7 +246,7 @@ private fun PaintPanel(
     }
 }
 
-/** `당기기` (Figma 717:815, 717:786): one centered hint line under the tabs, never over the photo. */
+/** `당기기` (Figma 727:911, 727:874): one centered hint line under the tabs, never over the photo. */
 @Composable
 internal fun PullHint(modifier: Modifier = Modifier) {
     BasicText(
@@ -343,7 +343,7 @@ internal fun sliderStep(
 }
 
 /**
- * A label and percent over a 4dp track with a 20dp thumb (Figma 651:397–651:402) in a 48dp touch row. A tap, or a drag
+ * A label and percent over a 4dp track with a 20dp thumb (Figma 727:859) in a 48dp touch row. A tap, or a drag
  * once it passes the horizontal touch slop, calls [onValueChange]; a vertical move goes to a scrolling parent and
  * changes nothing. Screen readers get the range and 10% steps ([sliderStep]).
  */
@@ -417,7 +417,7 @@ internal fun MochiSlider(
     }
 }
 
-/** `얼굴 자동 선택` (Figma 651:481): the secondary button style; `얼굴 찾는 중...` at 40% while detecting. */
+/** `얼굴 자동 선택` (Figma 727:867): the secondary button style; `얼굴 찾는 중...` at 40% while detecting. */
 @Composable
 internal fun FaceButton(
     loading: Boolean,

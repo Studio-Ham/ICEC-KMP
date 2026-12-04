@@ -18,7 +18,7 @@ class MochiPhotoAreaTest {
 
     @Test
     fun pullModeGivesTheCanvasWhatThePaintToolsUse() {
-        // 320 x 700 (Figma 717:815, no insets): body 644dp. Paint keeps its 319dp panel; Pull is about 121dp.
+        // 320 x 700 (Figma 727:912, no insets): body 644dp. Paint keeps its 319dp panel; Pull is about 121dp.
         assertEquals(277.dp, canvas(644.dp, 319.dp))
         assertEquals(475.dp, canvas(644.dp, 121.dp))
         // 320 x 568 with a 20dp status bar: body 492dp. Paint scrolls its tools above the 150dp canvas minimum.
