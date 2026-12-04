@@ -193,7 +193,7 @@ private class ShownNotice(
 /**
  * The status row and the canvas, then the controls below, or beside on a wide window. A separating hinge puts them on
  * its two sides (Wiki ui-ux-spec Adaptive). With [recording] the top bar gets the recording action, the canvas records its
- * frames, and the result covers the editor. A [recordingIssue] shows in the notice place (Figma 718:56).
+ * frames, and the result covers the editor. A [recordingIssue] shows in the notice place (Figma 727:886).
  */
 @Composable
 internal fun MochiEditContent(
@@ -310,7 +310,7 @@ internal fun MochiEditContent(
 }
 
 /**
- * The back button at the start and the recording action at the end (Figma 717:786). The title is centered on the whole
+ * The back button at the start and the recording action at the end (Figma 727:880). The title is centered on the whole
  * bar, whatever the two sides hold: it gets the width between twice the wider side, and large text wraps it.
  */
 @Composable
@@ -359,7 +359,7 @@ private fun TopBar(
 }
 
 /**
- * `영역 미지정` or `영역 지정됨`, and in Paint mode `실행 취소` and `다시 실행` (Figma 676:128). Large text makes the row taller
+ * `영역 미지정` or `영역 지정됨`, and in Paint mode `실행 취소` and `다시 실행` (Figma 727:813). Large text makes the row taller
  * instead of cutting it. The area label is as tall as its longest text, so a new area never moves the canvas. Pull mode
  * keeps no room for the Paint buttons, so a narrow window with large text gives the label the whole row; a mode change
  * resizes the canvas anyway (AC-22). While recording, `● 00:12` sits at the row's end (Figma 727:874), with a
@@ -418,7 +418,7 @@ private fun ReservedText(
     }
 }
 
-/** Figma `Snackbar / Tone=Neutral` (645:777): a message with no action, read politely by screen readers. */
+/** Figma `Snackbar / Tone=Neutral` (751:3096): a message with no action, read politely by screen readers. */
 @Composable
 internal fun NoticeSnackbar(
     message: StringResource,
