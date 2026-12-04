@@ -2,7 +2,7 @@
 
 > 상태: Accepted
 > 소유 위치: Git Repository
-> 최종 검토일: 2026-11-17
+> 최종 검토일: 2026-12-04
 
 이 디렉터리는 ICEC 구현에 적용되는 아키텍처, 기술 명세, 개발 규칙과 의사결정 기록의 단일 기준입니다.
 
@@ -13,6 +13,7 @@
 | 제품 범위와 요구사항 | ICEC LLM Wiki PRD | 사용자 문제, MVP, Non-Goal |
 | 사용자 흐름과 UX 정책 | ICEC LLM Wiki UX | 상태, 상호작용, 실패 복구, UX 결정 |
 | 시각 디자인 | Figma | 화면, 컴포넌트, Variant, Prototype, Design Token |
+| 디자인 참조와 규칙 | ICEC-Design | Figma 화면·상태 노드 대응, 화면 승인 기록, 승인 표시 규칙, 앱 아이콘 명세 |
 | 기술 기준과 구현 | Git Repository | Architecture, Spec, ADR, 코드, 테스트, CI |
 | 개발 백로그 | GitHub Issues | 승인된 개발 작업과 Acceptance Criteria |
 | 실행 중 작업 | Orca Worktree | 작업 공간, 담당, Checkpoint |
@@ -51,7 +52,8 @@ Repository 문서와 코드가 충돌하는 상태는 우선순위로 덮지 않
 1. 루트 `AGENTS.md`
 2. 이 인덱스와 작업에 관련된 Architecture 문서
 3. 관련 Spec과 Accepted ADR
-4. [ICEC LLM Wiki](references/llm-wiki.md)의 관련 요구사항·UX 결정과 승인된 Figma 노드
-5. 현재 코드와 테스트
+4. [ICEC LLM Wiki](references/llm-wiki.md)의 관련 요구사항·UX 결정
+5. [제품·UX·디자인 참조](references/product-design.md#icec-design)에 연결된 승인된 Figma 노드
+6. 현재 코드와 테스트
 
 대화 기록이나 임시 작업 메모는 이 목록의 문서를 대체하지 않습니다.
