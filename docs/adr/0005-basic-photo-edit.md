@@ -29,6 +29,7 @@
 
 - `feature/editor`가 `PhotoPreview`(팔레트)와 `BasicEdit` Route를 추가로 소유합니다. Route별 상태와 ViewModel은 분리합니다.
 - 팔레트의 `모자이크`는 back stack의 `PhotoPreview`를 `FaceAnalysis`로 교체합니다. 그래서 분석 이탈·예외·Editor `나가기`는 기존 `pop`으로 Gallery 이전 위치에 돌아갑니다. `기본 편집`은 팔레트 위에 쌓습니다(D1).
+  - 2026-12-02 변경(build 10 #2): `모자이크`도 팔레트 위에 `FaceAnalysis`를 쌓습니다. 분석 상단·시스템 뒤로가기와 Editor `나가기`는 팔레트로 돌아갑니다. `다른 사진 선택`만 `popToGallery`로 Gallery 이전 위치에 돌아갑니다.
 - 기본 편집 상태는 비파괴 모델 `BasicEdit(turns, flipped, crop, ratio)`입니다. 적용 순서는 반시계 90도 회전 → 좌우 반전 → 자르기로 고정합니다(D3, D6).
 - 미리보기와 저장은 같은 `Canvas.orient()`로 그립니다. 저장은 `original()`에 `edited()`를 적용하고 `save()`로 새 JPEG를 만듭니다(ADR-0004 방식의 확장).
 - Android API 24~27의 `original()`과 얼굴 검출 디코딩에 `android.media.ExifInterface` 방향 행렬을 함께 적용합니다. 플랫폼 모듈끼리 의존하지 않으므로 같은 행렬 함수를 두 모듈에 둡니다.

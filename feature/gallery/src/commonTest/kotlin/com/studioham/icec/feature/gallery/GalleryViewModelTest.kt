@@ -29,11 +29,13 @@ class GalleryViewModelTest {
     ) : PhotoPermission {
         var requests = 0
         var settingsOpened = 0
+        var gate: CompletableDeferred<Unit>? = null
 
         override fun status() = current
 
         override suspend fun request(): PhotoAccess {
             requests++
+            gate?.await()
             current = afterRequest
             return current
         }
@@ -104,6 +106,64 @@ class GalleryViewModelTest {
 
         assertEquals(0, permission.requests)
         assertEquals(1, permission.settingsOpened)
+    }
+
+    @Test
+    fun limitedAllowGrantedReloadsTheList() {
+        val library = pagedLibrary()
+        val permission = FakePermission(PhotoAccess.Limited, afterRequest = PhotoAccess.Granted)
+        val viewModel = GalleryViewModel(permission, library)
+
+        viewModel.onAllowClick()
+
+        assertEquals(1, permission.requests)
+        assertEquals(PhotoAccess.Granted, viewModel.access.value)
+        assertEquals(listOf(0 to 60), library.loads)
+    }
+
+    @Test
+    fun limitedAllowStillLimitedReloadsTheList() {
+        val library = pagedLibrary()
+        val viewModel = GalleryViewModel(FakePermission(PhotoAccess.Limited, afterRequest = PhotoAccess.Limited), library)
+
+        viewModel.onAllowClick()
+
+        assertEquals(PhotoAccess.Limited, viewModel.access.value)
+        assertEquals(listOf(0 to 60), library.loads) // UX-049: newly picked photos show up
+    }
+
+    @Test
+    fun limitedAllowDeniedLosesAccess() {
+        val viewModel = GalleryViewModel(FakePermission(PhotoAccess.Limited, afterRequest = PhotoAccess.Denied), noPhotos)
+
+        viewModel.onAllowClick()
+
+        assertEquals(PhotoAccess.Denied, viewModel.access.value)
+    }
+
+    @Test
+    fun allowIgnoresTapsWhileRequestIsPending() {
+        val permission = FakePermission(PhotoAccess.Limited, afterRequest = PhotoAccess.Limited).apply { gate = CompletableDeferred() }
+        val viewModel = GalleryViewModel(permission, noPhotos)
+
+        viewModel.onAllowClick()
+        viewModel.onAllowClick()
+        viewModel.onAllowClick()
+
+        assertEquals(1, permission.requests)
+    }
+
+    @Test
+    fun allowAsksAgainAfterRequestFinishes() {
+        val gate = CompletableDeferred<Unit>()
+        val permission = FakePermission(PhotoAccess.Limited, afterRequest = PhotoAccess.Limited).apply { this.gate = gate }
+        val viewModel = GalleryViewModel(permission, noPhotos)
+        viewModel.onAllowClick()
+        gate.complete(Unit)
+
+        viewModel.onAllowClick()
+
+        assertEquals(2, permission.requests)
     }
 
     @Test

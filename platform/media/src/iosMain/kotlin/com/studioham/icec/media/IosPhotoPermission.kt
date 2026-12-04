@@ -15,10 +15,16 @@ import kotlin.coroutines.resume
 class IosPhotoPermission : PhotoPermission {
     override fun status(): PhotoAccess = PHPhotoLibrary.authorizationStatusForAccessLevel(PHAccessLevelReadWrite).toAccess()
 
-    override suspend fun request(): PhotoAccess =
-        suspendCancellableCoroutine { continuation ->
+    override suspend fun request(): PhotoAccess {
+        // iOS never shows the dialog again once Limited, so only the OS settings can grant full access.
+        if (status() == PhotoAccess.Limited) {
+            openSettings()
+            return PhotoAccess.Limited
+        }
+        return suspendCancellableCoroutine { continuation ->
             PHPhotoLibrary.requestAuthorizationForAccessLevel(PHAccessLevelReadWrite) { continuation.resume(it.toAccess()) }
         }
+    }
 
     override fun openSettings() {
         val url = NSURL.URLWithString(UIApplicationOpenSettingsURLString) ?: return

@@ -1,8 +1,10 @@
 package com.studioham.icec.media
 
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.unit.IntSize
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -13,18 +15,35 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.ColorSpace
+import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
+import org.jetbrains.skia.ImageInfo
+import platform.CoreGraphics.CGBitmapContextCreate
+import platform.CoreGraphics.CGColorSpaceCreateWithName
+import platform.CoreGraphics.CGColorSpaceRelease
+import platform.CoreGraphics.CGContextDrawImage
+import platform.CoreGraphics.CGContextRelease
+import platform.CoreGraphics.CGImageAlphaInfo
+import platform.CoreGraphics.CGImageGetAlphaInfo
+import platform.CoreGraphics.CGImageGetHeight
+import platform.CoreGraphics.CGImageGetWidth
 import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGSize
 import platform.CoreGraphics.CGSizeMake
+import platform.CoreGraphics.kCGColorSpaceSRGB
 import platform.Foundation.NSData
 import platform.Foundation.NSError
 import platform.Foundation.NSNumber
 import platform.Foundation.NSSortDescriptor
+import platform.Foundation.NSURL
 import platform.Foundation.create
 import platform.Foundation.timeIntervalSince1970
 import platform.Photos.PHAsset
+import platform.Photos.PHAssetChangeRequest
 import platform.Photos.PHAssetCreationRequest
 import platform.Photos.PHAssetMediaTypeImage
 import platform.Photos.PHAssetPlaybackStyleImageAnimated
@@ -130,6 +149,33 @@ class IosPhotoLibrary : PhotoLibrary {
         return withContext(Dispatchers.Default) { image.upright().toImageBitmap(quality = 1.0) ?: error("Cannot decode photo $id") }
     }
 
+    /** A path of its own, so thumbnail(), preview() and original() keep their JPEG round trip unchanged. */
+    override suspend fun decode(
+        id: String,
+        maxSidePx: Int,
+    ): ImageBitmap {
+        val options =
+            PHImageRequestOptions().apply {
+                deliveryMode = PHImageRequestOptionsDeliveryModeHighQualityFormat
+                networkAccessAllowed = true
+            }
+        val image =
+            if (requestsFullSize(maxSidePx, pixelSize(id))) {
+                requestImage(id, PHImageManagerMaximumSize.readValue(), PHImageContentModeDefault, options)
+            } else {
+                // Same request as preview(): the long side becomes maxSidePx exactly.
+                options.resizeMode = PHImageRequestOptionsResizeModeExact
+                requestImage(id, CGSizeMake(maxSidePx.toDouble(), maxSidePx.toDouble()), PHImageContentModeAspectFit, options)
+            } ?: error("Cannot load photo $id")
+        return withContext(Dispatchers.Default) { image.toAlphaPreservingImageBitmap() ?: error("Cannot decode photo $id") }
+    }
+
+    /** The upright original size in px, read without decoding pixels. Null when it cannot be read. */
+    private fun pixelSize(id: String): IntSize? {
+        val asset = PHAsset.fetchAssetsWithLocalIdentifiers(listOf(id), null).firstObject as? PHAsset ?: return null
+        return IntSize(asset.pixelWidth.toInt(), asset.pixelHeight.toInt()).takeIf { it.width > 0 && it.height > 0 }
+    }
+
     /**
      * The final image of an asynchronous PhotoKit request, or null when the photo is missing or fails. PhotoKit may call
      * back more than once: degraded images come before the final one, so they are skipped, and only the first final
@@ -163,16 +209,30 @@ class IosPhotoLibrary : PhotoLibrary {
                         ?: error("JPEG encode failed")
                 bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) }
             }
+        return createAsset {
+            val request = PHAssetCreationRequest.creationRequestForAsset()
+            request.addResourceWithType(PHAssetResourceTypePhoto, data, null)
+            request.placeholderForCreatedAsset?.localIdentifier
+        }
+    }
+
+    /** Readwrite and limited access both allow adding, so no add-only usage text is needed. Background time as [save]. */
+    override suspend fun saveVideo(path: String): String =
+        createAsset {
+            PHAssetChangeRequest
+                .creationRequestForAssetFromVideoAtFileURL(NSURL.fileURLWithPath(path))
+                ?.placeholderForCreatedAsset
+                ?.localIdentifier
+        }
+
+    /** UX-014: runs one PhotoKit creation [change] with iOS background time and returns the new asset id. */
+    private suspend fun createAsset(change: () -> String?): String {
         val app = UIApplication.sharedApplication
         val task = app.beginBackgroundTaskWithExpirationHandler(null)
         try {
             return suspendCancellableCoroutine { continuation ->
                 var created: String? = null
-                PHPhotoLibrary.sharedPhotoLibrary().performChanges({
-                    val request = PHAssetCreationRequest.creationRequestForAsset()
-                    request.addResourceWithType(PHAssetResourceTypePhoto, data, null)
-                    created = request.placeholderForCreatedAsset?.localIdentifier
-                }) { success, error ->
+                PHPhotoLibrary.sharedPhotoLibrary().performChanges({ created = change() }) { success, error ->
                     val id = created
                     if (success && id != null) {
                         continuation.resume(id)
@@ -215,6 +275,59 @@ private fun PHAsset.isUnsupported(): Boolean {
     if (playbackStyle == PHAssetPlaybackStyleImageAnimated) return true
     val uti = (PHAssetResource.assetResourcesForAsset(this).firstOrNull() as? PHAssetResource)?.uniformTypeIdentifier ?: return false
     return uti == "com.compuserve.gif" || uti.contains("raw", ignoreCase = true)
+}
+
+/**
+ * decode() asks PhotoKit for the full size when [maxSidePx] is at least the original long side, so the photo is not
+ * upscaled. Unknown dimensions keep the cap, so the long side still stays at most [maxSidePx].
+ */
+internal fun requestsFullSize(
+    maxSidePx: Int,
+    size: IntSize?,
+): Boolean = maxSidePx == Int.MAX_VALUE || (size != null && maxSidePx >= maxOf(size.width, size.height))
+
+/**
+ * decode() only: the image upright as sRGB RGBA_8888 with its alpha kept, which the JPEG round trip of toImageBitmap()
+ * loses. Alpha is judged on this image, because the upright copy always has an alpha channel. Null without a CGImage.
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal fun UIImage.toAlphaPreservingImageBitmap(): ImageBitmap? {
+    val opaque =
+        when (CGImageGetAlphaInfo(CGImage ?: return null)) {
+            CGImageAlphaInfo.kCGImageAlphaNone,
+            CGImageAlphaInfo.kCGImageAlphaNoneSkipFirst,
+            CGImageAlphaInfo.kCGImageAlphaNoneSkipLast,
+            -> true
+
+            else -> false
+        }
+    val cgImage = uprightIfNeeded().CGImage ?: return null
+    val width = CGImageGetWidth(cgImage).toInt()
+    val height = CGImageGetHeight(cgImage).toInt()
+    val colorSpace = CGColorSpaceCreateWithName(kCGColorSpaceSRGB) ?: return null
+    val pixels = ByteArray(width * height * 4)
+    // Premultiplied RGBA for both: an opaque image then fills every alpha byte with 255, as OPAQUE expects.
+    val drawn =
+        pixels.usePinned {
+            val context =
+                CGBitmapContextCreate(
+                    it.addressOf(0),
+                    width.toULong(),
+                    height.toULong(),
+                    8u,
+                    (width * 4).toULong(),
+                    colorSpace,
+                    CGImageAlphaInfo.kCGImageAlphaPremultipliedLast.value,
+                ) ?: return@usePinned false
+            CGContextDrawImage(context, CGRectMake(0.0, 0.0, width.toDouble(), height.toDouble()), cgImage)
+            CGContextRelease(context)
+            true
+        }
+    CGColorSpaceRelease(colorSpace)
+    if (!drawn) return null
+    val info = ImageInfo(width, height, ColorType.RGBA_8888, if (opaque) ColorAlphaType.OPAQUE else ColorAlphaType.PREMUL, ColorSpace.sRGB)
+    val bitmap = Bitmap()
+    return if (bitmap.installPixels(info, pixels, width * 4)) bitmap.asComposeImageBitmap() else null
 }
 
 // ponytail: JPEG round trip to reach Skia; draw from the CGImage directly if thumbnails get slow.

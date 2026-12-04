@@ -1,0 +1,21 @@
+<resources>
+    <string name="mochi_recording_start">Record</string>
+    <string name="mochi_recording_active_label">Recording</string>
+    <string name="mochi_recording_stop_action">Stop recording</string>
+    <string name="mochi_recording_elapsed">%1$s</string>
+    <string name="mochi_recording_failed">Recording couldn’t start.</string>
+    <string name="mochi_recording_interrupted">Recording was interrupted.</string>
+    <string name="mochi_recording_low_space">There’s not enough storage to record.</string>
+    <string name="mochi_recording_result_title">Recording complete</string>
+    <string name="mochi_recording_play">Play</string>
+    <string name="mochi_recording_pause">Pause</string>
+    <string name="mochi_recording_replay">Replay</string>
+    <string name="mochi_recording_close">Close</string>
+    <string name="mochi_recording_save">Save</string>
+    <string name="mochi_recording_saved">Saved</string>
+    <string name="mochi_recording_share">Share</string>
+    <string name="mochi_recording_save_failed">The recording couldn’t be saved.</string>
+    <string name="mochi_recording_share_failed">Sharing couldn’t open.</string>
+    <string name="mochi_recording_playback_time">%1$s / %2$s</string>
+    <string name="mochi_recording_playback_failed">The recording couldn’t play.</string>
+</resources>

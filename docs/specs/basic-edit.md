@@ -4,7 +4,7 @@
 > SSOT: Git Repository
 > 관련 요구사항: [Wiki 기본 사진 편집 기획](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/planning/basic-photo-edit/plan.md) · [정책 변경 제안](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/proposals/2026-11-27-basic-photo-edit-policy.md) · Figma `[탐색]` `623:13` (`623:87`, `623:123`, `623:172`)
 > 관련 결정: [D1–D6 결정 결과](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/planning/basic-photo-edit/plan.md#decided), [UX-014](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-014), [UX-016](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-016), [UX-043](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-043), [ADR-0005](../adr/0005-basic-photo-edit.md)
-> 최종 검토일: 2026-11-28
+> 최종 검토일: 2026-12-02
 
 ## 목적
 
@@ -24,7 +24,7 @@
 - Gallery에서 읽을 수 있는 사진을 누르면 `composeApp`이 `Route.PhotoPreview(photoId)`를 추가합니다.
 - 팔레트 상단 뒤로가기와 시스템 뒤로가기는 Gallery의 이전 위치로 돌아갑니다(D1).
 - `편집`은 팔레트 위에 `Route.BasicEdit(photoId)`를 추가합니다.
-- `모자이크`는 팔레트를 `Route.FaceAnalysis(photoId)`로 교체합니다. 분석 이탈, 미검출·실패·시간 초과 화면의 복귀와 Editor `나가기`는 Gallery의 이전 위치로 돌아갑니다.
+- `모자이크`는 팔레트 위에 `Route.FaceAnalysis(photoId)`를 추가합니다(2026-12-02 build 10 #2). 분석 화면의 상단·시스템 뒤로가기와 Editor `나가기`는 같은 사진의 팔레트로 돌아갑니다. 미검출·실패·시간 초과 화면의 `다른 사진 선택`은 Gallery의 이전 위치로 돌아갑니다.
 - 기본 편집 저장에 성공하면 `Route.Result(savedPhotoId)`를 기본 편집 위에 추가합니다. `다시 편집하기`는 Result를 빼고 직전 기본 편집 상태를 보여 줍니다.
 - 두 편집은 모두 원본 `photoId`에서 시작합니다. 저장 결과를 다른 편집의 입력으로 쓰지 않습니다.
 
@@ -32,11 +32,12 @@
 
 - 미리보기 이미지는 `PhotoLibrary.preview(photoId, 2048)`입니다. 모자이크 Editor·Result와 같은 경로입니다. 플랫폼이 방향을 바로 세우고 원본 비율과 긴 변 2048px 이하를 보장합니다([플랫폼 기능 경계](../architecture/platform-capabilities.md#이미지와-모자이크-렌더링)). 사진 상자는 이미지 비율, 12dp 둥근 모서리와 1dp 테두리를 사용합니다.
 - 버튼의 원과 이름은 하나의 이름 있는 버튼입니다. 이름을 눌러도 동작합니다.
-- 팔레트 외형은 `palette_background.xml`(Figma `623:101`, 358×222, `evenOdd` path) 한 장입니다. 두 구멍은 확장 슬롯입니다.
-- `편집`·`모자이크` 원형 버튼은 Compose로 그립니다. 위치는 358×222 기준 앵커 `(84, 93)`·`(168, 92)`에 팔레트 배율을 곱합니다.
-- 팔레트 배율은 0.75~1.25입니다. 0.75 이상에서 버튼 지름은 48dp 이상이고 두 버튼의 터치 영역은 겹치지 않습니다.
+- 2026-12-02 build 10/12(`AC-19` · 결정 7, Figma 2차 초안 `727:719`·`727:760`): `PhotoPreview` 하단에 가로 `LazyRow` 도구 줄(`편집`, `모자이크`, `모찌`)을 둡니다. `LazyRow` 패딩은 위 `8dp`·아래 `16dp`입니다. 각 도구 항목은 폭 `104dp`, 상하 패딩 `4dp`, 항목 간격 `8dp`입니다. 각 도구는 지름 `64dp` 원형 컨테이너(채움 `#2C2C2C`, 테두리 `1.2dp` `#737373`, 흰색 `24dp` 아이콘) 아래에 `8dp` 간격으로 라벨을 두며 세 도구 모두 같은 스타일을 씁니다. `390dp`에서는 양옆 `31dp`로 가운데 정렬하고, `320dp`에서는 인셋 `16dp`에서 시작해 가로로 스크롤합니다.
+- 2026-11-27 초기 구현 이력(Build 10에서 위 `LazyRow`로 대체): 당시에는 `palette_background.xml`(Figma `623:101`, 358×222, `evenOdd` path) 위에 `편집`·`모자이크` 2개 원형 버튼을 앵커 `(84, 93)`·`(168, 92)`와 배율 `0.75~1.25`로 배치했습니다. 현재 코드에서는 `palette_background.xml`을 쓰지 않습니다.
 
 ### 적응형 배치
+
+- 2026-12-02 build 10/12 `PhotoPreview` 기준: 분리형 힌지(양쪽 최소 `MinHingePane = 253.dp`)가 있으면 힌지 앞쪽에 사진, 뒤쪽 하단에 `LazyRow` 도구 줄을 둡니다. 그 밖에는 넓은 창을 포함해 사진 아래에 `LazyRow` 도구 줄을 둡니다. 아래 표의 `isSideBySide()` 팔레트 열과 `palette_background.xml` 배율 `0.75`·`160dp` 규칙은 2026-11-27 2버튼 팔레트 이력입니다. 기본 편집(`BasicEdit`)의 `isSideBySide()`와 조절부 스크롤 규칙은 그대로 유지합니다.
 
 | 조건 | 배치 |
 | --- | --- |
@@ -100,7 +101,7 @@
 ## Acceptance Criteria
 
 - [x] Gallery 사진 → 팔레트 → `편집` 또는 `모자이크`로 갈라진다
-- [x] 모자이크 경로의 모든 이탈은 팔레트를 거치지 않고 Gallery로 돌아간다(`BackStackTest`)
+- [x] 모자이크 경로의 모든 이탈은 팔레트를 거치지 않고 Gallery로 돌아간다(`BackStackTest`) — 2026-11-27 이력(2026-12-02 build 10 #2로 팔레트 복귀로 변경, `다른 사진 선택`만 Gallery 복귀)
 - [x] 회전 4종 × 반전 2종의 픽셀 이동이 정확하고 자르기는 원본 해상도로 저장된다(`BasicEditSaveTest`)
 - [x] 회전은 반전 뒤에도 화면 기준 반시계이고 자르기를 비율 최대 사각형으로 초기화한다. 반전은 자르기를 대칭으로 옮긴다(`BasicEditTest`)
 - [x] 고정 비율 상자를 경계까지 늘린 뒤 옮겨도 예외가 없다(`BasicEditTest`)

@@ -53,5 +53,11 @@ class AdaptiveTest {
             HingeSplit(vertical = true, first = 480f, gap = 26f),
             hingeSplit(area, listOf(Rect(480f, 0f, 506f, 900f)), minPane = 200f),
         )
+        // PhotoPreview's MinHingePane (253dp, the three-button row): a 253 pane splits, a 252 pane does not (AC-16).
+        assertEquals(
+            HingeSplit(vertical = true, first = 253f, gap = 26f),
+            hingeSplit(area, listOf(Rect(253f, 0f, 279f, 900f)), minPane = 253f),
+        )
+        assertNull(hingeSplit(area, listOf(Rect(252f, 0f, 278f, 900f)), minPane = 253f))
     }
 }

@@ -24,4 +24,7 @@
         <item quantity="other">%1$s photos</item>
     </plurals>
     <string name="gallery_photo_description">Photo, %1$s</string>
+    <string name="gallery_limited_banner">Showing allowed photos only</string>
+    <string name="gallery_limited_allow_all">Allow all</string>
+    <string name="gallery_limited_allow_all_description">Allow access to all photos</string>
 </resources>

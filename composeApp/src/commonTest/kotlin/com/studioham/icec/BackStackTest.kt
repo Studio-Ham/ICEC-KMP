@@ -47,17 +47,47 @@ class BackStackTest {
     }
 
     @Test
-    fun mosaicReplacesThePaletteSoLeavingReturnsToTheGallery() {
+    fun mosaicStacksOnThePaletteAndAnalysisBackReturnsToIt() {
         val palette = Route.PhotoPreview("photo")
         val analysis = Route.FaceAnalysis("photo")
         val backStack = mutableListOf(Route.Home, gallery, palette)
 
-        backStack.replace(palette, analysis)
-        backStack.replace(palette, Route.FaceAnalysis("other")) // a second tap from the gone palette
-        assertEquals(listOf(Route.Home, gallery, analysis), backStack)
+        backStack.push(palette, analysis)
+        backStack.push(palette, Route.FaceAnalysis("photo")) // a second tap from the covered palette
+        assertEquals(listOf(Route.Home, gallery, palette, analysis), backStack)
 
-        backStack.pop(analysis) // back, no face, failed, timeout or `다른 사진 선택`
+        backStack.pop(analysis) // top back or system back while analyzing, no face, failed or timeout
+        assertEquals(listOf(Route.Home, gallery, palette), backStack)
+    }
+
+    @Test
+    fun pickAnotherFromAnalysisReturnsToTheGallery() {
+        val palette = Route.PhotoPreview("photo")
+        val analysis = Route.FaceAnalysis("photo")
+        val backStack = mutableListOf(Route.Home, gallery, palette, analysis)
+
+        backStack.popToGallery(palette) // the covered palette cannot act
+        assertEquals(listOf(Route.Home, gallery, palette, analysis), backStack)
+
+        backStack.popToGallery(analysis) // `다른 사진 선택` (UX-038)
+        backStack.popToGallery(analysis) // a repeated tap
         assertEquals(listOf<Route>(Route.Home, gallery), backStack)
+    }
+
+    @Test
+    fun editorReplacesAnalysisAndKeepsThePalette() {
+        val palette = Route.PhotoPreview("photo")
+        val analysis = Route.FaceAnalysis("photo")
+        val backStack = mutableListOf(Route.Home, gallery, palette, analysis)
+
+        backStack.replace(analysis, editor)
+        backStack.replace(analysis, Route.Editor("photo", emptyList())) // a late second result
+        assertEquals(listOf(Route.Home, gallery, palette, editor), backStack)
+
+        backStack.push(editor, Route.Result("saved"))
+        backStack.pop(Route.Result("saved")) // `다시 편집하기`
+        backStack.pop(editor) // `나가기`
+        assertEquals(listOf(Route.Home, gallery, palette), backStack)
     }
 
     @Test
@@ -71,6 +101,20 @@ class BackStackTest {
         backStack.pop(Route.Result("saved")) // `다시 편집하기`
         backStack.pop(edit)
 
+        assertEquals(listOf(Route.Home, gallery, palette), backStack)
+    }
+
+    @Test
+    fun mochiStacksOnThePaletteAndBackReturnsToIt() {
+        val palette = Route.PhotoPreview("photo")
+        val mochi = Route.MochiEdit("photo")
+        val backStack = mutableListOf(Route.Home, gallery, palette)
+
+        backStack.push(palette, mochi) // AC-01
+        backStack.push(palette, Route.MochiEdit("photo")) // a second tap from the covered palette
+        assertEquals(listOf(Route.Home, gallery, palette, mochi), backStack)
+
+        backStack.pop(mochi) // back, with or without a mask: no dialog, no Result step (AC-11)
         assertEquals(listOf(Route.Home, gallery, palette), backStack)
     }
 }
