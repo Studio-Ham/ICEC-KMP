@@ -475,7 +475,15 @@ private fun ResultActions(
                 Modifier.weight(1f),
             )
         }
-        ResultButton(Res.string.mochi_recording_close, Glyph.Close, SecondaryFill, Color.White, true, onClose)
+        // UX-057: Close waits while the clip saves.
+        ResultButton(
+            Res.string.mochi_recording_close,
+            Glyph.Close,
+            SecondaryFill,
+            Color.White,
+            export.save != MochiClipSave.Saving,
+            onClose,
+        )
     }
 }
 

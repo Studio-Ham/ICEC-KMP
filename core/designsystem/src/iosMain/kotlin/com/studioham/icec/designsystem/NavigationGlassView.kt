@@ -63,7 +63,7 @@ internal class NavigationGlassView : UIView(frame = CGRectZero.readValue()) {
             this.icon = icon
             val symbolConfig =
                 UIImageSymbolConfiguration.configurationWithPointSize(
-                    GLYPH_POINT_SIZE,
+                    icon.glyphPointSize,
                     weight = UIImageSymbolWeightMedium,
                 )
             glyph.image =
@@ -88,8 +88,9 @@ internal class NavigationGlassView : UIView(frame = CGRectZero.readValue()) {
         super.layoutSubviews()
         val targetWidth = bounds.useContents { size.width }
         val targetHeight = bounds.useContents { size.height }
-        val width = minOf(GLASS_SIZE, targetWidth)
-        val height = minOf(GLASS_SIZE, targetHeight)
+        val size = icon?.glassSize ?: BACK_GLASS_SIZE
+        val width = minOf(size, targetWidth)
+        val height = minOf(size, targetHeight)
         glass.setFrame(CGRectMake((targetWidth - width) / 2, (targetHeight - height) / 2, width, height))
         highlights.layout(glass.bounds)
         val image = glyph.image ?: return
@@ -99,7 +100,9 @@ internal class NavigationGlassView : UIView(frame = CGRectZero.readValue()) {
     }
 }
 
-private const val GLYPH_POINT_SIZE = 17.0
+/** Visible glass diameters inside the 48pt touch target (ICEC-Design 867:141, 2026-12-06): back 36pt, scroll-to-top 44pt. */
+internal const val BACK_GLASS_SIZE = 36.0
+internal const val SCROLL_TOP_GLASS_SIZE = 44.0
 
-/** The visible glass diameter inside the 48pt touch target; matches the iOS bar button size. */
-internal const val GLASS_SIZE = 44.0
+internal val NavigationIcon.glassSize get() = if (this == NavigationIcon.ScrollTop) SCROLL_TOP_GLASS_SIZE else BACK_GLASS_SIZE
+internal val NavigationIcon.glyphPointSize get() = if (this == NavigationIcon.ScrollTop) 17.0 else 18.0

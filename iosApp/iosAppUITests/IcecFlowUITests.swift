@@ -102,6 +102,31 @@ final class IcecFlowUITests: XCTestCase {
         XCTAssertTrue(element("Edit").waitForExistence(timeout: 5))
     }
 
+    /// UX-057 on iOS 26: native swipe back where the screen has no question, the edit question where it has one.
+    func testSwipeBackPolicy() {
+        openEditor(tool: "Edit")
+        XCTAssertTrue(element("Crop area").waitForExistence(timeout: 30))
+        element("Rotate 90°").tap() // A change: the edge swipe must ask, not pop.
+        swipeFromLeadingEdge()
+        XCTAssertTrue(element("Discard your edits?").waitForExistence(timeout: 5))
+        snap("swipe-basic-edit-asks")
+        element("Keep editing").tap()
+        XCTAssertTrue(element("Crop area").waitForExistence(timeout: 5))
+        app.buttons["Back"].tap()
+        element("Leave").tap()
+        XCTAssertTrue(element("Edit").waitForExistence(timeout: 5))
+        swipeFromLeadingEdge() // The palette pops natively to the gallery.
+        XCTAssertTrue(app.buttons["Scroll to top"].waitForExistence(timeout: 5))
+        snap("swipe-back-gallery")
+        swipeFromLeadingEdge() // The gallery pops natively to Home.
+        XCTAssertTrue(element("Load photo").waitForExistence(timeout: 5))
+    }
+
+    private func swipeFromLeadingEdge() {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.0, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)))
+    }
+
     func testStoreScreenshots() {
         openEditor()
         XCTAssertTrue(element("of 3 faces selected", contains: true).waitForExistence(timeout: 30))

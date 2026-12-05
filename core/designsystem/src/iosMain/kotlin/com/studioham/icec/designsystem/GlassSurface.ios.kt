@@ -7,6 +7,7 @@
 package com.studioham.icec.designsystem
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -22,6 +23,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.viewinterop.UIKitInteropInteractionMode
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
@@ -42,6 +44,7 @@ actual fun GlassSurface(
     actions: List<GlassAction>,
     modifier: Modifier,
     useNativeGlass: Boolean,
+    glassInset: DpSize,
     content: @Composable () -> Unit,
 ) {
     if (!isLiquidGlassAvailable) {
@@ -49,7 +52,10 @@ actual fun GlassSurface(
         return
     }
     if (!useNativeGlass || !LocalNativeGlassEnabled.current) {
-        Box(modifier.glassLookAlike()) { content() }
+        Box(modifier) {
+            Box(Modifier.matchParentSize().padding(glassInset.width, glassInset.height).glassLookAlike())
+            content()
+        }
         return
     }
     val layer = rememberGraphicsLayer()
@@ -68,7 +74,7 @@ actual fun GlassSurface(
             captured = true
         }
     }
-    SideEffect { view?.update(actions) }
+    SideEffect { view?.update(actions, glassInset.width.value.toDouble(), glassInset.height.value.toDouble()) }
     Box(modifier) {
         Box(
             (if (actions.isEmpty()) Modifier else Modifier.clearAndSetSemantics {})
@@ -81,7 +87,7 @@ actual fun GlassSurface(
         UIKitView(
             factory = {
                 GlassSurfaceView().also {
-                    it.update(actions)
+                    it.update(actions, glassInset.width.value.toDouble(), glassInset.height.value.toDouble())
                     it.setContent(latest[0])
                     view = it
                 }

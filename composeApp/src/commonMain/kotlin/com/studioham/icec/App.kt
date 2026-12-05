@@ -8,7 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
@@ -77,93 +77,96 @@ fun App(
         onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
         // Each entry owns its ViewModels, so every FaceAnalysis analyzes its own photo and is cleared on pop.
         entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
-        entryProvider =
-            entryProvider {
-                entry<Route.Home> { route ->
-                    SettledGlass {
-                        HomeScreen(onLoadPhotoClick = { backStack.push(route, Route.Gallery()) })
-                    }
-                }
-                entry<Route.Gallery> { route ->
-                    SettledGlass {
-                        GalleryScreen(
-                            viewModel { graph.galleryViewModel },
-                            onBack = { backStack.pop(route) },
-                            onPhotoSelected = { backStack.push(route, Route.PhotoPreview(it.id)) },
-                        )
-                    }
-                }
-                entry<Route.PhotoPreview> { route ->
-                    SettledGlass {
-                        PhotoPreviewScreen(
-                            route.photoId,
-                            graph.photoLibrary,
-                            onBack = { backStack.pop(route) },
-                            // Basic edit stacks on the palette, so its back returns here (D1).
-                            onEdit = { backStack.push(route, Route.BasicEdit(route.photoId)) },
-                            // Mosaic stacks on the palette, so analysis back and Editor exit return to this photo (build 10 #2).
-                            onMosaic = { backStack.push(route, Route.FaceAnalysis(route.photoId)) },
-                            // Mochi stacks on the palette like basic edit, so leaving it returns here (AC-01).
-                            onMochi = { backStack.push(route, Route.MochiEdit(route.photoId)) },
-                        )
-                    }
-                }
-                entry<Route.BasicEdit> { route ->
-                    SettledGlass {
-                        BasicEditScreen(
-                            viewModel { BasicEditViewModel(route.photoId, graph.photoLibrary, graph.photoPermission) },
-                            onExit = { backStack.pop(route) },
-                            // Result sits on top, so `다시 편집하기` returns to the same edit.
-                            onSaved = { backStack.push(route, Route.Result(it)) },
-                        )
-                    }
-                }
-                entry<Route.MochiEdit> { route ->
-                    SettledGlass {
-                        // No Result route: a recording saves or shares from its own overlay. Back with work asks first.
-                        MochiEditScreen(
-                            viewModel { MochiEditViewModel(route.photoId, graph.photoLibrary, graph.faceDetector) },
-                            onExit = { backStack.pop(route) },
-                        )
-                    }
-                }
-                entry<Route.FaceAnalysis> { route ->
-                    SettledGlass {
-                        FaceAnalysisScreen(
-                            viewModel { FaceAnalysisViewModel(route.photoId, graph.faceDetector, graph.photoLibrary) },
-                            // Replace FaceAnalysis so leaving the Editor returns to the palette, not to analysis (UX-037).
-                            onFacesDetected = { faces -> backStack.replace(route, Route.Editor(route.photoId, faces)) },
-                            onBack = { backStack.pop(route) },
-                            // `다른 사진 선택` stays an explicit Gallery action (UX-038).
-                            onPickAnother = { backStack.popToGallery(route) },
-                        )
-                    }
-                }
-                entry<Route.Editor> { route ->
-                    SettledGlass {
-                        EditorScreen(
-                            viewModel { EditorViewModel(route.photoId, route.faces, graph.photoLibrary, graph.photoPermission) },
-                            // Editor replaced FaceAnalysis, so leaving returns to the palette of the same photo.
-                            onExit = { backStack.pop(route) },
-                            // Result sits on top of the Editor, so back returns to the same editing session.
-                            onSaved = { backStack.push(route, Route.Result(it)) },
-                        )
-                    }
-                }
-                entry<Route.Result> { route ->
-                    SettledGlass {
-                        ResultScreen(
-                            route.savedPhotoId,
-                            graph.photoLibrary,
-                            // Result sits on top of the Editor, so popping restores the editing session.
-                            onEditAgain = { backStack.pop(route) },
-                            onOtherPhoto = { backStack.startOver(route, gallery = true) },
-                            onHome = { backStack.startOver(route, gallery = false) },
-                        )
-                    }
-                }
-            },
+        entryProvider = { route -> NavEntry(route) { SettledGlass { RouteContent(it, backStack, graph) } } },
     )
+}
+
+/**
+ * One route's screen. [backStack] is the single navigation state for both hosts: `NavDisplay` here, and on iOS 26 the
+ * native navigation shell (ADR-0009).
+ */
+@Composable
+internal fun RouteContent(
+    route: Route,
+    backStack: MutableList<Route>,
+    graph: AppGraph,
+) {
+    when (route) {
+        Route.Home -> {
+            HomeScreen(onLoadPhotoClick = { backStack.push(route, Route.Gallery()) })
+        }
+
+        is Route.Gallery -> {
+            GalleryScreen(
+                viewModel { graph.galleryViewModel },
+                onBack = { backStack.pop(route) },
+                onPhotoSelected = { backStack.push(route, Route.PhotoPreview(it.id)) },
+            )
+        }
+
+        is Route.PhotoPreview -> {
+            PhotoPreviewScreen(
+                route.photoId,
+                graph.photoLibrary,
+                onBack = { backStack.pop(route) },
+                // Basic edit stacks on the palette, so its back returns here (D1).
+                onEdit = { backStack.push(route, Route.BasicEdit(route.photoId)) },
+                // Mosaic stacks on the palette, so analysis back and Editor exit return to this photo (build 10 #2).
+                onMosaic = { backStack.push(route, Route.FaceAnalysis(route.photoId)) },
+                // Mochi stacks on the palette like basic edit, so leaving it returns here (AC-01).
+                onMochi = { backStack.push(route, Route.MochiEdit(route.photoId)) },
+            )
+        }
+
+        is Route.BasicEdit -> {
+            BasicEditScreen(
+                viewModel { BasicEditViewModel(route.photoId, graph.photoLibrary, graph.photoPermission) },
+                onExit = { backStack.pop(route) },
+                // Result sits on top, so `다시 편집하기` returns to the same edit.
+                onSaved = { backStack.push(route, Route.Result(it)) },
+            )
+        }
+
+        is Route.MochiEdit -> {
+            // No Result route: a recording saves or shares from its own overlay. Back with work asks first.
+            MochiEditScreen(
+                viewModel { MochiEditViewModel(route.photoId, graph.photoLibrary, graph.faceDetector) },
+                onExit = { backStack.pop(route) },
+            )
+        }
+
+        is Route.FaceAnalysis -> {
+            FaceAnalysisScreen(
+                viewModel { FaceAnalysisViewModel(route.photoId, graph.faceDetector, graph.photoLibrary) },
+                // Replace FaceAnalysis so leaving the Editor returns to the palette, not to analysis (UX-037).
+                onFacesDetected = { faces -> backStack.replace(route, Route.Editor(route.photoId, faces)) },
+                onBack = { backStack.pop(route) },
+                // `다른 사진 선택` stays an explicit Gallery action (UX-038).
+                onPickAnother = { backStack.popToGallery(route) },
+            )
+        }
+
+        is Route.Editor -> {
+            EditorScreen(
+                viewModel { EditorViewModel(route.photoId, route.faces, graph.photoLibrary, graph.photoPermission) },
+                // Editor replaced FaceAnalysis, so leaving returns to the palette of the same photo.
+                onExit = { backStack.pop(route) },
+                // Result sits on top of the Editor, so back returns to the same editing session.
+                onSaved = { backStack.push(route, Route.Result(it)) },
+            )
+        }
+
+        is Route.Result -> {
+            ResultScreen(
+                route.savedPhotoId,
+                graph.photoLibrary,
+                // Result sits on top of the Editor, so popping restores the editing session.
+                onEditAgain = { backStack.pop(route) },
+                onOtherPhoto = { backStack.startOver(route, gallery = true) },
+                onHome = { backStack.startOver(route, gallery = false) },
+            )
+        }
+    }
 }
 
 /**
@@ -176,6 +179,12 @@ private fun SettledGlass(content: @Composable () -> Unit) {
     val settled = transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible
     CompositionLocalProvider(LocalNativeGlassEnabled provides settled, content = content)
 }
+
+/**
+ * How many screens from the bottom stay when the stack changes to [next]: the same route at the same depth keeps its
+ * screen; everything above the first change is new (the iOS 26 shell, ADR-0009).
+ */
+internal fun List<Route>.keptDepth(next: List<Route>): Int = zip(next).takeWhile { (old, new) -> old == new }.size
 
 internal fun MutableList<Route>.pop(from: Route) {
     if (size > 1 && last() == from) removeAt(lastIndex)

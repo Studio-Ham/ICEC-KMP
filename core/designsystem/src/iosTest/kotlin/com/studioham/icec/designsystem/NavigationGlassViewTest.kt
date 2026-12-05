@@ -38,12 +38,14 @@ class NavigationGlassViewTest {
         if (!supportsNavigationGlass()) return
         val view = NavigationGlassView()
         view.setFrame(CGRectMake(0.0, 0.0, 48.0, 48.0))
-        view.layoutIfNeeded()
-        view.glass.frame.useContents {
-            assertEquals(GLASS_SIZE, size.width)
-            assertEquals(GLASS_SIZE, size.height)
-            assertEquals(2.0, origin.x)
-            assertEquals(2.0, origin.y)
+        for ((icon, expected) in listOf(NavigationIcon.Back to BACK_GLASS_SIZE, NavigationIcon.ScrollTop to SCROLL_TOP_GLASS_SIZE)) {
+            view.update(icon, "label") {}
+            view.layoutIfNeeded()
+            view.glass.frame.useContents {
+                assertEquals(expected, size.width)
+                assertEquals(expected, size.height)
+                assertEquals((48.0 - expected) / 2, origin.x)
+            }
         }
     }
 

@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 
 /** One tap segment of a [GlassSurface]. A null [label] keeps the segment silent for screen readers. */
@@ -29,7 +30,7 @@ val LocalNativeGlassEnabled = compositionLocalOf { true }
 
 /**
  * [content] on a capsule of native Liquid Glass on iOS 26+, and plain [content] elsewhere.
- * The capsule fills this layout; its width splits evenly into one tap segment per action.
+ * The capsule fills this layout less [glassInset] on each side; the whole width splits evenly into one tap segment per action.
  * With [actions] the glass reacts to touch and owns taps and screen reader buttons, so [content] only draws.
  * Without them the glass is decoration and [content] keeps its semantics.
  * Set [useNativeGlass] to false while a Compose overlay covers the surface: native views sit above Compose.
@@ -39,6 +40,7 @@ expect fun GlassSurface(
     actions: List<GlassAction>,
     modifier: Modifier = Modifier,
     useNativeGlass: Boolean = true,
+    glassInset: DpSize = DpSize.Zero,
     content: @Composable () -> Unit,
 )
 

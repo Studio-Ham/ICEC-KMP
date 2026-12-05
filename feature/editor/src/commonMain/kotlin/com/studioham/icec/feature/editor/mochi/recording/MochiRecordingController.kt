@@ -227,8 +227,18 @@ internal class MochiRecordingController(
         }
     }
 
-    /** Releases the player and deletes the temporary clip. A saved copy stays in the photo library. */
+    /** True while the clip saves to the photo library; Close and back wait for it (UX-057). */
+    val savingClip get() = clipActions?.save == MochiClipSave.Saving
+
+    /**
+     * Close and back: releases the player and deletes the temporary clip. A saved copy stays in the photo library.
+     * Does nothing while the clip saves (UX-057).
+     */
     fun closePreview() {
+        if (!savingClip) releasePreview()
+    }
+
+    private fun releasePreview() {
         val playback = preview ?: return
         playback.close()
         preview = null
@@ -248,7 +258,7 @@ internal class MochiRecordingController(
 
     /** Call before any explicit route exit (Close, Leave). Composition disposal also calls this. */
     fun interrupt() {
-        closePreview()
+        releasePreview()
         cancelAttempt()
         phase = MochiRecordingPhase.Idle
         elapsedSeconds = 0

@@ -94,6 +94,7 @@ import com.studioham.icec.designsystem.IcecColors
 import com.studioham.icec.designsystem.NavigationButton
 import com.studioham.icec.designsystem.NavigationIcon
 import com.studioham.icec.designsystem.Pretendard
+import com.studioham.icec.designsystem.SystemConfirmDialog
 import com.studioham.icec.designsystem.ZoomState
 import com.studioham.icec.designsystem.fitRect
 import com.studioham.icec.designsystem.isLiquidGlassAvailable
@@ -534,6 +535,18 @@ internal fun BoxScope.ExitDialog(
     onStay: () -> Unit,
     body: StringResource = Res.string.editor_exit_body,
 ) {
+    // UX-057: iOS 26 asks with the system alert, same title, body and actions; `나가기` is the destructive one.
+    if (isLiquidGlassAvailable) {
+        SystemConfirmDialog(
+            stringResource(Res.string.editor_exit_title),
+            stringResource(body),
+            stringResource(Res.string.editor_exit_leave),
+            stringResource(Res.string.editor_exit_stay),
+            onLeave,
+            onStay,
+        )
+        return
+    }
     val shape = RoundedCornerShape(16.dp)
     Box(
         Modifier

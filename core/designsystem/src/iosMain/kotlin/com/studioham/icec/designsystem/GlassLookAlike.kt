@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
  */
 internal fun Modifier.glassLookAlike(): Modifier = clip(Capsule).background(LookAlikeFill).border(1.dp, LookAlikeLine, Capsule)
 
-/** The [NavigationGlassView] look in Compose: a 44dp circle in the 48dp target with the same glyph. */
+/** The [NavigationGlassView] look in Compose: the same glass circle in the 48dp target with the same glyph. */
 @Composable
 internal fun NavigationLookAlike(
     onClick: () -> Unit,
@@ -43,8 +43,8 @@ internal fun NavigationLookAlike(
             .semantics { this.contentDescription = contentDescription },
         Alignment.Center,
     ) {
-        Box(Modifier.size(GLASS_SIZE.dp).glassLookAlike())
-        Canvas(Modifier.size(22.dp)) {
+        Box(Modifier.size(icon.glassSize.dp).glassLookAlike())
+        Canvas(Modifier.size(if (icon == NavigationIcon.ScrollTop) 22.dp else 20.dp)) {
             val unit = size.width / 24f
             val path =
                 Path().apply {

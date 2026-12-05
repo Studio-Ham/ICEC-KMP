@@ -141,6 +141,8 @@ internal fun FaceAnalysisContent(
 
             FaceAnalysisState.Analyzing, is FaceAnalysisState.Detected -> {
                 Analyzing(background)
+                // UX-057 (Figma 873:2326): a visible back over the analysis too, to the same photo without a question.
+                Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) { BackBar(onBack) }
             }
         }
     }

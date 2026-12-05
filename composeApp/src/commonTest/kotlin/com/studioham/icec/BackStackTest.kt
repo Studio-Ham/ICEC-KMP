@@ -117,4 +117,16 @@ class BackStackTest {
         backStack.pop(mochi) // back, with or without a mask: no dialog, no Result step (AC-11)
         assertEquals(listOf(Route.Home, gallery, palette), backStack)
     }
+
+    @Test
+    fun nativeShellKeepsOnlyTheUnchangedBottomScreens() {
+        val preview = Route.PhotoPreview("photo")
+        val analysis = Route.FaceAnalysis("photo")
+        val stack = listOf(Route.Home, gallery, preview, analysis)
+
+        assertEquals(4, stack.keptDepth(stack + Route.MochiEdit("photo")))
+        assertEquals(3, stack.keptDepth(stack.dropLast(1) + editor))
+        assertEquals(2, stack.keptDepth(listOf(Route.Home, gallery)))
+        assertEquals(1, stack.keptDepth(listOf(Route.Home, Route.Gallery(session = 1))))
+    }
 }

@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -412,6 +413,8 @@ private fun StatusRow(
                     GlassAction(redo, state.canRedoMask) { onIntent(MochiIntent.RedoMask) },
                 ),
                 useNativeGlass = !state.exitDialog && recording?.preview == null,
+                // ICEC-Design 2026-12-06: a 78.4 x 40 glass capsule inside the two 48dp buttons.
+                glassInset = HistoryGlassInset,
             ) {
                 Row {
                     MochiIconButton(
@@ -486,6 +489,9 @@ private val StatusRowHeight = 48.dp
 
 /** The undo and redo icons in the iOS glass capsule; 24dp read too large on glass (2026-12-05 TestFlight review). */
 private val GlassIconSize = 16.dp
+
+/** Insets of the undo-redo glass in its 96 x 48dp row: 78.4 x 40dp visible (ICEC-Design 2026-12-06). */
+private val HistoryGlassInset = DpSize(8.8.dp, 4.dp)
 
 /** The least room between the title and either side of the top bar. */
 private val TitleGap = 8.dp
