@@ -256,7 +256,10 @@ internal fun PullHint(modifier: Modifier = Modifier) {
     )
 }
 
-/** A 48dp icon button of the status row: `실행 취소` and `다시 실행`, the icon at 38% when disabled. */
+/**
+ * A 48dp icon button of the status row: `실행 취소` and `다시 실행`, the icon at 38% when disabled. The icon is 24dp,
+ * or [iconSize] (16dp in the iOS glass capsule).
+ */
 @Composable
 internal fun MochiIconButton(
     icon: DrawableResource,
@@ -264,6 +267,7 @@ internal fun MochiIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    iconSize: Dp = 24.dp,
 ) {
     Image(
         painterResource(icon),
@@ -272,7 +276,7 @@ internal fun MochiIconButton(
             .size(48.dp)
             .clip(CircleShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(12.dp),
+            .padding((48.dp - iconSize) / 2),
         alpha = if (enabled) 1f else 0.38f,
     )
 }

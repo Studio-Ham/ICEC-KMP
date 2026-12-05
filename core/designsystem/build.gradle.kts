@@ -36,6 +36,7 @@ kotlin {
             implementation(libs.compose.runtime)
             implementation(libs.compose.components.resources)
             implementation(libs.compose.foundation)
+            implementation(libs.compose.uiToolingPreview)
         }
         androidMain.dependencies {
             // Already on the app classpath through Compose UI; declared for fold and hinge features.

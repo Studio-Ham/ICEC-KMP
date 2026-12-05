@@ -59,6 +59,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studioham.icec.designsystem.ContentMaxWidth
 import com.studioham.icec.designsystem.IcecColors
+import com.studioham.icec.designsystem.NavigationButton
+import com.studioham.icec.designsystem.NavigationIcon
 import com.studioham.icec.designsystem.Pretendard
 import com.studioham.icec.designsystem.resources.ic_gallery
 import com.studioham.icec.designsystem.resources.ic_retry
@@ -198,15 +200,17 @@ private fun Spinner() {
 @Composable
 private fun BackBar(onBack: () -> Unit) {
     Box(Modifier.height(56.dp).padding(start = 8.dp), contentAlignment = Alignment.CenterStart) {
-        Image(
-            painterResource(Res.drawable.ic_back),
-            stringResource(Res.string.back),
-            Modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .clickable(role = Role.Button, onClick = onBack)
-                .padding(12.dp),
-        )
+        NavigationButton(onBack, stringResource(Res.string.back), NavigationIcon.Back) { buttonModifier ->
+            Image(
+                painterResource(Res.drawable.ic_back),
+                stringResource(Res.string.back),
+                buttonModifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .clickable(role = Role.Button, onClick = onBack)
+                    .padding(12.dp),
+            )
+        }
     }
 }
 

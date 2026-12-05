@@ -2,7 +2,7 @@
 
 > 상태: Accepted
 > SSOT: Git Repository
-> 최종 검토일: 2026-11-21
+> 최종 검토일: 2026-12-05
 
 이 문서는 Compose Multiplatform UI와 Android 릴리스 축소 구현 규칙을 정의합니다. 제품 요구사항과 UX 정책은 [ICEC LLM Wiki](../references/llm-wiki.md)를 따릅니다. 시각 디자인 원본은 [제품·UX·디자인 참조](../references/product-design.md)의 Figma 문서를 따릅니다. Composable 기본 규칙은 루트 [`AGENTS.md`](../../AGENTS.md) 5절을 따릅니다.
 
@@ -118,3 +118,47 @@
 - `androidApp/proguard-rules.pro`는 최소로 유지합니다.
 - 릴리스 빌드 크래시나 누락 클래스 보고를 확인한 경우에만 keep 규칙을 추가합니다.
 - 새 라이브러리를 추가하거나 DI·리플렉션·네이티브 SDK 구성을 바꾸면 Debug 빌드 외에 Release APK를 빌드해 실제 실행을 확인합니다.
+
+## 9. iOS 네이티브 내비게이션 버튼
+
+- `core/designsystem`의 `NavigationButton`은 뒤로가기와 갤러리 맨 위로 버튼에만 적용합니다.
+- iOS 26 이상은 `iosMain`의 `UIVisualEffectView`와 인터랙티브 `UIGlassEffect`를 사용합니다.
+- Android와 iOS 26 미만은 호출부의 기존 Compose 버튼을 표시합니다.
+- feature는 공통 리소스의 접근성 이름과 기존 클릭 동작을 전달합니다.
+- UIKit 타입과 OS 버전 검사는 `iosMain` 내부에 둡니다.
+- 버튼의 터치 영역은 `48.dp`를 유지합니다.
+- iOS 네이티브 유리 원의 지름은 `44pt`입니다. 유리 원은 `48.dp` 터치 영역의 가운데에 놓입니다.
+- SF Symbol 크기는 `17pt`입니다.
+- 네이티브 버튼은 SF Symbols와 시스템 Glass 표현을 사용합니다.
+- 사진과 도구 패널의 배치는 유지합니다.
+- `UIKitInteropProperties.placedAsOverlay`는 네이티브 버튼을 Compose 위에 배치합니다.
+- 이탈 확인, 저장 중 화면 또는 모찌 영상 결과가 열리면 호출부는 `useNativeGlass = false`를 전달합니다.
+- 이 상태에서는 iOS 26 이상도 네이티브 대신 Compose로 그린 유리 모양(반투명 원과 같은 글리프)이 오버레이 아래에 남습니다.
+- 네이티브 유리는 화면 전환 애니메이션을 따라가지 못하고 항상 Compose 위에 그려집니다. `App`은 각 화면이 전환 중일 때 `LocalNativeGlassEnabled`를 `false`로 제공합니다. 전환이 끝나면 네이티브 유리로 바뀝니다.
+- 버튼의 VoiceOver 이름과 클릭 역할은 네이티브 접근성 속성(`accessibilityLabel`, `UIAccessibilityTraitButton`)으로 전달합니다.
+- 홈과 사진 결과에는 네이티브 유리를 적용하지 않습니다.
+- 투명도 줄이기와 동작 줄이기는 UIKit 시스템 표현을 따릅니다.
+- iOS 26 화면 기준은 2026-12-05 승인한 Figma 노드입니다. 갤러리 `854:514`, 편집 분기 `854:1315`·`854:1358`, 기본 사진 편집 `854:2626`, 모자이크 편집 `854:3364`, 모찌 `854:4243`입니다.
+- 원형 외형은 `UICornerConfiguration.capsuleConfiguration()`을 사용하고, 다크 캔버스 위 유리 질감을 위해 어두운 특성(`UIUserInterfaceStyleDark`)과 반사 하이라이트(투명도 줄이기 시 숨김)를 적용합니다.
+- `UIGlassEffect`는 다크 특성을 먼저 고정한 뒤 애니메이션 없이 연결해 라이트 모드 기기에서도 화면 전환 시 밝은 유리 플래시가 생기지 않게 합니다.
+- `UIGlassEffect.setInteractive(true)`와 `UIKitInteropInteractionMode.NonCooperative`로 iOS 26 물방울 터치 반응(굴절·광택·복원)을 지연 없이 제공합니다.
+- 각 화면의 `NavigationGlassView`가 자신의 클릭 콜백과 터치 추적을 독립 소유하며 `UIButton`의 highlighted 상태를 사용하지 않습니다.
+
+### 9.1 iOS 유리 표면 (`GlassSurface`)
+
+- `GlassSurface`는 Compose 내용을 iOS 26 유리 캡슐 위에 표시합니다.
+- 캡슐은 레이아웃 크기를 채웁니다. 모서리 반지름은 짧은 변의 절반입니다.
+- iOS는 내용을 `GraphicsLayer`로 그린 뒤 이미지로 바꿔 유리 위에 올립니다. 내용이 다시 그려지면 이미지를 바꿉니다.
+- 첫 이미지가 올라가기 전에는 Compose가 내용을 직접 그립니다.
+- `actions`가 있으면 유리가 터치에 반응합니다. 폭을 동작 수로 똑같이 나누고, 손가락 아래 구간의 동작을 실행합니다.
+- `actions`가 있으면 Compose 내용의 접근성 정보를 지웁니다. 라벨이 있는 동작마다 네이티브 접근성 버튼을 만듭니다.
+- 라벨이 없는 동작은 접근성에 노출하지 않습니다. 편집 분기 도구 원은 이름 텍스트가 포함된 Compose 항목이 접근성을 맡습니다.
+- `actions`가 없으면 유리는 장식입니다. 터치는 Compose로 가고 Compose 접근성 정보를 유지합니다.
+- Android와 iOS 26 미만은 Compose 내용만 표시합니다. `isLiquidGlassAvailable`이 `false`이면 호출부는 기존 배경과 테두리를 그립니다.
+- 적용 위치:
+  - 편집 분기: 도구 원 64dp.
+  - 모자이크 편집: `얼굴 N · 모자이크 M` 캡슐(장식, 높이 36dp). 상단 바 배경과 구분선은 그리지 않습니다.
+  - 모찌: 실행 취소·다시 실행 캡슐(96 x 48dp)과 녹화 버튼 캡슐(52 x 48dp 이상).
+- 갤러리는 네이티브 유리를 쓰지 않습니다. iOS 26 이상에서 상단 바 배경을 지우고, 바 아래 48dp까지 검정 92%에서 투명으로 흐려지는 그라데이션을 그립니다. 사진 목록은 바 아래로 스크롤됩니다.
+- 이탈 확인과 저장 중 화면, 모찌 영상 결과가 열리면 호출부는 `useNativeGlass = false`를 전달합니다. 이때와 화면 전환 중에는 Compose 유리 모양 캡슐(흰색 10% 채움, 25% 테두리)에 내용을 그립니다.
+- 모찌 실행 취소·다시 실행 아이콘은 유리 캡슐 안에서 16dp입니다. 녹화 표시는 녹화할 수 없을 때도 빨간색이고 라벨만 회색입니다.
