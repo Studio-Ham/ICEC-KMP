@@ -11,6 +11,7 @@ import platform.UIKit.UIAlertActionStyleDestructive
 import platform.UIKit.UIAlertController
 import platform.UIKit.UIAlertControllerStyleAlert
 import platform.UIKit.UIUserInterfaceStyle
+import platform.UIKit.transitionCoordinator
 
 @Composable
 actual fun SystemConfirmDialog(
@@ -26,6 +27,7 @@ actual fun SystemConfirmDialog(
     val cancel by rememberUpdatedState(onCancel)
     DisposableEffect(host, title, message, confirmLabel, cancelLabel) {
         var answered = false
+        var disposed = false
         val alert = UIAlertController.alertControllerWithTitle(title, message, UIAlertControllerStyleAlert)
         alert.overrideUserInterfaceStyle = UIUserInterfaceStyle.UIUserInterfaceStyleDark
         alert.addAction(
@@ -40,8 +42,24 @@ actual fun SystemConfirmDialog(
                 confirm()
             },
         )
-        host.presentViewController(alert, animated = true, completion = null)
+
+        fun show() {
+            if (disposed) return
+            if (host.view.window == null || host.presentedViewController != null) {
+                // UIKit would drop the alert without a word; close the state too so the next back asks again.
+                answered = true
+                cancel()
+                return
+            }
+            host.presentViewController(alert, animated = true, completion = null)
+        }
+        // UIKit drops a present during a push or a pop: wait for the transition to end.
+        val transition = host.transitionCoordinator
+        if (transition == null || !transition.animateAlongsideTransition(null, completion = { _ -> show() })) show()
         // The state closed the dialog some other way (a route exit, a disposal): take the alert down with it.
-        onDispose { if (!answered) alert.dismissViewControllerAnimated(true, completion = null) }
+        onDispose {
+            disposed = true
+            if (!answered) alert.dismissViewControllerAnimated(true, completion = null)
+        }
     }
 }

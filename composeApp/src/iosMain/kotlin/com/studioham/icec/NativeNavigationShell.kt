@@ -42,6 +42,7 @@ internal class NativeNavigationShell(
     /** Popped entries whose ViewModels clear once their controller has left (after the pop animation). */
     private val retired = mutableListOf<Entry>()
     private val callbacks = Callbacks(this)
+    private val scope = MainScope()
 
     val controller =
         UINavigationController(nibName = null, bundle = null).apply {
@@ -55,13 +56,15 @@ internal class NativeNavigationShell(
 
     init {
         sync(animated = false)
-        MainScope().launch { snapshotFlow { backStack.toList() }.collect { sync(animated = true) } }
+        scope.launch { snapshotFlow { backStack.toList() }.collect { sync(animated = true) } }
     }
 
     private fun sync(animated: Boolean) {
         controller.transitionCoordinator?.let {
-            // A push, a pop or a swipe is running: apply the newest stack once it ends, finished or cancelled.
-            it.animateAlongsideTransition(null) { _ -> sync(animated = true) }
+            // A push, a pop or a swipe is running: apply the newest stack on the next main-loop turn after it ends,
+            // finished or cancelled. By then the coordinator is gone and didShow has trimmed a finished swipe.
+            val later = { scope.launch { sync(animated = true) } }
+            if (!it.animateAlongsideTransition(null) { _ -> later() }) later()
             return
         }
         val routes = backStack.toList()
@@ -83,12 +86,19 @@ internal class NativeNavigationShell(
             // The swipe already popped natively; the back stack follows, so the next sync finds nothing to change.
             while (backStack.size > count) backStack.removeAt(backStack.lastIndex)
         }
-        releaseRetired()
-        updateContentSwipe()
+        // Also applies a stack change that came in during the transition.
+        sync(animated = true)
     }
 
-    /** The edge swipe pops natively only on screens without their own back handler (UX-057). */
-    fun canSwipeBack() = entries.size > 1 && entries.last().route.nativeEdgeSwipe
+    /**
+     * The edge swipe pops natively only on screens without their own back handler (UX-057). Like the system delegate
+     * this one replaces, it refuses the swipe during another transition.
+     */
+    fun canSwipeBack() =
+        controller.transitionCoordinator == null &&
+            controller.viewControllers.size == entries.size &&
+            entries.size > 1 &&
+            entries.last().route.nativeEdgeSwipe
 
     private fun releaseRetired() {
         if (retired.isEmpty()) return

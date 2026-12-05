@@ -4,7 +4,7 @@
 > SSOT: Git Repository
 > 관련 요구사항: [Wiki Gallery UX](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/gallery.md) · Figma `[승인] 화면 2` (`316:2412`, `316:2477`, `316:2506`, `316:2532`, `340:294`, `340:326`) · Figma `[승인]` 제한 접근 (`702:418` 배너, `702:519` 그리드, `702:587` Empty)
 > 관련 결정: [UX-020~023](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-020), [UX-029~031](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-029), [UX-044](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-044), [UX-045](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-045), [UX-047](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-047), [UX-049](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-049). UX-049가 UX-021을 대체합니다.
-> 최종 검토일: 2026-12-02
+> 최종 검토일: 2026-12-06
 
 ## 목적
 
@@ -107,6 +107,8 @@
 | 제한 접근에서 접근 없음으로 변경 | `PermissionRequired`로 전환(UX-049) |
 
 ## 플랫폼 차이
+
+iOS 26 이상은 네이티브 화면 이동 셸을 씁니다([ADR-0009](../adr/0009-ios-native-navigation-shell.md)). Gallery는 가장자리와 화면 전체 스와이프로 Home에 돌아갑니다([UX-057](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-057)). 떠 있는 상단 바는 자신 위의 터치를 받고 VoiceOver에서 사진 목록보다 먼저 읽힙니다.
 
 | 항목 | Android | iOS |
 | --- | --- | --- |

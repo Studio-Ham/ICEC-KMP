@@ -2,7 +2,7 @@
 
 > 상태: Accepted
 > SSOT: Git Repository
-> 최종 검토일: 2026-12-02
+> 최종 검토일: 2026-12-06
 
 ## 테스트 계층
 
@@ -99,6 +99,17 @@ xcrun xcresulttool export attachments --path build/ui.xcresult --output-path bui
 - `testStoreScreenshots`: 스토어 스크린샷용 Editor·Result 화면을 캡처합니다.
 - `testRapidLeaveDoesNotCrash`: Editor 이탈 Dialog의 `Leave` 버튼을 연타해도 앱이 크래시하지 않고 같은 사진의 도구 팔레트(`PhotoPreview`)로 복귀하는지 확인합니다(2026-12-02 build 10 #2).
 - `testResultBlocksSwipeBack`: Result 화면에서 왼쪽 스와이프 뒤로가기가 화면을 유지하는지 확인합니다.
+- `testNavigationButtonsAndExitConfirmation`: 네이티브 뒤로가기와 맨 위로 버튼, 이탈 확인 창의 `Keep editing`·`Leave`를 확인합니다.
+- `testSwipeBackPolicy`: iOS 26 가장자리 스와이프 정책(UX-057)을 확인합니다. BasicEdit 변경 후 스와이프는 시스템 확인 창을 엽니다. 팔레트 스와이프는 Gallery로, Gallery 스와이프는 Home으로 이동합니다.
+
+### iOS 26 화면 이동 셸 검증
+
+iOS 26 이상의 `NativeNavigationShell`([ADR-0009](../adr/0009-ios-native-navigation-shell.md))을 바꾸면 다음을 확인합니다.
+
+- iOS 26 시뮬레이터에서 위 UI 테스트 8개(`testFullFlow`, `testNavigationButtonsAndExitConfirmation`, `testSwipeBackPolicy`, `testBasicEditFlow`, `testMochiEditFlow`, `testMochiRecordingKeepsZoom`, `testRapidLeaveDoesNotCrash`, `testResultBlocksSwipeBack`)를 실행합니다.
+- `xcrun simctl io <udid> recordVideo`로 push·pop을 녹화합니다. 유리 버튼, 도구 원과 뒤로가기가 화면과 함께 움직이는지 확인합니다.
+- 같은 화면을 10회 이상 진입·이탈합니다. pop된 화면 컨트롤러가 남지 않는지 확인합니다. 상주 메모리가 계속 늘지 않는지 확인합니다. 2026-12-06 기준값은 모찌 반복 시 약 510~578MB 상한입니다.
+- 되돌리기 경로는 `xcrun simctl spawn <udid> defaults write com.studioham.icec ICECComposeNavigation -bool YES`로 켭니다.
 
 ### 릴리스 빌드
 

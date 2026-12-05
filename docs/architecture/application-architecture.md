@@ -2,7 +2,7 @@
 
 > 상태: Accepted
 > SSOT: Git Repository
-> 최종 검토일: 2026-12-02
+> 최종 검토일: 2026-12-06
 
 ## 상태 관리
 
@@ -34,8 +34,15 @@ sealed interface EditorEffect {
 
 ## Navigation
 
-- 공통 네비게이션은 Navigation 3를 사용합니다.
+- 공통 네비게이션은 Navigation 3를 사용합니다. Android와 iOS 26 미만은 `NavDisplay`가 화면을 그립니다.
 - 타입 안전한 Route/Key와 back stack을 `commonMain`에서 관리합니다.
+- iOS 26 이상은 `composeApp` `iosMain`의 `NativeNavigationShell`이 화면을 이동합니다([ADR-0009](../adr/0009-ios-native-navigation-shell.md)).
+  - Kotlin `backStack`이 유일한 화면 이동 상태입니다. 셸은 변경된 위쪽 항목만 새 `ComposeUIViewController`로 만들어 `UINavigationController`에 반영합니다(`keptDepth`).
+  - 네이티브 스와이프로 끝난 pop은 셸이 `backStack`에 다시 씁니다. 전환 중에 들어온 변경은 전환이 끝난 뒤 반영합니다.
+  - 화면 항목마다 `ViewModelStore`를 둡니다. pop된 항목의 ViewModel은 전환이 끝난 뒤 정리합니다.
+  - 두 경로는 `App.kt`의 `RouteContent(route, backStack, graph)`로 같은 화면과 콜백을 씁니다.
+  - 가장자리·화면 전체 스와이프는 [UX-057](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-057) 표를 따릅니다. 자체 `NavigationBackHandler`가 있는 BasicEdit, Editor, MochiEdit와 Result는 네이티브 pop을 끕니다.
+  - `ICECComposeNavigation` 기본값을 켜면 iOS 26 이상도 `NavDisplay` 경로를 씁니다. 이 값은 되돌리기용입니다.
 - back stack 변경 콜백(`pop`, `push`, `startOver`, `onFacesDetected`)은 호출한 route가 back stack 맨 위일 때만 이동합니다.
 - 뒤로가기(`pop`, `NavDisplay.onBack`)는 마지막 항목인 `Home`을 제거하지 않습니다.
 - 이 규칙은 비활성 route의 중복 콜백이나 `나가기` 연타로 back stack이 비는 문제를 막습니다. back stack이 비면 `NavDisplay`가 `backstack cannot be empty` 예외를 던집니다.

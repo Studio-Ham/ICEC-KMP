@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -78,6 +79,9 @@ actual fun GlassSurface(
     Box(modifier) {
         Box(
             (if (actions.isEmpty()) Modifier else Modifier.clearAndSetSemantics {})
+                // An own layer: a parent redraw (a timer, an animation beside it) replays the layer and does not
+                // snapshot again; only a change in content does.
+                .graphicsLayer()
                 .drawWithContent {
                     layer.record { this@drawWithContent.drawContent() }
                     if (!captured) drawLayer(layer)

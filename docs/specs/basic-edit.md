@@ -4,7 +4,7 @@
 > SSOT: Git Repository
 > 관련 요구사항: [Wiki BasicEdit UX](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/basic-edit.md) · [Wiki 기본 사진 편집 기획](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/planning/basic-photo-edit/plan.md) · [정책 변경 제안](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/proposals/2026-11-27-basic-photo-edit-policy.md) · Figma 도구 팔레트 ↳ 03 편집 분기 `776:2`(`[승인]` 대표 화면 `777:3`) · 기본 편집 ↳ 04 기본 사진 편집 `622:26`(`[승인]` 대표 화면 `765:122`, 화면 플로우 `765:123`), 이전 탐색 원본 `[Legacy]` `623:13` (`623:87`, `623:123`, `623:172`)
 > 관련 결정: [UX-056](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-056), [D1–D6 결정 결과](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/planning/basic-photo-edit/plan.md#decided), [UX-014](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-014), [UX-016](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-016), [UX-043](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-043), [ADR-0005](../adr/0005-basic-photo-edit.md)
-> 최종 검토일: 2026-12-04
+> 최종 검토일: 2026-12-06
 
 Figma의 `편집 분기`는 코드의 `PhotoPreview`에 대응합니다. 페이지와 문서의 이름 변경은 코드 식별자 변경을 뜻하지 않습니다.
 
@@ -99,6 +99,8 @@ Figma의 `편집 분기`는 코드의 `PhotoPreview`에 대응합니다. 페이�
 | 저장 공간 부족·권한 없음·그 밖의 실패 | Editor와 같은 원인별 Snackbar. 편집 상태를 유지합니다(D4, UX-016) |
 
 ## 플랫폼 차이
+
+iOS 26 이상은 네이티브 화면 이동 셸을 씁니다([ADR-0009](../adr/0009-ios-native-navigation-shell.md)). 팔레트는 가장자리 스와이프로 Gallery에 돌아갑니다. BasicEdit의 가장자리 스와이프는 뒤로가기와 같습니다. 변경이 있으면 시스템 확인 창을 엽니다. 두 화면 모두 화면 전체 스와이프를 차단합니다([UX-057](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-057)).
 
 | 항목 | Android | iOS |
 | --- | --- | --- |

@@ -10,6 +10,8 @@ import platform.UIKit.UIViewController
 
 @Suppress("ktlint:standard:function-naming", "FunctionName")
 fun MainViewController(): UIViewController {
+    // SwiftUI can ask again (a rebuilt scene): keep the one shell and its navigation state.
+    shell?.let { return it.controller }
     val graph = createAppGraph(IosPhotoPermission(), IosPhotoLibrary(), IosFaceDetector())
     // ADR-0009: iOS 26 uses native navigation. The `ICECComposeNavigation` default turns it off for a rollback.
     if (isLiquidGlassAvailable && !NSUserDefaults.standardUserDefaults.boolForKey("ICECComposeNavigation")) {
