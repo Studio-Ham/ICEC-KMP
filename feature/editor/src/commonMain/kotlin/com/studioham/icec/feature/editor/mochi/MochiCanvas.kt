@@ -306,7 +306,7 @@ private fun Photo(
                 }
             }
         }
-        // Figma 717:751 and its contrast guide (718:51): a light line on the photo's edges and a dark one inside it, both
+        // Figma 727:892 and its contrast guide (751:3620): a light line on the photo's edges and a dark one inside it, both
         // within the shown photo, so light and dark photos both keep a visible square edge.
         val line = FrameStroke.toPx()
         val outer = photoFrameRect(shown, line)

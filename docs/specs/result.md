@@ -25,7 +25,7 @@
 - 이미지 상자는 이미지 비율에 맞추고 12dp 둥근 모서리로 자릅니다. 1dp 테두리를 두르고 배경을 채우지 않습니다.
 - one-pane 레이아웃은 문구와 이미지 사이에 24dp 간격을 둡니다. 이미지 최대 폭은 384dp로 제한합니다.
 - two-pane 레이아웃은 왼쪽 영역에 이미지를 채우고 최대 폭을 384dp로 제한하지 않습니다.
-- `다시 편집하기`는 Result를 back stack에서 뺍니다. 아래에 남은 Editor가 저장 직전 선택을 그대로 보여 줍니다.
+- `다시 편집하기`는 Result를 back stack에서 뺍니다. 아래에 남은 Editor가 저장 직전 선택을 그대로 보여 줍니다. 기본 편집에서 온 결과는 아래에 남은 기본 편집 화면이 직전 상태를 보여 줍니다([UX-056](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-056)).
 - 시스템 뒤로가기는 `NavigationBackHandler`로 소비하고 Result 화면을 유지합니다([UX-043](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-043)).
 - `다른 사진 편집하기`는 back stack을 Home만 남기고 새 `Route.Gallery(session)`을 추가합니다. 새 session이라 Gallery 상태와 스크롤 위치를 새로 만들고 최신 사진부터 보여 줍니다.
 - `홈으로`는 back stack을 Home만 남깁니다. Home에서 뒤로 가면 앱을 나갑니다. 홈 버튼 글자 크기는 `16.sp`입니다.
