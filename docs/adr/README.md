@@ -27,3 +27,4 @@ ADR은 Architecture v1 이후 아키텍처 경계, 핵심 기술, 테스트·CI 
 - [ADR-0007: 모찌 영역별 스프링과 원본 뒤·앞 레이어 렌더링](0007-mochi-region-front-layer.md) — Accepted (2026-12-02)
 - [ADR-0008: 모찌 녹화 클립 저장·공유 경계, 이탈 확인과 줌·팬 녹화](0008-mochi-clip-save-and-share.md) — Accepted (2026-12-02)
 - [ADR-0009: iOS 26 네이티브 화면 이동 셸](0009-ios-native-navigation-shell.md) — Accepted (2026-12-06)
+- [ADR-0010: 화면 이동 구조를 core/navigation 모듈로 분리](0010-core-navigation-module.md) — Accepted (2026-12-06)

@@ -104,7 +104,7 @@ xcrun xcresulttool export attachments --path build/ui.xcresult --output-path bui
 
 ### iOS 26 화면 이동 셸 검증
 
-iOS 26 이상의 `NativeNavigationShell`([ADR-0009](../adr/0009-ios-native-navigation-shell.md))을 바꾸면 다음을 확인합니다.
+`core/navigation`의 `NativeNavHost`([ADR-0009](../adr/0009-ios-native-navigation-shell.md), [ADR-0010](../adr/0010-core-navigation-module.md))를 바꾸면 다음을 확인합니다.
 
 - iOS 26 시뮬레이터에서 위 UI 테스트 8개(`testFullFlow`, `testNavigationButtonsAndExitConfirmation`, `testSwipeBackPolicy`, `testBasicEditFlow`, `testMochiEditFlow`, `testMochiRecordingKeepsZoom`, `testRapidLeaveDoesNotCrash`, `testResultBlocksSwipeBack`)를 실행합니다.
 - `xcrun simctl io <udid> recordVideo`로 push·pop을 녹화합니다. 유리 버튼, 도구 원과 뒤로가기가 화면과 함께 움직이는지 확인합니다.

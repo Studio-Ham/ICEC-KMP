@@ -36,4 +36,5 @@ Architecture v1은 승인되었습니다. 2026-11-17 Project Bootstrap으로 And
 Architecture v1의 경계나 핵심 기술 선택을 변경할 때는 [ADR](../adr/README.md)을 먼저 작성하고 관련 현재 기준 문서를 함께 갱신합니다.
 
 - 2026-12-06: iOS 26 이상의 화면 이동 호스트를 `UINavigationController` 셸로 바꾼 결정은 [ADR-0009](../adr/0009-ios-native-navigation-shell.md)에 기록했습니다. Android와 iOS 26 미만은 `NavDisplay`를 유지합니다.
+- 2026-12-06: 화면 이동 호스트와 back stack 규칙을 `core/navigation` 모듈로 분리한 결정은 [ADR-0010](../adr/0010-core-navigation-module.md)에 기록했습니다.
 - 2026-11-06: 별도 `FaceAnalysis` Route 도입 및 기존 `feature/editor` 모듈 내 역할 분리는 [ADR-0001](../adr/0001-face-analysis-route.md)에 기록했습니다. 원본 UX 결정 [UX-037](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-037)을 반영한 후속 설계이며, 앱 구현 완료를 뜻하지 않습니다.

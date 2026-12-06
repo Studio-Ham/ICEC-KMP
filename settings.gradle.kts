@@ -30,6 +30,7 @@ dependencyResolutionManagement {
 
 include(":composeApp")
 include(":core:designsystem")
+include(":core:navigation")
 include(":feature:gallery")
 include(":feature:editor")
 include(":feature:result")
