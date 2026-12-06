@@ -89,13 +89,14 @@ Figma의 `편집 분기`는 코드의 `PhotoPreview`에 대응합니다. 페이�
 - 이탈 Dialog와 저장 Dialog가 열려 있으면 뒤의 화면은 스크린 리더에 노출하지 않습니다.
 - 이탈 Dialog가 열려 있으면 저장 오류 Snackbar를 숨깁니다. 그래서 터치와 스크린 리더 모두 Dialog 뒤의 `다시 시도`·`권한 설정`을 실행할 수 없습니다. Snackbar의 4초 타이머는 계속 진행합니다. ViewModel도 이탈 Dialog가 열려 있으면 저장과 Snackbar 동작을 무시하므로 저장 중과 이탈 Dialog가 함께 열리지 않습니다(모자이크 Editor와 같음).
 - 실패할 때마다 `saveFailures`가 늘어납니다. `다시 시도`가 바로 다시 실패해도 새 Snackbar는 4초를 따로 표시합니다(모자이크 Editor와 같음).
+- 저장 실패 Snackbar는 사진 영역 아래쪽, 조작 영역 위 8dp에 표시합니다. 도구 행을 가리지 않습니다([UX-058](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-058), Figma `766:671`).
 
 ## 실패와 복구
 
 | 상황 | 결과 |
 | --- | --- |
-| 팔레트 미리보기를 읽을 수 없음 | 사진 영역을 비웁니다. 버튼은 그대로 동작합니다 |
-| 기본 편집 화면 이미지를 읽을 수 없음 | 사진 영역을 비웁니다. 편집 입력은 무시합니다 |
+| 팔레트 미리보기를 읽을 수 없음 | 사진 영역에 안내(`사진을 불러오지 못했습니다`)와 `다시 시도`를 표시합니다. `다시 시도`는 같은 사진을 다시 읽습니다. 도구 버튼은 그대로 동작합니다([UX-058](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-058), Figma `897:4443`) |
+| 기본 편집 화면 이미지를 읽을 수 없음 | `loadFailed`가 참입니다. 사진 영역에 같은 안내와 `다시 시도`(`onRetryLoad`)를 표시합니다. 편집 입력은 무시합니다([UX-058](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-058), Figma `897:2852`) |
 | 저장 공간 부족·권한 없음·그 밖의 실패 | Editor와 같은 원인별 Snackbar. 편집 상태를 유지합니다(D4, UX-016) |
 
 ## 플랫폼 차이
@@ -122,6 +123,7 @@ iOS 26 이상은 네이티브 화면 이동 셸을 씁니다([ADR-0009](../adr/0
 - [x] `편집 완료`는 항상 활성이다. 변경이 없으면 뒤로가기는 바로 나간다(`BasicEditTest`, `testBasicEditFlow`)
 - [x] 두 손가락 핀치로 확대하고, 확대 상태의 한 손가락 드래그는 사진을 이동한다(`testBasicEditFlow`)
 - [x] 저장 실패 시 편집 상태를 유지한다(`BasicEditSaveTest`)
+- [x] 사진을 읽지 못하면 안내를 표시하고, `다시 시도`가 같은 사진을 다시 읽는다(`BasicEditTest.aFailedLoadShowsTheFailureAndRetryReadsTheSamePhotoAgain`)
 - [x] 세로·가로 힌지 분할. 가장자리·모서리에만 걸친 힌지와 160dp 미만 영역은 분할하지 않는다(`AdaptiveTest`)
 - [x] 이탈 Dialog가 열려 있으면 저장과 Snackbar 재시도를 무시한다(`EditorTest`, `BasicEditSaveTest`)
 - [x] Android 미리보기 긴 변은 2048px 이하다. 12MP·48MP·파노라마의 샘플 크기를 계산으로 검증한다(`DecodeSizeTest`)

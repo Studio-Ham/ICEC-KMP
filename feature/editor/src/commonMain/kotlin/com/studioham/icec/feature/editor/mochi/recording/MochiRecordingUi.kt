@@ -218,7 +218,7 @@ private fun RecordingControl(
                 Modifier.padding(top = 2.dp).clearAndSetSemantics {},
                 style =
                     recordingText(
-                        11,
+                        12,
                         if (!enabled) {
                             Color.Gray
                         } else if (recording) {

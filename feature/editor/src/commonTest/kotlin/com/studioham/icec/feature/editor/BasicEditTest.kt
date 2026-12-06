@@ -150,6 +150,20 @@ class BasicEditTest {
         assertNull(viewModel.state.value.saveError)
     }
 
+    @Test
+    fun aFailedLoadShowsTheFailureAndRetryReadsTheSamePhotoAgain() {
+        val library = CountingUnreadable()
+        val viewModel = BasicEditViewModel("1", library, NoPermission)
+        assertTrue(viewModel.state.value.loadFailed) // UX-058
+        assertEquals(listOf("1"), library.reads)
+
+        viewModel.onRetryLoad()
+
+        assertEquals(listOf("1", "1"), library.reads)
+        assertTrue(viewModel.state.value.loadFailed)
+        assertNull(viewModel.state.value.image)
+    }
+
     private fun assertClose(
         expected: Rect,
         actual: Rect,
@@ -177,6 +191,15 @@ class BasicEditTest {
         override suspend fun original(id: String): ImageBitmap = error("unreadable")
 
         override suspend fun save(image: ImageBitmap): String = error("not used")
+    }
+
+    private class CountingUnreadable : PhotoLibrary by Unreadable {
+        val reads = mutableListOf<String>()
+
+        override suspend fun original(id: String): ImageBitmap {
+            reads += id
+            error("unreadable")
+        }
     }
 
     private object NoPermission : PhotoPermission {

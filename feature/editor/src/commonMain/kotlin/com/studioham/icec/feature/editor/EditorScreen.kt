@@ -199,6 +199,16 @@ internal fun EditorContent(
     val rowState = rememberLazyListState()
     val gridState = rememberLazyGridState()
     val twoPane = isTwoPane()
+    // UX-058 (Figma 316:3747): the save failure floats at the bottom of the photo, 8dp above the face list. Hidden
+    // behind the exit dialog, so neither touch nor a screen reader can retry from under it; its 4 seconds still run.
+    val photo: @Composable (Modifier) -> Unit = { photoModifier ->
+        Box(photoModifier) {
+            Photo(state, zoom, actions.onFaceClick, Modifier.fillMaxSize().padding(16.dp))
+            state.saveError
+                ?.takeUnless { state.exitDialog }
+                ?.let { SaveErrorSnackbar(it, actions.onSaveErrorAction, Modifier.align(Alignment.BottomCenter)) }
+        }
+    }
     Box(modifier.fillMaxSize().background(Color.Black)) {
         // ponytail: Modifier.blur needs Android 12+; older Android shows the saving overlay without blur.
         Column(
@@ -213,7 +223,7 @@ internal fun EditorContent(
             if (twoPane) {
                 // #34: photo on the left, controls on the right (320–360dp).
                 Row(Modifier.weight(1f)) {
-                    Photo(state, zoom, actions.onFaceClick, Modifier.weight(1f).padding(16.dp))
+                    photo(Modifier.weight(1f))
                     Column(Modifier.width(340.dp).fillMaxHeight()) {
                         FaceList(
                             state,
@@ -228,16 +238,11 @@ internal fun EditorContent(
                     }
                 }
             } else {
-                Photo(state, zoom, actions.onFaceClick, Modifier.weight(1f).padding(16.dp))
+                photo(Modifier.weight(1f))
                 FaceList(state, actions.onFaceClick, actions.onSelectAllClick, rowState, gridState, grid = false)
                 SaveButton(enabled = state.canSave, actions.onSaveClick)
             }
         }
-        // Hidden behind the exit dialog, so neither touch nor a screen reader can retry from under it; its 4 seconds still run.
-        state.saveError
-            ?.takeUnless {
-                state.exitDialog
-            }?.let { SaveErrorSnackbar(it, actions.onSaveErrorAction, Modifier.align(Alignment.BottomCenter)) }
         if (state.exitDialog) ExitDialog(actions.onExit, actions.onKeepEditing)
         if (state.saving) Saving()
     }
@@ -668,7 +673,7 @@ internal fun BoxScope.Saving() {
     }
 }
 
-/** Figma Editor Snackbar cases 2–4 (316:4050, 316:3747, 316:3897). */
+/** Figma Editor Snackbar cases 2–4 (316:4050, 316:3747, 316:3897); the caller puts it at the bottom of the photo (UX-058). */
 @Composable
 internal fun SaveErrorSnackbar(
     error: SaveError,
@@ -684,9 +689,10 @@ internal fun SaveErrorSnackbar(
     val shape = RoundedCornerShape(12.dp)
     Row(
         modifier
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(start = 16.dp, end = 16.dp, bottom = 92.dp)
+            .padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
             .fillMaxWidth()
+            // It floats over the photo (UX-058): a tap on it must not reach the faces or the crop box under it.
+            .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
             .clip(shape)
             .background(SnackbarFill)
             .border(1.dp, IcecColors.Hairline, shape)

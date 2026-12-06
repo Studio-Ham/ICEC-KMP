@@ -33,11 +33,14 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -60,14 +63,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.studioham.icec.designsystem.EmptyMessage
 import com.studioham.icec.designsystem.GlassAction
 import com.studioham.icec.designsystem.GlassSurface
 import com.studioham.icec.designsystem.IcecColors
 import com.studioham.icec.designsystem.Pretendard
+import com.studioham.icec.designsystem.TextAction
 import com.studioham.icec.designsystem.hingeSplit
 import com.studioham.icec.designsystem.isLiquidGlassAvailable
+import com.studioham.icec.designsystem.resources.ic_photo_large
+import com.studioham.icec.designsystem.resources.ic_retry
 import com.studioham.icec.designsystem.separatingHinges
 import com.studioham.icec.feature.editor.resources.Res
+import com.studioham.icec.feature.editor.resources.editor_action_retry
 import com.studioham.icec.feature.editor.resources.ic_mosaic
 import com.studioham.icec.feature.editor.resources.ic_tool_edit
 import com.studioham.icec.feature.editor.resources.ic_tool_mochi
@@ -75,11 +83,14 @@ import com.studioham.icec.feature.editor.resources.photo_edit_title
 import com.studioham.icec.feature.editor.resources.photo_edit_tool_edit
 import com.studioham.icec.feature.editor.resources.photo_edit_tool_mochi
 import com.studioham.icec.feature.editor.resources.photo_edit_tool_mosaic
+import com.studioham.icec.feature.editor.resources.photo_load_failed_body
+import com.studioham.icec.feature.editor.resources.photo_load_failed_title
 import com.studioham.icec.media.PhotoLibrary
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import com.studioham.icec.designsystem.resources.Res as DesignRes
 
 /**
  * Wiki 기본 사진 편집: the chosen photo with the tool row. [onEdit] opens basic edit, [onMosaic] the existing face
@@ -96,8 +107,19 @@ fun PhotoPreviewScreen(
     onMochi: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val image by produceState<ImageBitmap?>(null, photoId) { value = library.preview(photoId, PREVIEW_PX) }
-    PhotoPreviewContent(image, separatingHinges(), onBack, onEdit, onMosaic, onMochi, modifier)
+    // UX-058: `다시 시도` reads the same photo again.
+    var attempt by remember { mutableIntStateOf(0) }
+    var failed by remember(photoId) { mutableStateOf(false) }
+    val image by produceState<ImageBitmap?>(null, photoId, attempt) {
+        value = null
+        value = library.preview(photoId, PREVIEW_PX)
+        failed = value == null
+    }
+    val retry: () -> Unit = {
+        failed = false
+        attempt++
+    }
+    PhotoPreviewContent(image, failed, retry, separatingHinges(), onBack, onEdit, onMosaic, onMochi, modifier)
 }
 
 /**
@@ -108,6 +130,8 @@ fun PhotoPreviewScreen(
 @Composable
 internal fun PhotoPreviewContent(
     image: ImageBitmap?,
+    failed: Boolean,
+    onRetry: () -> Unit,
     hinges: List<Rect>,
     onBack: () -> Unit,
     onEdit: () -> Unit,
@@ -126,7 +150,7 @@ internal fun PhotoPreviewContent(
             when {
                 split?.vertical == true -> {
                     Row {
-                        PreviewPhoto(image, Modifier.width(with(px) { split.first.toDp() }).fillMaxHeight())
+                        PreviewPhoto(image, failed, onRetry, Modifier.width(with(px) { split.first.toDp() }).fillMaxHeight())
                         Spacer(Modifier.width(with(px) { split.gap.toDp() }))
                         Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
                             ToolRow(row, onEdit, onMosaic, onMochi)
@@ -136,7 +160,7 @@ internal fun PhotoPreviewContent(
 
                 split != null -> {
                     Column {
-                        PreviewPhoto(image, Modifier.height(with(px) { split.first.toDp() }).fillMaxWidth())
+                        PreviewPhoto(image, failed, onRetry, Modifier.height(with(px) { split.first.toDp() }).fillMaxWidth())
                         Spacer(Modifier.height(with(px) { split.gap.toDp() }))
                         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
                             ToolRow(row, onEdit, onMosaic, onMochi)
@@ -146,7 +170,7 @@ internal fun PhotoPreviewContent(
 
                 else -> {
                     Column {
-                        PreviewPhoto(image, Modifier.weight(1f).fillMaxWidth())
+                        PreviewPhoto(image, failed, onRetry, Modifier.weight(1f).fillMaxWidth())
                         ToolRow(row, onEdit, onMosaic, onMochi)
                     }
                 }
@@ -158,10 +182,15 @@ internal fun PhotoPreviewContent(
 @Composable
 private fun PreviewPhoto(
     image: ImageBitmap?,
+    failed: Boolean,
+    onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.padding(16.dp), contentAlignment = Alignment.Center) {
-        if (image == null) return@Box
+        if (image == null) {
+            if (failed) PhotoLoadFailed(onRetry)
+            return@Box
+        }
         val shape = RoundedCornerShape(12.dp)
         Image(
             image,
@@ -280,7 +309,7 @@ private val MinHingePane = 253.dp
 @Preview
 @Composable
 private fun PhotoPreviewPreview() {
-    PhotoPreviewContent(null, emptyList(), {}, {}, {}, {})
+    PhotoPreviewContent(null, false, {}, emptyList(), {}, {}, {}, {})
 }
 
 /** The 320dp window: the third tool shows 64dp and the row scrolls. */
@@ -288,4 +317,27 @@ private fun PhotoPreviewPreview() {
 @Composable
 private fun ToolRowPreview() {
     ToolRow(rememberLazyListState(), {}, {}, {})
+}
+
+/** UX-058 (Figma 897:2852, 897:4443): the gallery's load failure message where the photo would be. */
+@Composable
+internal fun PhotoLoadFailed(
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // A short photo area or a large font scrolls the message, so `다시 시도` stays reachable.
+    EmptyMessage(
+        DesignRes.drawable.ic_photo_large,
+        stringResource(Res.string.photo_load_failed_title),
+        stringResource(Res.string.photo_load_failed_body),
+        modifier.verticalScroll(rememberScrollState()),
+    ) {
+        TextAction(DesignRes.drawable.ic_retry, stringResource(Res.string.editor_action_retry), onClick = onRetry)
+    }
+}
+
+@Preview
+@Composable
+private fun PhotoLoadFailedPreview() {
+    PhotoPreviewContent(null, true, {}, emptyList(), {}, {}, {}, {})
 }
