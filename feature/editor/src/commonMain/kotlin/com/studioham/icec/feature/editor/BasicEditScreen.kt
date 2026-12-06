@@ -79,6 +79,8 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.studioham.icec.designsystem.IcecColors
+import com.studioham.icec.designsystem.NavigationButton
+import com.studioham.icec.designsystem.NavigationIcon
 import com.studioham.icec.designsystem.Pretendard
 import com.studioham.icec.designsystem.ZoomState
 import com.studioham.icec.designsystem.fitRect
@@ -189,7 +191,7 @@ internal fun BasicEditContent(
                 .then(if (state.saving || state.exitDialog) Modifier.clearAndSetSemantics {} else Modifier)
                 .windowInsetsPadding(WindowInsets.safeDrawing),
         ) {
-            BackTopBar(Res.string.basic_edit_title, actions.onBack)
+            BackTopBar(Res.string.basic_edit_title, actions.onBack, useNativeGlass = !state.saving && !state.exitDialog)
             BoxWithConstraints(Modifier.weight(1f)) {
                 val width = maxWidth
                 val height = maxHeight
@@ -227,19 +229,26 @@ internal fun BackTopBar(
     title: StringResource,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    useNativeGlass: Boolean = true,
 ) {
     Box(modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-        Image(
-            painterResource(Res.drawable.ic_back),
+        NavigationButton(
+            onBack,
             stringResource(Res.string.back),
-            Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = 8.dp)
-                .size(48.dp)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onBack)
-                .padding(12.dp),
-        )
+            NavigationIcon.Back,
+            Modifier.align(Alignment.CenterStart).padding(start = 8.dp),
+            useNativeGlass,
+        ) { buttonModifier ->
+            Image(
+                painterResource(Res.drawable.ic_back),
+                stringResource(Res.string.back),
+                buttonModifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onBack)
+                    .padding(12.dp),
+            )
+        }
         BasicText(
             stringResource(title),
             Modifier.align(Alignment.Center).padding(horizontal = 58.dp).semantics { heading() },

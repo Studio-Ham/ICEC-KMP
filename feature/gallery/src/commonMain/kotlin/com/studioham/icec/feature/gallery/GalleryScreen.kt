@@ -46,29 +46,39 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studioham.icec.designsystem.ContentMaxWidth
 import com.studioham.icec.designsystem.IcecColors
+import com.studioham.icec.designsystem.NavigationButton
+import com.studioham.icec.designsystem.NavigationIcon
 import com.studioham.icec.designsystem.Pretendard
+import com.studioham.icec.designsystem.isLiquidGlassAvailable
 import com.studioham.icec.designsystem.resources.ic_retry
 import com.studioham.icec.feature.gallery.resources.Res
 import com.studioham.icec.feature.gallery.resources.gallery_back
@@ -211,44 +221,77 @@ private fun GalleryContent(
     val loaded = photos as? PhotosState.Loaded
     val showsGrid = loaded != null && (loaded.sections.isNotEmpty() || (!loaded.appendFailed && loaded.next != null))
     val limited = access == PhotoAccess.Limited
-    Column(modifier.fillMaxSize().background(Color.Black).windowInsetsPadding(WindowInsets.safeDrawing)) {
-        TopBar(count, onBack)
-        // UX-049, Figma 702:587: in Limited the banner sits above the Empty and LoadFailed messages.
-        if (limited && photos != PhotosState.Loading && !showsGrid) {
-            LimitedAccessBanner(onAllowClick, Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp))
-        }
-        Box(Modifier.fillMaxWidth().weight(1f), Alignment.Center) {
-            when {
-                !allowed -> {
-                    Message(Res.drawable.ic_photo_large, Res.string.gallery_permission_title, Res.string.gallery_permission_body) {
-                        TextAction(Res.drawable.ic_gear, Res.string.gallery_permission_allow, chevron = true, onClick = onAllowClick)
+    // iOS 26+ (Figma 854:514): the bar has no fill and floats over the grid, which scrolls under a dark fade.
+    val glass = isLiquidGlassAvailable
+    val density = LocalDensity.current
+    var barHeight by remember { mutableStateOf(56.dp) }
+    Box(modifier.fillMaxSize().background(Color.Black).windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Column(Modifier.fillMaxSize()) {
+            if (!glass) {
+                TopBar(count, onBack, glass = false)
+            } else if (!showsGrid) {
+                Spacer(Modifier.height(barHeight))
+            }
+            // UX-049, Figma 702:587: in Limited the banner sits above the Empty and LoadFailed messages.
+            if (limited && photos != PhotosState.Loading && !showsGrid) {
+                LimitedAccessBanner(onAllowClick, Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp))
+            }
+            Box(Modifier.fillMaxWidth().weight(1f), Alignment.Center) {
+                when {
+                    !allowed -> {
+                        Message(Res.drawable.ic_photo_large, Res.string.gallery_permission_title, Res.string.gallery_permission_body) {
+                            TextAction(Res.drawable.ic_gear, Res.string.gallery_permission_allow, chevron = true, onClick = onAllowClick)
+                        }
                     }
-                }
 
-                photos is PhotosState.LoadFailed -> {
-                    Message(Res.drawable.ic_photo_large, Res.string.gallery_load_failed_title, Res.string.gallery_load_failed_body) {
-                        TextAction(DesignRes.drawable.ic_retry, Res.string.gallery_retry, chevron = false, onClick = onRetryClick)
+                    photos is PhotosState.LoadFailed -> {
+                        Message(Res.drawable.ic_photo_large, Res.string.gallery_load_failed_title, Res.string.gallery_load_failed_body) {
+                            TextAction(DesignRes.drawable.ic_retry, Res.string.gallery_retry, chevron = false, onClick = onRetryClick)
+                        }
                     }
-                }
 
-                photos is PhotosState.Loaded && photos.sections.isEmpty() && photos.appendFailed -> {
-                    Message(Res.drawable.ic_photo_large, Res.string.gallery_load_failed_title, Res.string.gallery_load_failed_body) {
-                        TextAction(DesignRes.drawable.ic_retry, Res.string.gallery_retry, chevron = false, onClick = onLoadMore)
+                    photos is PhotosState.Loaded && photos.sections.isEmpty() && photos.appendFailed -> {
+                        Message(Res.drawable.ic_photo_large, Res.string.gallery_load_failed_title, Res.string.gallery_load_failed_body) {
+                            TextAction(DesignRes.drawable.ic_retry, Res.string.gallery_retry, chevron = false, onClick = onLoadMore)
+                        }
                     }
-                }
 
-                photos is PhotosState.Loaded && photos.sections.isEmpty() && photos.next == null -> {
-                    Message(Res.drawable.ic_photo_large, Res.string.gallery_empty_title, Res.string.gallery_empty_body)
-                }
+                    photos is PhotosState.Loaded && photos.sections.isEmpty() && photos.next == null -> {
+                        Message(Res.drawable.ic_photo_large, Res.string.gallery_empty_title, Res.string.gallery_empty_body)
+                    }
 
-                photos is PhotosState.Loaded && showsGrid -> {
-                    PhotoGrid(photos.sections, photos.next, onPhotoClick, onLoadMore, thumbnail, onAllowClick.takeIf { limited })
-                }
+                    photos is PhotosState.Loaded && showsGrid -> {
+                        PhotoGrid(
+                            photos.sections,
+                            photos.next,
+                            onPhotoClick,
+                            onLoadMore,
+                            thumbnail,
+                            onAllowClick.takeIf { limited },
+                            topInset = if (glass) barHeight else 0.dp,
+                        )
+                    }
 
-                else -> {
-                    Unit
+                    else -> {
+                        Unit
+                    }
                 }
             }
+        }
+        if (glass) {
+            TopBar(
+                count,
+                onBack,
+                glass = true,
+                Modifier
+                    .onSizeChanged { barHeight = with(density) { it.height.toDp() } }
+                    // The bar floats over the grid: it takes the taps on it, and VoiceOver reads it first.
+                    .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
+                    .semantics {
+                        isTraversalGroup = true
+                        traversalIndex = -1f
+                    },
+            )
         }
     }
 }
@@ -291,22 +334,42 @@ private fun LimitedAccessBanner(
 private fun TopBar(
     count: Int?,
     onBack: () -> Unit,
+    glass: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     Box(
-        Modifier
+        modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .background(IcecColors.StudioSlate)
-            .drawBehind { drawLine(IcecColors.Hairline, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) },
+            .drawBehind {
+                if (glass) {
+                    // Figma 854:579: black 92% at the top to clear, 48dp past the bar, over the scrolling photos.
+                    val height = size.height + GlassFade.toPx()
+                    drawRect(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.92f),
+                            0.55f to Color.Black.copy(alpha = 0.55f),
+                            1f to Color.Transparent,
+                            endY = height,
+                        ),
+                        size = Size(size.width, height),
+                    )
+                } else {
+                    drawRect(IcecColors.StudioSlate)
+                    drawLine(IcecColors.Hairline, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
+                }
+            },
     ) {
-        Box(
-            Modifier
-                .padding(start = 12.dp)
-                .size(48.dp)
-                .align(Alignment.CenterStart)
-                .clickable(role = Role.Button, onClick = onBack),
-            Alignment.Center,
-        ) { Image(painterResource(Res.drawable.ic_back), stringResource(Res.string.gallery_back)) }
+        NavigationButton(
+            onBack,
+            stringResource(Res.string.gallery_back),
+            NavigationIcon.Back,
+            Modifier.padding(start = 12.dp).align(Alignment.CenterStart),
+        ) { buttonModifier ->
+            Box(buttonModifier.size(48.dp).clickable(role = Role.Button, onClick = onBack), Alignment.Center) {
+                Image(painterResource(Res.drawable.ic_back), stringResource(Res.string.gallery_back))
+            }
+        }
         BasicText(
             stringResource(Res.string.gallery_title),
             Modifier.align(Alignment.Center).semantics { heading() },
@@ -339,6 +402,7 @@ private fun PhotoGrid(
     thumbnail: suspend (Photo, Int) -> ImageBitmap?,
     onAllowClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    topInset: Dp = 0.dp,
 ) {
     val gridState = rememberLazyGridState()
     val loadMore by rememberUpdatedState(onLoadMore)
@@ -364,7 +428,7 @@ private fun PhotoGrid(
             GridCells.Adaptive(120.dp),
             Modifier.fillMaxSize(),
             gridState,
-            PaddingValues(top = 12.dp, bottom = 96.dp),
+            PaddingValues(top = 12.dp + topInset, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -382,17 +446,22 @@ private fun PhotoGrid(
             }
         }
         if (sections.isEmpty()) return@Box
-        Box(
-            Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 16.dp, bottom = 24.dp)
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(IcecColors.StudioSlate)
-                .border(BorderStroke(1.dp, IcecColors.NeonLime), CircleShape)
-                .clickable(role = Role.Button) { scope.launch { gridState.animateScrollToItem(0) } },
-            Alignment.Center,
-        ) { Image(painterResource(Res.drawable.ic_arrow_up), stringResource(Res.string.gallery_scroll_top)) }
+        NavigationButton(
+            { scope.launch { gridState.animateScrollToItem(0) } },
+            stringResource(Res.string.gallery_scroll_top),
+            NavigationIcon.ScrollTop,
+            Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 24.dp),
+        ) { buttonModifier ->
+            Box(
+                buttonModifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(IcecColors.StudioSlate)
+                    .border(BorderStroke(1.dp, IcecColors.NeonLime), CircleShape)
+                    .clickable(role = Role.Button) { scope.launch { gridState.animateScrollToItem(0) } },
+                Alignment.Center,
+            ) { Image(painterResource(Res.drawable.ic_arrow_up), stringResource(Res.string.gallery_scroll_top)) }
+        }
     }
 }
 
@@ -553,3 +622,6 @@ private fun LimitedAccessBannerPreview() {
 private fun LimitedEmptyPreview() {
     GalleryContent(PhotoAccess.Limited, PhotosState.Loaded(emptyList(), total = 0), {}, {}, {}, {}, {}, { _, _ -> null })
 }
+
+/** How far the iOS 26 glass bar fade reaches below the bar (Figma 854:579 is 104dp tall). */
+private val GlassFade = 48.dp

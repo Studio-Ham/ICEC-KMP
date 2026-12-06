@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -69,9 +70,14 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.studioham.icec.designsystem.GlassAction
+import com.studioham.icec.designsystem.GlassSurface
 import com.studioham.icec.designsystem.IcecColors
+import com.studioham.icec.designsystem.NavigationButton
+import com.studioham.icec.designsystem.NavigationIcon
 import com.studioham.icec.designsystem.Pretendard
 import com.studioham.icec.designsystem.hingeSplit
+import com.studioham.icec.designsystem.isLiquidGlassAvailable
 import com.studioham.icec.designsystem.isSideBySide
 import com.studioham.icec.designsystem.rememberZoomState
 import com.studioham.icec.designsystem.separatingHinges
@@ -322,23 +328,32 @@ private fun TopBar(
 ) {
     Layout(
         {
-            Image(
-                painterResource(Res.drawable.ic_back),
+            NavigationButton(
+                { recording.requestBack(onIntent) },
                 stringResource(Res.string.back),
-                Modifier
-                    .padding(start = 8.dp)
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button) { recording.requestBack(onIntent) }
-                    .padding(12.dp),
-            )
+                NavigationIcon.Back,
+                Modifier.padding(start = 8.dp),
+                useNativeGlass = !state.exitDialog && recording?.preview == null,
+            ) { buttonModifier ->
+                Image(
+                    painterResource(Res.drawable.ic_back),
+                    stringResource(Res.string.back),
+                    buttonModifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button) { recording.requestBack(onIntent) }
+                        .padding(12.dp),
+                )
+            }
             BasicText(
                 stringResource(Res.string.mochi_title),
                 Modifier.semantics { heading() },
                 style = TextStyle(Color.White, 18.sp, FontWeight.Bold, fontFamily = Pretendard(), textAlign = TextAlign.Center),
             )
             Box(Modifier.padding(end = 8.dp)) {
-                recording?.let { MochiRecordingTopBarAction(it, state.imageLoaded) }
+                recording?.let {
+                    MochiRecordingTopBarAction(it, state.imageLoaded, useNativeGlass = !state.exitDialog && it.preview == null)
+                }
             }
         },
         modifier.fillMaxWidth().heightIn(min = 56.dp),
@@ -389,18 +404,35 @@ private fun StatusRow(
         }
         recording?.let { MochiRecordingElapsed(it, Modifier.padding(horizontal = 8.dp)) }
         if (state.toolMode == MochiToolMode.Mask) {
-            MochiIconButton(
-                Res.drawable.ic_mochi_undo,
-                Res.string.mochi_undo,
-                { onIntent(MochiIntent.UndoMask) },
-                enabled = state.canUndoMask,
-            )
-            MochiIconButton(
-                Res.drawable.ic_mochi_redo,
-                Res.string.mochi_redo,
-                { onIntent(MochiIntent.RedoMask) },
-                enabled = state.canRedoMask,
-            )
+            // iOS 26+ (Figma 854:4243): both buttons share one glass capsule.
+            val undo = stringResource(Res.string.mochi_undo)
+            val redo = stringResource(Res.string.mochi_redo)
+            GlassSurface(
+                listOf(
+                    GlassAction(undo, state.canUndoMask) { onIntent(MochiIntent.UndoMask) },
+                    GlassAction(redo, state.canRedoMask) { onIntent(MochiIntent.RedoMask) },
+                ),
+                useNativeGlass = !state.exitDialog && recording?.preview == null,
+                // ICEC-Design 2026-12-06: a 78.4 x 40 glass capsule inside the two 48dp buttons.
+                glassInset = HistoryGlassInset,
+            ) {
+                Row {
+                    MochiIconButton(
+                        Res.drawable.ic_mochi_undo,
+                        Res.string.mochi_undo,
+                        { onIntent(MochiIntent.UndoMask) },
+                        enabled = state.canUndoMask,
+                        iconSize = if (isLiquidGlassAvailable) GlassIconSize else 24.dp,
+                    )
+                    MochiIconButton(
+                        Res.drawable.ic_mochi_redo,
+                        Res.string.mochi_redo,
+                        { onIntent(MochiIntent.RedoMask) },
+                        enabled = state.canRedoMask,
+                        iconSize = if (isLiquidGlassAvailable) GlassIconSize else 24.dp,
+                    )
+                }
+            }
         }
     }
 }
@@ -454,6 +486,12 @@ private fun noticeMessage(notice: MochiNotice): StringResource =
 private val MinHingePane = 253.dp
 
 private val StatusRowHeight = 48.dp
+
+/** The undo and redo icons in the iOS glass capsule; 24dp read too large on glass (2026-12-05 TestFlight review). */
+private val GlassIconSize = 16.dp
+
+/** Insets of the undo-redo glass in its 96 x 48dp row: 78.4 x 40dp visible (ICEC-Design 2026-12-06). */
+private val HistoryGlassInset = DpSize(8.8.dp, 4.dp)
 
 /** The least room between the title and either side of the top bar. */
 private val TitleGap = 8.dp

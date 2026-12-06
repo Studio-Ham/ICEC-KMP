@@ -89,10 +89,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.studioham.icec.designsystem.GlassSurface
 import com.studioham.icec.designsystem.IcecColors
+import com.studioham.icec.designsystem.NavigationButton
+import com.studioham.icec.designsystem.NavigationIcon
 import com.studioham.icec.designsystem.Pretendard
+import com.studioham.icec.designsystem.SystemConfirmDialog
 import com.studioham.icec.designsystem.ZoomState
 import com.studioham.icec.designsystem.fitRect
+import com.studioham.icec.designsystem.isLiquidGlassAvailable
 import com.studioham.icec.designsystem.isTwoPane
 import com.studioham.icec.designsystem.rememberZoomState
 import com.studioham.icec.designsystem.zoomable
@@ -204,7 +209,7 @@ internal fun EditorContent(
                 .then(if (state.saving || state.exitDialog) Modifier.clearAndSetSemantics {} else Modifier)
                 .windowInsetsPadding(WindowInsets.safeDrawing),
         ) {
-            TopBar(state.faces.size, state.selected.size, actions.onBack)
+            TopBar(state.faces.size, state.selected.size, actions.onBack, useNativeGlass = !state.saving && !state.exitDialog)
             if (twoPane) {
                 // #34: photo on the left, controls on the right (320–360dp).
                 Row(Modifier.weight(1f)) {
@@ -243,25 +248,34 @@ private fun TopBar(
     detected: Int,
     selected: Int,
     onBack: () -> Unit,
+    useNativeGlass: Boolean,
 ) {
+    // iOS 26+ (Figma 854:3364): no bar fill or hairline; the counter floats in a glass capsule.
+    val glass = isLiquidGlassAvailable
     Box(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 57.dp)
-            .background(BarFill)
+            .then(if (glass) Modifier else Modifier.background(BarFill))
             .padding(bottom = 1.dp),
     ) {
-        Image(
-            painterResource(Res.drawable.ic_arrow_back),
+        NavigationButton(
+            onBack,
             stringResource(Res.string.back),
-            Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = 8.dp)
-                .size(48.dp)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onBack)
-                .padding(16.dp),
-        )
+            NavigationIcon.BackArrow,
+            Modifier.align(Alignment.CenterStart).padding(start = 8.dp),
+            useNativeGlass,
+        ) { buttonModifier ->
+            Image(
+                painterResource(Res.drawable.ic_arrow_back),
+                stringResource(Res.string.back),
+                buttonModifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onBack)
+                    .padding(16.dp),
+            )
+        }
         val counter = stringResource(Res.string.editor_counter, detected, selected)
         val label = stringResource(Res.string.editor_counter_label, detected, selected)
         val styledLabel =
@@ -280,19 +294,25 @@ private fun TopBar(
                     selectedStart + selectedDigits.length,
                 )
             }
-        BasicText(
-            styledLabel,
-            Modifier.align(Alignment.Center).padding(horizontal = 56.dp).clearAndSetSemantics { contentDescription = counter },
-            style = CounterStyle.copy(textAlign = TextAlign.Center),
-        )
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(1.dp)
-                .offset(y = 1.dp)
-                .background(IcecColors.Hairline),
-        )
+        GlassSurface(emptyList(), Modifier.align(Alignment.Center).padding(horizontal = 56.dp), useNativeGlass) {
+            BasicText(
+                styledLabel,
+                Modifier
+                    .then(if (glass) Modifier.padding(horizontal = 14.dp, vertical = 10.5.dp) else Modifier)
+                    .clearAndSetSemantics { contentDescription = counter },
+                style = CounterStyle.copy(textAlign = TextAlign.Center),
+            )
+        }
+        if (!glass) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .offset(y = 1.dp)
+                    .background(IcecColors.Hairline),
+            )
+        }
     }
 }
 
@@ -515,6 +535,18 @@ internal fun BoxScope.ExitDialog(
     onStay: () -> Unit,
     body: StringResource = Res.string.editor_exit_body,
 ) {
+    // UX-057: iOS 26 asks with the system alert, same title, body and actions; `나가기` is the destructive one.
+    if (isLiquidGlassAvailable) {
+        SystemConfirmDialog(
+            stringResource(Res.string.editor_exit_title),
+            stringResource(body),
+            stringResource(Res.string.editor_exit_leave),
+            stringResource(Res.string.editor_exit_stay),
+            onLeave,
+            onStay,
+        )
+        return
+    }
     val shape = RoundedCornerShape(16.dp)
     Box(
         Modifier

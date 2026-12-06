@@ -60,9 +60,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.studioham.icec.designsystem.GlassAction
+import com.studioham.icec.designsystem.GlassSurface
 import com.studioham.icec.designsystem.IcecColors
 import com.studioham.icec.designsystem.Pretendard
 import com.studioham.icec.designsystem.hingeSplit
+import com.studioham.icec.designsystem.isLiquidGlassAvailable
 import com.studioham.icec.designsystem.separatingHinges
 import com.studioham.icec.feature.editor.resources.Res
 import com.studioham.icec.feature.editor.resources.ic_mosaic
@@ -233,15 +236,22 @@ private fun ToolItem(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
-            Modifier
-                .size(ToolCircle)
-                .clip(CircleShape)
-                .background(ToolCircleFill)
-                .border(1.2.dp, ToolCircleStroke, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(painterResource(icon), null, Modifier.size(24.dp), colorFilter = ColorFilter.tint(Color.White))
+        // iOS 26+ (Figma 854:1315): the circle is native glass that taps like the item; the name below stays Compose.
+        GlassSurface(listOf(GlassAction(null, onClick = onClick)), Modifier.size(ToolCircle)) {
+            Box(
+                Modifier
+                    .size(ToolCircle)
+                    .then(
+                        if (isLiquidGlassAvailable) {
+                            Modifier
+                        } else {
+                            Modifier.clip(CircleShape).background(ToolCircleFill).border(1.2.dp, ToolCircleStroke, CircleShape)
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(painterResource(icon), null, Modifier.size(24.dp), colorFilter = ColorFilter.tint(Color.White))
+            }
         }
         BasicText(
             stringResource(label),

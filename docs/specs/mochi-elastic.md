@@ -5,7 +5,7 @@
 > 관련 요구사항: [Wiki 기능 명세](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/docs/mochi-elastic/planning/mochi-deformation/feature-spec.md) · [Wiki UI·UX 명세](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/docs/mochi-elastic/planning/mochi-deformation/ui-ux-spec.md) · Figma `674:2`
 > 요구사항 상태: Wiki 문서는 브랜치 `docs/mochi-elastic`에 있습니다. 2026-12-02 사용자가 TestFlight `1.2.0(12)`를 실기기에서 확인한 뒤 승인했습니다. Wiki 정책 제안 2건은 `반영됨`입니다([Wiki 승인 기록](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/docs/mochi-elastic/planning/mochi-deformation/feature-spec.md#user-approval-2026-12-02)). Figma `674:2` 2차 초안(`727:719`~`727:980`, `734:785`)도 승인했습니다. Figma 프레임 이름의 `[승인]` 표시는 아직 적용 전입니다.
 > 관련 결정: 사용자 확정 규칙 6개(2026-12-01) · Wiki 기능 명세 1.5절 최신 승인 범위(2026-12-02, `AC-20`·`AC-21`) · 2026-12-02 실기기 테스트 후 사용자 결정 7건(`1.2.0(11)` → build 12) · `Q1`~`Q5`(2026-12-02 사용자 승인, `Q2`는 결정 6으로 대체) · [UX-050](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/docs/mochi-elastic/docs/policies/ux-decisions.md#ux-050)~[UX-055](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/docs/mochi-elastic/docs/policies/ux-decisions.md#ux-055)(2026-12-02) · [UX-003](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-003), [UX-005](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-005), [UX-006](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-006), [UX-032](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-032), [UX-034](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-034), [UX-040](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-040), [ADR-0006](../adr/0006-mochi-elastic-architecture.md), [ADR-0007](../adr/0007-mochi-region-front-layer.md), [ADR-0008](../adr/0008-mochi-clip-save-and-share.md)
-> 최종 검토일: 2026-12-02
+> 최종 검토일: 2026-12-06
 
 ## 목적
 
@@ -388,6 +388,8 @@ Intent 차단 규칙은 다음과 같습니다(`Δ7`).
 안내는 기존 비차단 Snackbar 규칙(4초, 동시 1개, 새 안내가 이전 안내를 대체, `LiveRegionMode.Polite`)을 따릅니다. 예외로 `PaintAreaFirst`는 `hasGrabbableMask`가 참이 되면(브러시, 얼굴 결과, `중앙 영역 칠하기`) 4초를 기다리지 않고 바로 닫습니다. Snackbar 위치는 [Wiki UI·UX 명세 안내 Snackbar 절](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/docs/mochi-elastic/planning/mochi-deformation/ui-ux-spec.md#notice)을 따릅니다. 이전 초안의 하단 `92dp` 위치는 저장 버튼 기준이었으므로 쓰지 않습니다.
 
 ## 플랫폼 차이
+
+iOS 26 이상은 네이티브 화면 이동 셸을 씁니다([ADR-0009](../adr/0009-ios-native-navigation-shell.md)). MochiEdit의 가장자리 스와이프는 뒤로가기와 같습니다. 칠한 영역이나 활성 녹화가 있으면 시스템 확인 창을 엽니다. 화면 전체 스와이프는 차단합니다. 영상 결과의 `닫기`와 뒤로가기는 영상 저장 중 차단합니다([UX-057](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-057)).
 
 | 항목 | Android | iOS |
 | --- | --- | --- |

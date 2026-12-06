@@ -3,7 +3,7 @@
 > 상태: Accepted
 > SSOT: Git Repository
 > 원본: [Architecture v1](overview.md)
-> 최종 검토일: 2026-12-02
+> 최종 검토일: 2026-12-06
 
 ICEC는 프로젝트 규모에 맞는 목적 중심 모듈화를 사용합니다.
 
@@ -32,9 +32,9 @@ platform/
 ## 책임
 
 - `androidApp`: Android 진입점(`MainActivity`, 매니페스트, applicationId). Android 플랫폼 구현을 만들어 `composeApp`의 앱 그래프에 넘기고 `App()`을 호출합니다([ADR-0002](../adr/0002-android-app-module.md)). MP4 시스템 공유용 `androidx.core.content.FileProvider`(`${applicationId}.fileprovider`, `res/xml/mochi_share_paths.xml`)와 API 28 이하 저장 권한(`WRITE_EXTERNAL_STORAGE`)을 매니페스트에 선언합니다([ADR-0008](../adr/0008-mochi-clip-save-and-share.md), `Accepted`).
-- `composeApp`: 공통 UI 진입점(`App()`), iOS 프레임워크, 공통 back stack과 전체 의존성 조립.
+- `composeApp`: 공통 UI 진입점(`App()`), iOS 프레임워크, 공통 back stack과 전체 의존성 조립. `iosMain`은 iOS 26 이상의 `UINavigationController` 셸(`NativeNavigationShell`)을 소유합니다. UIKit 화면 이동 타입은 이 패키지 밖으로 나가지 않습니다([ADR-0009](../adr/0009-ios-native-navigation-shell.md)).
 - `iosApp`: iOS 진입점 Xcode 프로젝트. `composeApp` 프레임워크를 링크합니다.
-- `core/designsystem`: Compose로 표현되는 디자인 토큰과 재사용 컴포넌트 계약.
+- `core/designsystem`: Compose로 표현되는 디자인 토큰과 재사용 컴포넌트 계약. iOS 26 유리(`NavigationButton`, `GlassSurface`)와 시스템 확인 창(`SystemConfirmDialog`)의 UIKit 구현은 `iosMain`에 둡니다.
 - `core/ui`: 여러 feature에서 실제로 공유하는 UI 기반 요소.
 - `core/model`: 플랫폼 독립 공통 모델.
 - `feature/*`: 기능별 화면, `Action`, `UiState`, `Effect`, ViewModel과 UI 로직.
