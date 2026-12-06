@@ -41,7 +41,10 @@
 
 - `feature/editor`의 `com.studioham.icec.feature.editor.mochi` 패키지가 `MochiEditScreen`과 `MochiEditViewModel`을 제공합니다([ADR-0006](../adr/0006-mochi-elastic-architecture.md)).
 - 팔레트의 `모찌`는 팔레트 위에 `Route.MochiEdit(photoId)`를 `push`합니다.
-- 녹화 결과 오버레이가 열려 있으면 시스템 뒤로가기가 먼저 결과를 닫고 임시 클립을 삭제합니다. 이미 사진 보관함에 저장한 사본은 유지합니다.
+- 녹화 결과 오버레이가 열려 있으면 뒤로가기는 다음과 같습니다([UX-059](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-059), Figma `902:2231`).
+  - iOS 스와이프는 아무 일도 하지 않습니다. 결과는 `닫기`로만 닫습니다. 처리기는 켜 둔 채 무시하므로 스와이프가 화면 이동 호스트로 넘어가지 않습니다.
+  - Android 시스템 뒤로가기는 `닫기`와 같습니다. 저장하지 않은 클립이면 `녹화한 영상을 삭제할까요?` 확인 창(`MochiRecordingController.askingDiscard`)을 엽니다. `삭제`는 결과를 닫고 임시 클립을 삭제합니다. `계속 보기`와 다시 누른 뒤로가기는 확인 창만 닫습니다.
+  - 사진 보관함에 저장한 뒤에는 Android 뒤로가기가 확인 없이 결과를 닫습니다. 저장한 사본은 유지합니다. 저장 중에는 막습니다.
 - 그 밖의 상태에서 칠한 영역(`hasRawMask`)이 있거나 녹화가 준비·진행·마무리 중이면 상단·시스템 뒤로가기가 공용 `ExitDialog`(`mochi_exit_body`)를 엽니다. `나가기`는 녹화를 중단·삭제하고 `MochiEdit`를 `pop`해 팔레트로 돌아갑니다. `계속 편집`은 Dialog만 닫고 녹화를 유지합니다.
 - 칠한 영역과 활성 녹화가 모두 없으면 상단·시스템 뒤로가기가 Dialog 없이 즉시 `MochiEdit`를 `pop`합니다. 사용자는 팔레트로 돌아갑니다.
 - `MochiEditScreen(viewModel, onExit, modifier)`는 정지 이미지 저장·설정 콜백을 받지 않으며 `Route.Result`로 이동하지 않습니다. 녹화 결과 오버레이의 MP4 저장과 시스템 공유는 화면 내부의 `MochiRecordingController`·`MochiClipActions`와 `rememberMochiClipExporter()`가 처리합니다.

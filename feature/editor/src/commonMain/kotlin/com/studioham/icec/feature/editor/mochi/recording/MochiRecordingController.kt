@@ -230,6 +230,31 @@ internal class MochiRecordingController(
     /** True while the clip saves to the photo library; Close and back wait for it (UX-057). */
     val savingClip get() = clipActions?.save == MochiClipSave.Saving
 
+    /** Android back on an unsaved clip asks before it deletes the clip (UX-059). */
+    var askingDiscard by mutableStateOf(false)
+        private set
+
+    /**
+     * Android back on the result (UX-059): a saved clip closes at once, a clip that saves waits, and an unsaved clip asks
+     * first. Back while it asks only closes the question.
+     */
+    fun requestClosePreview() {
+        when {
+            askingDiscard -> askingDiscard = false
+            clipActions?.save == MochiClipSave.Saved -> closePreview()
+            !savingClip -> askingDiscard = true
+        }
+    }
+
+    fun confirmDiscard() {
+        askingDiscard = false
+        closePreview()
+    }
+
+    fun keepPreview() {
+        askingDiscard = false
+    }
+
     /**
      * Close and back: releases the player and deletes the temporary clip. A saved copy stays in the photo library.
      * Does nothing while the clip saves (UX-057).
@@ -243,6 +268,7 @@ internal class MochiRecordingController(
         playback.close()
         preview = null
         clipActions = null
+        askingDiscard = false
         phase = MochiRecordingPhase.Idle
     }
 
