@@ -76,7 +76,7 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'generic
 
 ### iOS UI 테스트
 
-`iosAppUITests`는 Home → Gallery → 도구 팔레트 → Editor 또는 기본 편집 → Result 흐름과 도구 팔레트 → 모찌 탄성 복원 흐름을 XCUITest로 확인합니다. 테스트 전에 얼굴 3개가 있는 사진을 시뮬레이터에 넣고 사진 권한을 초기화합니다.
+`iosAppUITests`는 Home → Gallery → 도구 팔레트 → Editor 또는 기본 편집 → Result 흐름과 도구 팔레트 → 모찌 탄성 복원 흐름을 XCUITest로 확인합니다. 테스트 전에 얼굴 3개가 있는 사진을 시뮬레이터에 넣고 사진 권한을 초기화합니다. 테스트는 갤러리 맨 앞에서 이번 실행이 저장한 사진 수만큼 건너뛴 위치를 픽스처로 봅니다. 이전 실행이 저장한 사진이 남아 있으면 다른 사진을 열어 실패합니다. 그래서 다시 실행하기 전에 시뮬레이터를 초기화(`xcrun simctl erase <udid>`)하고 픽스처(`platform/face-detection/fixtures/three-faces.jpg`)만 넣습니다.
 
 ```shell
 xcrun simctl addmedia <udid> <faces3.jpg>
