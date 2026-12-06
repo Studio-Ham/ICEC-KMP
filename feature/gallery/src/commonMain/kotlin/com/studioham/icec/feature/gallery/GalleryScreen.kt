@@ -73,12 +73,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.studioham.icec.designsystem.ContentMaxWidth
+import com.studioham.icec.designsystem.EmptyMessage
 import com.studioham.icec.designsystem.IcecColors
 import com.studioham.icec.designsystem.NavigationButton
 import com.studioham.icec.designsystem.NavigationIcon
 import com.studioham.icec.designsystem.Pretendard
+import com.studioham.icec.designsystem.TextAction
 import com.studioham.icec.designsystem.isLiquidGlassAvailable
+import com.studioham.icec.designsystem.resources.ic_chevron
+import com.studioham.icec.designsystem.resources.ic_photo_large
 import com.studioham.icec.designsystem.resources.ic_retry
 import com.studioham.icec.feature.gallery.resources.Res
 import com.studioham.icec.feature.gallery.resources.gallery_back
@@ -106,9 +109,7 @@ import com.studioham.icec.feature.gallery.resources.gallery_title
 import com.studioham.icec.feature.gallery.resources.ic_alert
 import com.studioham.icec.feature.gallery.resources.ic_arrow_up
 import com.studioham.icec.feature.gallery.resources.ic_back
-import com.studioham.icec.feature.gallery.resources.ic_chevron
 import com.studioham.icec.feature.gallery.resources.ic_gear
-import com.studioham.icec.feature.gallery.resources.ic_photo_large
 import com.studioham.icec.media.Photo
 import com.studioham.icec.media.PhotoAccess
 import kotlinx.coroutines.delay
@@ -239,25 +240,46 @@ private fun GalleryContent(
             Box(Modifier.fillMaxWidth().weight(1f), Alignment.Center) {
                 when {
                     !allowed -> {
-                        Message(Res.drawable.ic_photo_large, Res.string.gallery_permission_title, Res.string.gallery_permission_body) {
-                            TextAction(Res.drawable.ic_gear, Res.string.gallery_permission_allow, chevron = true, onClick = onAllowClick)
+                        EmptyMessage(
+                            DesignRes.drawable.ic_photo_large,
+                            stringResource(Res.string.gallery_permission_title),
+                            stringResource(Res.string.gallery_permission_body),
+                        ) {
+                            TextAction(
+                                Res.drawable.ic_gear,
+                                stringResource(Res.string.gallery_permission_allow),
+                                trailing = DesignRes.drawable.ic_chevron,
+                                onClick = onAllowClick,
+                            )
                         }
                     }
 
                     photos is PhotosState.LoadFailed -> {
-                        Message(Res.drawable.ic_photo_large, Res.string.gallery_load_failed_title, Res.string.gallery_load_failed_body) {
-                            TextAction(DesignRes.drawable.ic_retry, Res.string.gallery_retry, chevron = false, onClick = onRetryClick)
+                        EmptyMessage(
+                            DesignRes.drawable.ic_photo_large,
+                            stringResource(Res.string.gallery_load_failed_title),
+                            stringResource(Res.string.gallery_load_failed_body),
+                        ) {
+                            TextAction(DesignRes.drawable.ic_retry, stringResource(Res.string.gallery_retry), onClick = onRetryClick)
                         }
                     }
 
                     photos is PhotosState.Loaded && photos.sections.isEmpty() && photos.appendFailed -> {
-                        Message(Res.drawable.ic_photo_large, Res.string.gallery_load_failed_title, Res.string.gallery_load_failed_body) {
-                            TextAction(DesignRes.drawable.ic_retry, Res.string.gallery_retry, chevron = false, onClick = onLoadMore)
+                        EmptyMessage(
+                            DesignRes.drawable.ic_photo_large,
+                            stringResource(Res.string.gallery_load_failed_title),
+                            stringResource(Res.string.gallery_load_failed_body),
+                        ) {
+                            TextAction(DesignRes.drawable.ic_retry, stringResource(Res.string.gallery_retry), onClick = onLoadMore)
                         }
                     }
 
                     photos is PhotosState.Loaded && photos.sections.isEmpty() && photos.next == null -> {
-                        Message(Res.drawable.ic_photo_large, Res.string.gallery_empty_title, Res.string.gallery_empty_body)
+                        EmptyMessage(
+                            DesignRes.drawable.ic_photo_large,
+                            stringResource(Res.string.gallery_empty_title),
+                            stringResource(Res.string.gallery_empty_body),
+                        )
                     }
 
                     photos is PhotosState.Loaded && showsGrid -> {
@@ -321,10 +343,11 @@ private fun LimitedAccessBanner(
         )
         TextAction(
             null,
-            Res.string.gallery_limited_allow_all,
-            chevron = false,
-            Modifier.semantics { contentDescription = description },
-            onAllowClick,
+            stringResource(Res.string.gallery_limited_allow_all),
+            Modifier.semantics {
+                contentDescription = description
+            },
+            onClick = onAllowClick,
         )
     }
 }
@@ -510,64 +533,6 @@ private fun PhotoTile(
 }
 
 /** PermissionRequired (316:2477), Empty (316:2506), LoadFailed (340:294). */
-@Composable
-private fun Message(
-    icon: DrawableResource,
-    title: StringResource,
-    body: StringResource,
-    action: @Composable () -> Unit = {},
-) {
-    Column(Modifier.widthIn(max = ContentMaxWidth), horizontalAlignment = Alignment.CenterHorizontally) {
-        Image(painterResource(icon), null)
-        Spacer(Modifier.height(16.dp))
-        BasicText(
-            stringResource(title),
-            Modifier.semantics { heading() },
-            style =
-                TextStyle(
-                    Color.White,
-                    18.sp,
-                    FontWeight.Bold,
-                    fontFamily = Pretendard(),
-                    letterSpacing = (-0.45).sp,
-                    lineHeight = 27.sp,
-                ),
-        )
-        BasicText(
-            stringResource(body),
-            style = TextStyle(IcecColors.MutedSlate, 14.sp, fontFamily = Pretendard(), lineHeight = 22.75.sp, textAlign = TextAlign.Center),
-        )
-        Spacer(Modifier.height(12.dp))
-        action()
-    }
-}
-
-@Composable
-private fun TextAction(
-    icon: DrawableResource?,
-    label: StringResource,
-    chevron: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(role = Role.Button, onClick = onClick)
-            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        Arrangement.spacedBy(6.dp),
-        Alignment.CenterVertically,
-    ) {
-        if (icon != null) Image(painterResource(icon), null, Modifier.size(16.dp), colorFilter = ColorFilter.tint(IcecColors.NeonLime))
-        BasicText(
-            stringResource(label),
-            style = TextStyle(IcecColors.NeonLime, 14.sp, FontWeight.Medium, fontFamily = Pretendard(), lineHeight = 21.sp),
-        )
-        if (chevron) Image(painterResource(Res.drawable.ic_chevron), null, Modifier.size(16.dp))
-    }
-}
-
 @Composable
 private fun countText(count: Int): String = pluralStringResource(Res.plurals.gallery_count, count, count.withThousands())
 

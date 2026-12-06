@@ -72,7 +72,7 @@
 | 저장 권한 없음 | Snackbar `사진 저장 권한 허용이 필요합니다`와 `권한 설정`(`316:3747`). 설정 화면을 엽니다 |
 | 원본 읽기·렌더링·인코딩·그 밖의 저장 실패 | Snackbar `이미지 처리에 실패했습니다.`와 `다시 시도`(`316:3897`) |
 
-저장에 실패하면 저장 중 화면을 닫고 선택을 유지합니다(UX-016). Snackbar는 4초 뒤 사라집니다. 이탈 확인 Dialog가 열려 있으면 Snackbar를 숨기고 저장·Snackbar 동작을 무시합니다. 4초 타이머는 계속 진행합니다. 그래서 저장 중과 이탈 Dialog가 함께 열리지 않습니다.
+저장에 실패하면 저장 중 화면을 닫고 선택을 유지합니다(UX-016). Snackbar는 사진 영역 아래쪽, 얼굴 선택 영역 위 8dp에 표시합니다. 얼굴 칩을 가리지 않습니다([UX-058](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-058)). Snackbar는 4초 뒤 사라집니다. 이탈 확인 Dialog가 열려 있으면 Snackbar를 숨기고 저장·Snackbar 동작을 무시합니다. 4초 타이머는 계속 진행합니다. 그래서 저장 중과 이탈 Dialog가 함께 열리지 않습니다.
 
 ## 플랫폼 차이
 

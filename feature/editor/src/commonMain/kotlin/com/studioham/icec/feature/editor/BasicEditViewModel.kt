@@ -21,6 +21,8 @@ import kotlinx.coroutines.withContext
 data class BasicEditState(
     /** The upright original scaled down for the screen; null until loaded or when it cannot be read. */
     val image: ImageBitmap? = null,
+    /** The photo could not be read: the screen shows the failure and `다시 시도` (UX-058). */
+    val loadFailed: Boolean = false,
     val edit: BasicEdit = BasicEdit(),
     val exitDialog: Boolean = false,
     val saving: Boolean = false,
@@ -52,6 +54,16 @@ class BasicEditViewModel(
     val effects: Flow<BasicEditEffect> = _effects.receiveAsFlow()
 
     init {
+        load()
+    }
+
+    /** UX-058: reads the same photo again after a failure. */
+    fun onRetryLoad() {
+        _state.update { it.copy(loadFailed = false) }
+        load()
+    }
+
+    private fun load() {
         // The preview comes from original() so it has exactly the save's orientation and shape.
         viewModelScope.launch {
             val image =
@@ -63,7 +75,7 @@ class BasicEditViewModel(
                 } catch (_: Exception) {
                     null
                 }
-            _state.update { it.copy(image = image) }
+            _state.update { it.copy(image = image, loadFailed = image == null) }
         }
     }
 

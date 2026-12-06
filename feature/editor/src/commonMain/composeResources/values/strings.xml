@@ -73,4 +73,7 @@
     <string name="mochi_zoom_value">%1$sx</string>
     <!-- Slider values; Compose resources only replace %1$d, so the percent sign stays single. -->
     <string name="mochi_percent">%1$d%</string>
+    <!-- UX-058: the photo of the tool palette or basic edit cannot be read. -->
+    <string name="photo_load_failed_title">Couldn’t load the photo</string>
+    <string name="photo_load_failed_body">Please try again in a moment.</string>
 </resources>
