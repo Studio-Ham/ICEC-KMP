@@ -263,9 +263,9 @@ internal fun MochiRecordingElapsed(
  * Figma 727:945 / 727:980, the Result (81:3156) pattern: a header, the clip in a card of the photo's [aspect], the
  * time, then the primary `재생`/`일시정지`/`다시 보기`, `저장` and `공유` side by side, and the secondary `닫기`. A
  * two-pane window puts the clip on the left and the rest in a 340dp column. Show it as a full-size sibling above the
- * editor, outside the recorded photo, so the editor keeps its zoom and editing state. `닫기` and Back go through
+ * editor, outside the recorded photo, so the editor keeps its zoom and editing state. `닫기` goes through
  * closePreview(), which deletes the temporary clip and returns to the same edit; a saved copy stays in the photo
- * library. A save or share failure shows for 4 seconds in the notice style at the bottom of the clip.
+ * library. An iOS swipe does nothing here; Android back asks first for an unsaved clip (UX-059). A save or share failure shows for 4 seconds in the notice style at the bottom of the clip.
  */
 @Composable
 internal fun MochiRecordingResult(

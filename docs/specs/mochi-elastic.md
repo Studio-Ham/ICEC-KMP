@@ -336,7 +336,7 @@ Intent 차단 규칙은 다음과 같습니다(`Δ7`).
 - `당기기`에서 첫 손가락이 아무것도 잡지 못하면 그 터치 흐름은 핀치 줌·팬입니다. 모든 손가락을 뗄 때까지 새 잡기를 시작하지 않습니다.
 - 캔버스 좌우 여백은 `max(systemGestures, 16dp)`입니다.
 - `OnBackground`는 `clearActiveDeformImmediate()`와 스트로크 취소를 실행합니다. 마스크, Undo/Redo, 모드, `ZoomState`는 유지합니다.
-- 녹화 생명주기(`MochiRecordingController`): `onPause`는 활성 녹화 시도(`Preparing`·`Recording`·`Finalizing`)만 취소하고 열린 결과 오버레이의 재생은 일시정지합니다. 그래서 시스템 공유 시트나 권한 창이 떠도 결과 화면이 닫히지 않습니다. 결과 `닫기`, 시스템 뒤로가기, 이탈 `나가기`와 화면 폐기(`onDispose`)는 임시 클립을 삭제합니다. 이미 사진 보관함에 저장한 사본은 유지합니다.
+- 녹화 생명주기(`MochiRecordingController`): `onPause`는 활성 녹화 시도(`Preparing`·`Recording`·`Finalizing`)만 취소하고 열린 결과 오버레이의 재생은 일시정지합니다. 그래서 시스템 공유 시트나 권한 창이 떠도 결과 화면이 닫히지 않습니다. 결과 `닫기`, Android 뒤로가기 확인 창의 `삭제`, 이탈 `나가기`와 화면 폐기(`onDispose`)는 임시 클립을 삭제합니다. iOS 스와이프는 결과를 닫지 않습니다(UX-059). 이미 사진 보관함에 저장한 사본은 유지합니다.
 - 녹화 UI와 결과 내보내기(`MochiRecordingUi`, `MochiClipActions`): 녹화 중 경과 라벨(`mochi_recording_elapsed`)은 시간(`%1$s`, 예: `00:12`)만 표시하고 `무음`/`Silent`는 표시하지 않습니다(결정 5). 결과 오버레이 제목은 `녹화 완료`/`Recording complete`이며 부제는 없습니다(결정 1). `저장`(`mochi_recording_save`) 성공 후 버튼은 `저장됨`/`Saved`(`mochi_recording_saved`) 비활성 상태(`#161616` 채움, `1dp` `#333333` 테두리, `#A8A8A8` 내용)로 바뀝니다(결정 2). `공유`(`mochi_recording_share`)는 OS 시스템 공유 시트를 엽니다(결정 4).
 - Cold Start는 세션을 복원하지 않습니다(`UX-034`).
 
@@ -430,7 +430,7 @@ iOS 26 이상은 네이티브 화면 이동 셸을 씁니다([ADR-0009](../adr/0
 | `MochiRestPixelTest` (정지 픽셀 비교) | `feature/editor` `iosTest` | 같은 사진을 잡기 전과 정착 후 오프스크린으로 그린 픽셀이 바이트 단위로 같음. 당긴 동안은 앞 레이어가 픽셀을 바꿈 | AC-05, AC-21 |
 | `IosPhotoDecodeTest` | `platform/media` `iosTest` | 부분 알파 보존, 불투명 표시, 방향 보정 후 알파 유지, `requestsFullSize` | AC-12 |
 | `testMochiEditFlow` | `iosAppUITests` | 팔레트 `Mochi` → 빈 마스크 캔버스 설명 → 비활성 `Pull` 탭 안내 → 얼굴 자동 선택 → `Pull` 전환 → 드래그·놓기 → 같은 점 재잡기 → 핀치 → `Back` 후 `ExitDialog` `Leave` → 팔레트 | AC-01, AC-02, AC-06, AC-08, AC-10, AC-11 |
-| `testMochiRecordingKeepsZoom` | `iosAppUITests` | 격자 사진을 보관함 최신 항목으로 두고 녹화 시작 → 1배 프레임 → 핀치 줌 → 확대 프레임 → 종료 후 결과 화면(`Recording complete`, `Save`, `Share`) 확인. 임시 클립을 `tmp/mochi-recordings`에 남겨 프레임 검사에 사용 | AC-23 (결정 1~4) |
+| `testMochiRecordingKeepsZoom` | `iosAppUITests` | 격자 사진을 보관함 최신 항목으로 두고 녹화 시작 → 1배 프레임 → 핀치 줌 → 확대 프레임 → 종료 후 결과 화면(`Recording complete`, `Save`, `Share`) 확인. 가장자리 스와이프 뒤에도 결과 화면 유지(UX-059). 임시 클립을 `tmp/mochi-recordings`에 남겨 프레임 검사에 사용 | AC-23 (결정 1~4) |
 | Android API 27 에뮬레이터 수동 확인 | 로컬 | 칠하기 오버레이 표시, 당기기·반동, 크래시 0건, 경계 줄 | AC-17 (`NOT VERIFIED`) |
 | 기기 프레임 측정 | 로컬 | 60/120Hz `p95` 프레임 시간, 유휴 `0fps`, 실제 표시 정점의 반동 시각과 재잡기·자리 넘김 이동량. 검출 중 줌·팬과 TalkBack/VoiceOver 당김도 확인 | AC-05, AC-06, AC-08, AC-10, AC-14, AC-17 (`NOT VERIFIED`) |
 

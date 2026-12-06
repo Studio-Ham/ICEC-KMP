@@ -95,7 +95,7 @@ xcrun xcresulttool export attachments --path build/ui.xcresult --output-path bui
 - `testFullFlow`: Home → Gallery → 팔레트 `Mosaic` → Editor → Result 전체 흐름과 얼굴 선택 저장, `Home` 버튼 복귀를 확인합니다.
 - `testBasicEditFlow`: 팔레트 `Edit` → 기본 편집을 확인합니다. 변경 없이 `Done`을 눌러 새 사진을 저장하고(D2) `Edit again`으로 돌아옵니다. 이어서 핀치 확대, 확대 상태 한 손가락 이동, 회전·반전 후 다시 저장하고 `Edit again`으로 돌아옵니다.
 - `testMochiEditFlow`: 팔레트 `Mochi` → 빈 마스크 진입 → 비활성 `Pull` 탭 안내 → 얼굴 자동 선택 → `Pull` 전환 → 드래그·놓기 반동 → 재잡기 → 핀치 줌 → `Back` 후 이탈 확인 `ExitDialog`의 `Leave` 탭 → 팔레트 복귀를 확인합니다. 모찌는 정지 이미지 저장과 `Route.Result` 이동이 없으며, 녹화 결과 오버레이의 MP4 저장·공유와 작업·녹화 중 이탈 확인 Dialog를 제공합니다. XCUITest는 `UIAccessibilityCustomAction`을 실행할 공개 API가 없어 접근성 대체 액션은 ViewModel 테스트와 수동 VoiceOver로 확인합니다([모찌 탄성 복원 Spec](../specs/mochi-elastic.md)).
-- `testMochiRecordingKeepsZoom`: 격자 패턴이 보이는 사진을 사진 보관함 최신 항목으로 두고 모찌 녹화를 시작합니다. 1배 프레임을 녹화한 뒤 핀치 줌으로 확대해 이어서 녹화합니다. 녹화를 종료해 결과 화면(`Recording complete`, `Save`, `Share`)에서 멈추며, 프레임 검사를 위해 임시 클립을 앱의 `tmp/mochi-recordings`에 남깁니다.
+- `testMochiRecordingKeepsZoom`: 격자 패턴이 보이는 사진을 사진 보관함 최신 항목으로 두고 모찌 녹화를 시작합니다. 1배 프레임을 녹화한 뒤 핀치 줌으로 확대해 이어서 녹화합니다. 녹화를 종료해 결과 화면(`Recording complete`, `Save`, `Share`)을 확인합니다. 가장자리 스와이프 뒤에도 결과 화면이 남는지 확인합니다(UX-059). 프레임 검사를 위해 임시 클립을 앱의 `tmp/mochi-recordings`에 남깁니다.
 - `testStoreScreenshots`: 스토어 스크린샷용 Editor·Result 화면을 캡처합니다.
 - `testRapidLeaveDoesNotCrash`: Editor 이탈 Dialog의 `Leave` 버튼을 연타해도 앱이 크래시하지 않고 같은 사진의 도구 팔레트(`PhotoPreview`)로 복귀하는지 확인합니다(2026-12-02 build 10 #2).
 - `testResultBlocksSwipeBack`: Result 화면에서 왼쪽 스와이프 뒤로가기가 화면을 유지하는지 확인합니다.

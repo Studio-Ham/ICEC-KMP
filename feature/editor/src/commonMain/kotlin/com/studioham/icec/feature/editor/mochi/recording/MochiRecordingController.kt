@@ -239,10 +239,24 @@ internal class MochiRecordingController(
      * first. Back while it asks only closes the question.
      */
     fun requestClosePreview() {
-        when {
-            askingDiscard -> askingDiscard = false
-            clipActions?.save == MochiClipSave.Saved -> closePreview()
-            !savingClip -> askingDiscard = true
+        when (resultBack(askingDiscard, clipActions?.save)) {
+            ResultBack.CloseQuestion -> {
+                askingDiscard = false
+            }
+
+            ResultBack.Close -> {
+                closePreview()
+            }
+
+            ResultBack.Wait -> {
+                Unit
+            }
+
+            ResultBack.Ask -> {
+                // The clip does not play on under the question.
+                preview?.pause()
+                askingDiscard = true
+            }
         }
     }
 
@@ -350,3 +364,18 @@ internal class MochiRecordingController(
         capture = null
     }
 }
+
+/** What Android back does on the recording result (UX-059). */
+internal enum class ResultBack { CloseQuestion, Close, Wait, Ask }
+
+/** A question that shows closes; a saved clip closes; a clip that saves waits; an unsaved clip asks first. */
+internal fun resultBack(
+    asking: Boolean,
+    save: MochiClipSave?,
+): ResultBack =
+    when {
+        asking -> ResultBack.CloseQuestion
+        save == MochiClipSave.Saved -> ResultBack.Close
+        save == MochiClipSave.Saving -> ResultBack.Wait
+        else -> ResultBack.Ask
+    }

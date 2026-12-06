@@ -139,7 +139,11 @@ fun MochiEditScreen(
     // Android back works like `닫기`, but asks before it deletes an unsaved clip.
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = {
         when {
+            // The exit dialog draws on top, even over a result that opened behind it: back answers the dialog first.
+            state.exitDialog -> viewModel.onIntent(MochiIntent.KeepEditing)
+
             recording.preview == null -> recording.requestBack(viewModel::onIntent)
+
             hasSystemBack -> recording.requestClosePreview()
         }
     })
