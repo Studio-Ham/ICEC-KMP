@@ -5,6 +5,7 @@
 > 승인일: 2026-12-06. 사용자가 Wiki [UX-057](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-057), Figma iOS Adaptive 8개 화면과 이 구조의 구현·배포를 승인했습니다.
 > 대체 대상: 없음. [애플리케이션 아키텍처](../architecture/application-architecture.md)의 "공통 네비게이션은 Navigation 3를 사용합니다"를 iOS 26 이상에서 한정합니다.
 > 영향 받는 Architecture v1 기준: [Architecture v1 개요](../architecture/overview.md)(플랫폼과 UI), [애플리케이션 아키텍처](../architecture/application-architecture.md)(Navigation), [모듈 경계](../architecture/module-boundaries.md)(`composeApp` `iosMain`), [UI 구현 기준](../development/ui-implementation.md) 9절, [품질 전략](../development/quality.md)
+> 개정: 2026-12-06 [ADR-0010](0010-core-navigation-module.md)이 셸을 `core/navigation`의 `NativeNavHost`로 옮겼습니다. 아래의 `NativeNavigationShell`, `backStack`, `RouteContent(route, backStack, graph)`와 `BackStackTest.nativeShellKeepsOnlyTheUnchangedBottomScreens`는 각각 `NativeNavHost`, `Navigator`, `RouteContent(route, navigator, graph)`와 `NavigatorTest.keptDepthKeepsOnlyTheUnchangedBottomEntries`로 읽습니다. 결정 내용은 바뀌지 않았습니다.
 > 기준 원본: [UX-057](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-057) · [iOS 26 화면 이동 표](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-overview.md#ios-navigation) · Issue #81
 
 ## Context

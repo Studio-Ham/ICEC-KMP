@@ -135,8 +135,8 @@
 - 이탈 확인, 저장 중 화면 또는 모찌 영상 결과가 열리면 호출부는 `useNativeGlass = false`를 전달합니다.
 - 이 상태에서는 iOS 26 이상도 네이티브 대신 Compose로 그린 유리 모양(반투명 원과 같은 글리프)이 오버레이 아래에 남습니다.
 - 네이티브 유리는 같은 화면 안의 Compose 애니메이션을 따라가지 못하고 항상 Compose 위에 그려집니다.
-- iOS 26 이상의 기본 경로는 화면마다 `ComposeUIViewController`를 두는 `NativeNavigationShell`입니다. 네이티브 유리는 시스템 push·pop과 함께 움직입니다([ADR-0009](../adr/0009-ios-native-navigation-shell.md)).
-- `ICECComposeNavigation` 되돌리기 경로와 iOS 26 미만은 `NavDisplay`를 씁니다. 이 경로에서 `App`은 각 화면이 전환 중일 때 `LocalNativeGlassEnabled`를 `false`로 제공합니다(`SettledGlass`). 전환이 끝나면 네이티브 유리로 바뀝니다.
+- iOS 26 이상의 기본 경로는 화면마다 `ComposeUIViewController`를 두는 `core/navigation`의 `NativeNavHost`입니다. 네이티브 유리는 시스템 push·pop과 함께 움직입니다([ADR-0009](../adr/0009-ios-native-navigation-shell.md)).
+- `ICECComposeNavigation` 되돌리기 경로와 iOS 26 미만은 `ComposeNavHost`(`NavDisplay`)를 씁니다. 이 경로에서 `ComposeNavHost`는 각 화면이 전환 중일 때 `LocalEntrySettled`를 `false`로 제공합니다. `RouteContent`가 이 값을 `LocalNativeGlassEnabled`에 연결합니다. 전환이 끝나면 네이티브 유리로 바뀝니다([ADR-0010](../adr/0010-core-navigation-module.md)).
 - 버튼의 VoiceOver 이름과 클릭 역할은 네이티브 접근성 속성(`accessibilityLabel`, `UIAccessibilityTraitButton`)으로 전달합니다.
 - 홈과 사진 결과에는 네이티브 유리를 적용하지 않습니다.
 - 투명도 줄이기와 동작 줄이기는 UIKit 시스템 표현을 따릅니다.
