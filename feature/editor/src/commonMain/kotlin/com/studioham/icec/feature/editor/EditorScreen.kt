@@ -533,20 +533,26 @@ internal fun SaveButton(
     }
 }
 
-/** Figma `[승인] 화면 4-Dialog: 편집 중 이탈 확인` (316:4294). Basic edit passes its own [body]. */
+/**
+ * Figma `[승인] 화면 4-Dialog: 편집 중 이탈 확인` (316:4294). Basic edit passes its own [body]; the Mochi recording result
+ * passes its own text to ask before it deletes the clip (UX-059, Figma 902:2231).
+ */
 @Composable
 internal fun BoxScope.ExitDialog(
     onLeave: () -> Unit,
     onStay: () -> Unit,
     body: StringResource = Res.string.editor_exit_body,
+    title: StringResource = Res.string.editor_exit_title,
+    leave: StringResource = Res.string.editor_exit_leave,
+    stay: StringResource = Res.string.editor_exit_stay,
 ) {
     // UX-057: iOS 26 asks with the system alert, same title, body and actions; `나가기` is the destructive one.
     if (isLiquidGlassAvailable) {
         SystemConfirmDialog(
-            stringResource(Res.string.editor_exit_title),
+            stringResource(title),
             stringResource(body),
-            stringResource(Res.string.editor_exit_leave),
-            stringResource(Res.string.editor_exit_stay),
+            stringResource(leave),
+            stringResource(stay),
             onLeave,
             onStay,
         )
@@ -575,7 +581,7 @@ internal fun BoxScope.ExitDialog(
         ) {
             Image(painterResource(Res.drawable.ic_warning), null)
             BasicText(
-                stringResource(Res.string.editor_exit_title),
+                stringResource(title),
                 Modifier.padding(top = 16.dp, bottom = 8.dp).semantics { heading() },
                 style =
                     TextStyle(
@@ -602,7 +608,7 @@ internal fun BoxScope.ExitDialog(
             )
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
                 DialogButton(
-                    stringResource(Res.string.editor_exit_leave),
+                    stringResource(leave),
                     IcecColors.AlertRedStrong,
                     SecondaryFill,
                     SecondaryStroke,
@@ -610,7 +616,7 @@ internal fun BoxScope.ExitDialog(
                     Modifier.weight(1f),
                 )
                 DialogButton(
-                    stringResource(Res.string.editor_exit_stay),
+                    stringResource(stay),
                     Color.Black,
                     IcecColors.NeonLime,
                     null,

@@ -219,7 +219,7 @@ final class IcecFlowUITests: XCTestCase {
     }
 
     /// Build 12 #3: a pinch during recording reaches the clip. Needs a photo with a visible grid as the newest item.
-    /// The test stops on the result; the clip stays in the app's `tmp/mochi-recordings` for frame checks.
+    /// The test stops on the result; a swipe back keeps it (UX-059). The clip stays in the app's `tmp/mochi-recordings` for frame checks.
     func testMochiRecordingKeepsZoom() {
         openEditor(tool: "Mochi")
         let canvas = app.descendants(matching: .any)
@@ -241,6 +241,11 @@ final class IcecFlowUITests: XCTestCase {
         XCTAssertTrue(element("Save").exists)
         XCTAssertTrue(element("Share").exists)
         snap("16-mochi-recording-result")
+        // UX-059: a swipe back keeps the unsaved result; only Close closes it.
+        swipeFromLeadingEdge()
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(element("Recording complete").exists)
+        XCTAssertTrue(element("Save").exists)
     }
 
     func testRapidLeaveDoesNotCrash() {

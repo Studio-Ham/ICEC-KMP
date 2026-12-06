@@ -76,6 +76,7 @@ import com.studioham.icec.designsystem.IcecColors
 import com.studioham.icec.designsystem.NavigationButton
 import com.studioham.icec.designsystem.NavigationIcon
 import com.studioham.icec.designsystem.Pretendard
+import com.studioham.icec.designsystem.hasSystemBack
 import com.studioham.icec.designsystem.hingeSplit
 import com.studioham.icec.designsystem.isLiquidGlassAvailable
 import com.studioham.icec.designsystem.isSideBySide
@@ -105,6 +106,10 @@ import com.studioham.icec.feature.editor.resources.mochi_face_none
 import com.studioham.icec.feature.editor.resources.mochi_image_load_failed
 import com.studioham.icec.feature.editor.resources.mochi_no_opaque_area
 import com.studioham.icec.feature.editor.resources.mochi_paint_first
+import com.studioham.icec.feature.editor.resources.mochi_recording_discard_body
+import com.studioham.icec.feature.editor.resources.mochi_recording_discard_leave
+import com.studioham.icec.feature.editor.resources.mochi_recording_discard_stay
+import com.studioham.icec.feature.editor.resources.mochi_recording_discard_title
 import com.studioham.icec.feature.editor.resources.mochi_redo
 import com.studioham.icec.feature.editor.resources.mochi_title
 import com.studioham.icec.feature.editor.resources.mochi_undo
@@ -129,10 +134,18 @@ fun MochiEditScreen(
     var notice by remember { mutableStateOf<ShownNotice?>(null) }
     // AC-23: the helper itself stops and deletes on Background and on disposal, then reports here.
     val recording = rememberMochiRecordingController { notice = ShownNotice(issue = it) }
-    // Back closes the preview first (it releases the player and deletes the clip); otherwise it asks the ViewModel, the
-    // same as the top back button.
+    // Without the result, back asks the ViewModel, the same as the top back button. On the result (UX-059) an iOS swipe
+    // does nothing, so only `닫기` closes it; the handler stays on so the swipe never falls through to the navigation host.
+    // Android back works like `닫기`, but asks before it deletes an unsaved clip.
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = {
-        if (recording.preview != null) recording.closePreview() else recording.requestBack(viewModel::onIntent)
+        when {
+            // The exit dialog draws on top, even over a result that opened behind it: back answers the dialog first.
+            state.exitDialog -> viewModel.onIntent(MochiIntent.KeepEditing)
+
+            recording.preview == null -> recording.requestBack(viewModel::onIntent)
+
+            hasSystemBack -> recording.requestClosePreview()
+        }
     })
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(viewModel, lifecycle) {
@@ -305,8 +318,18 @@ internal fun MochiEditContent(
             MochiRecordingResult(
                 it,
                 simulation?.image?.let { image -> image.width.toFloat() / image.height },
-                if (state.exitDialog) Modifier.clearAndSetSemantics {} else Modifier,
+                if (state.exitDialog || it.askingDiscard) Modifier.clearAndSetSemantics {} else Modifier,
             )
+            if (it.askingDiscard) {
+                ExitDialog(
+                    it::confirmDiscard,
+                    it::keepPreview,
+                    Res.string.mochi_recording_discard_body,
+                    Res.string.mochi_recording_discard_title,
+                    Res.string.mochi_recording_discard_leave,
+                    Res.string.mochi_recording_discard_stay,
+                )
+            }
         }
         // Last, so it stays on top when a finishing recording opens its result behind it.
         if (state.exitDialog) {

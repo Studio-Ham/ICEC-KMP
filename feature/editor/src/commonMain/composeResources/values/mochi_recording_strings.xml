@@ -18,4 +18,9 @@
     <string name="mochi_recording_share_failed">Sharing couldn’t open.</string>
     <string name="mochi_recording_playback_time">%1$s / %2$s</string>
     <string name="mochi_recording_playback_failed">The recording couldn’t play.</string>
+    <!-- UX-059: Android back on an unsaved recording result. -->
+    <string name="mochi_recording_discard_title">Delete this recording?</string>
+    <string name="mochi_recording_discard_body">This video is not saved.\nClosing deletes it.</string>
+    <string name="mochi_recording_discard_leave">Delete</string>
+    <string name="mochi_recording_discard_stay">Keep watching</string>
 </resources>
