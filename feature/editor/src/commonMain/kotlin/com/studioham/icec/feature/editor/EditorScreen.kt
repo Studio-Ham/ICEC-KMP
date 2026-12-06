@@ -691,6 +691,8 @@ internal fun SaveErrorSnackbar(
         modifier
             .padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
             .fillMaxWidth()
+            // It floats over the photo (UX-058): a tap on it must not reach the faces or the crop box under it.
+            .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
             .clip(shape)
             .background(SnackbarFill)
             .border(1.dp, IcecColors.Hairline, shape)

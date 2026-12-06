@@ -59,6 +59,7 @@ class BasicEditViewModel(
 
     /** UX-058: reads the same photo again after a failure. */
     fun onRetryLoad() {
+        if (!_state.value.loadFailed) return
         _state.update { it.copy(loadFailed = false) }
         load()
     }

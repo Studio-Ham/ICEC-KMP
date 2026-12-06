@@ -33,9 +33,11 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -109,6 +111,7 @@ fun PhotoPreviewScreen(
     var attempt by remember { mutableIntStateOf(0) }
     var failed by remember(photoId) { mutableStateOf(false) }
     val image by produceState<ImageBitmap?>(null, photoId, attempt) {
+        value = null
         value = library.preview(photoId, PREVIEW_PX)
         failed = value == null
     }
@@ -322,11 +325,12 @@ internal fun PhotoLoadFailed(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // A short photo area or a large font scrolls the message, so `다시 시도` stays reachable.
     EmptyMessage(
         DesignRes.drawable.ic_photo_large,
         stringResource(Res.string.photo_load_failed_title),
         stringResource(Res.string.photo_load_failed_body),
-        modifier,
+        modifier.verticalScroll(rememberScrollState()),
     ) {
         TextAction(DesignRes.drawable.ic_retry, stringResource(Res.string.editor_action_retry), onClick = onRetry)
     }

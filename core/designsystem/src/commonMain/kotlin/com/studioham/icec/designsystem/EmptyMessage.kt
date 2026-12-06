@@ -61,6 +61,7 @@ fun EmptyMessage(
                     fontFamily = Pretendard(),
                     letterSpacing = (-0.45).sp,
                     lineHeight = 27.sp,
+                    textAlign = TextAlign.Center,
                 ),
         )
         BasicText(
@@ -100,8 +101,9 @@ fun TextAction(
 @Composable
 private fun EmptyMessagePreview() {
     Column(Modifier.background(Color.Black).padding(24.dp)) {
-        EmptyMessage(Res.drawable.ic_photo_large, "사진을 불러오지 못했습니다", "잠시 후 다시 시도해 주세요.") {
-            TextAction(Res.drawable.ic_retry, "다시 시도") {}
+        // Placeholder text: each screen passes its own string resources.
+        EmptyMessage(Res.drawable.ic_photo_large, "Title", "One line of body text.") {
+            TextAction(Res.drawable.ic_retry, "Action") {}
         }
     }
 }
