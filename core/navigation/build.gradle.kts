@@ -33,8 +33,11 @@ kotlin {
             api(libs.compose.ui)
             implementation(libs.navigation3.ui)
             // Each screen on the stack owns a ViewModelStore that the host clears once the screen has left (ADR-0010).
-            implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.viewmodelNavigation3)
+        }
+        iosMain.dependencies {
+            // The native host makes each screen's ViewModelStore itself.
+            implementation(libs.androidx.lifecycle.viewmodelCompose)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

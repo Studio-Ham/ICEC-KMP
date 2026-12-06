@@ -129,6 +129,8 @@ internal fun Navigator<Route>.startOver(
     from: Route.Result,
     gallery: Boolean,
 ) {
+    // The whole flow needs the Result on top: after `홈으로`, a late `다른 사진 편집하기` would push on top of Home.
+    if (backStack.last() != from) return
     val session = (backStack.filterIsInstance<Route.Gallery>().maxOfOrNull { it.session } ?: 0) + 1
     popTo(from) { it == Route.Home }
     if (gallery) push(Route.Home, Route.Gallery(session))

@@ -33,6 +33,9 @@ import kotlin.native.runtime.GC
  *
  * Keep this object alive as long as [controller]: UIKit holds its delegates weakly. [content] must not capture this
  * host or [controller], or the popped screens stay alive (see [entry]).
+ *
+ * ponytail: one host for the app's whole life; nothing stops its stack collector. Add a `dispose()` that cancels
+ * [scope] before a second host (a scene, a test) can come and go.
  */
 class NativeNavHost<K : Any>(
     private val navigator: Navigator<K>,
@@ -46,7 +49,7 @@ class NativeNavHost<K : Any>(
     private val callbacks = Callbacks(this)
     private val scope = MainScope()
 
-    val controller =
+    private val navigationController =
         UINavigationController(nibName = null, bundle = null).apply {
             setNavigationBarHidden(true, animated = false)
             overrideUserInterfaceStyle = UIUserInterfaceStyle.UIUserInterfaceStyleDark
@@ -56,13 +59,16 @@ class NativeNavHost<K : Any>(
             interactivePopGestureRecognizer?.delegate = callbacks
         }
 
+    /** The root view controller to show. Only [navigator] changes its stack. */
+    val controller: UIViewController get() = navigationController
+
     init {
         sync(animated = false)
         scope.launch { snapshotFlow { navigator.backStack.toList() }.collect { sync(animated = true) } }
     }
 
     private fun sync(animated: Boolean) {
-        controller.transitionCoordinator?.let {
+        navigationController.transitionCoordinator?.let {
             // A push, a pop or a swipe is running: apply the newest stack on the next main-loop turn after it ends,
             // finished or cancelled. By then the coordinator is gone and didShow has trimmed a finished swipe.
             val later = { scope.launch { sync(animated = true) } }
@@ -74,14 +80,14 @@ class NativeNavHost<K : Any>(
         retired += entries.drop(kept)
         entries = entries.take(kept) + keys.drop(kept).map(::entry)
         val controllers = entries.map { it.controller }
-        if (controller.viewControllers != controllers) controller.setViewControllers(controllers, animated)
-        if (controller.transitionCoordinator == null) releaseRetired()
+        if (navigationController.viewControllers != controllers) navigationController.setViewControllers(controllers, animated)
+        if (navigationController.transitionCoordinator == null) releaseRetired()
         updateContentSwipe()
     }
 
     /** `navigationController:didShowViewController:`: the end of every transition, including a finished swipe. */
     internal fun didShow() {
-        val count = controller.viewControllers.size
+        val count = navigationController.viewControllers.size
         if (count < entries.size) {
             retired += entries.drop(count)
             entries = entries.take(count)
@@ -97,8 +103,8 @@ class NativeNavHost<K : Any>(
      * refuses the swipe during another transition.
      */
     internal fun canSwipeBack() =
-        controller.transitionCoordinator == null &&
-            controller.viewControllers.size == entries.size &&
+        navigationController.transitionCoordinator == null &&
+            navigationController.viewControllers.size == entries.size &&
             entries.size > 1 &&
             gesture(entries.last().key) != BackGesture.Screen
 
@@ -114,8 +120,8 @@ class NativeNavHost<K : Any>(
     /** iOS 26's full-screen swipe back (`interactiveContentPopGestureRecognizer`) only where [gesture] allows it. */
     private fun updateContentSwipe() {
         val name = "interactiveContentPopGestureRecognizer"
-        if (!controller.respondsToSelector(NSSelectorFromString(name))) return
-        val recognizer = controller.valueForKey(name) as? UIGestureRecognizer ?: return
+        if (!navigationController.respondsToSelector(NSSelectorFromString(name))) return
+        val recognizer = navigationController.valueForKey(name) as? UIGestureRecognizer ?: return
         recognizer.enabled = entries.size > 1 && gesture(entries.last().key) == BackGesture.EdgeAndFullScreen
     }
 

@@ -86,5 +86,6 @@ feature 모듈은 이미 Route를 모릅니다. 화면은 `onSaved`, `onExit` �
 - `NavigatorTest`(`core/navigation`): 맨 위 화면 검사, root 유지, `popTo`, `trimTo`, `keptDepth`.
 - `BackStackTest`(`composeApp`): 모자이크·기본 편집·모찌 흐름, `다른 사진 선택`(`popToGallery`), Result의 `startOver`.
 - `./gradlew spotlessApply spotlessCheck assembleDebug test allTests`.
-- iOS 26.4 시뮬레이터 UI 테스트 8개(ADR-0009 Verification과 같은 목록).
+- iOS UI 테스트 8개(ADR-0009 Verification과 같은 목록): iOS 27.0 시뮬레이터(iPhone 18 Pro, Xcode 27.0)에서 통과했습니다. 작업 중 로컬 Xcode가 27.0으로 바뀌어 iOS 26.4 런타임이 없었습니다. iOS 26.x 실행은 `NOT VERIFIED`입니다.
+- `BackStackTest.everyRouteFollowsTheSwipeTable`: `Route.backGesture`가 UX-057 표와 같습니다.
 - 의존 확인: feature의 `build.gradle.kts`에 `projects.core.navigation`이 없습니다. `core/navigation/build.gradle.kts`에 `projects.*` 의존이 없습니다.

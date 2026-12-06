@@ -1,5 +1,6 @@
 package com.studioham.icec
 
+import com.studioham.icec.navigation.BackGesture
 import com.studioham.icec.navigation.Navigator
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -95,6 +96,25 @@ class BackStackTest {
 
         val again = navigatorOf(Route.Home, gallery, editor, result)
         again.startOver(result, gallery = false) // `홈으로`
+        again.startOver(result, gallery = true) // a late `다른 사진 편집하기` from the Result that already left
         assertEquals(listOf<Route>(Route.Home), again.backStack.toList())
+    }
+
+    @Test
+    fun everyRouteFollowsTheSwipeTable() {
+        // UX-057: native pop only where the screen has no back handler of its own.
+        val table =
+            mapOf(
+                Route.Home to BackGesture.Screen,
+                gallery to BackGesture.EdgeAndFullScreen,
+                Route.PhotoPreview("photo") to BackGesture.Edge,
+                Route.BasicEdit("photo") to BackGesture.Screen,
+                Route.MochiEdit("photo") to BackGesture.Screen,
+                Route.FaceAnalysis("photo") to BackGesture.EdgeAndFullScreen,
+                editor to BackGesture.Screen,
+                Route.Result("saved") to BackGesture.Screen,
+            )
+
+        assertEquals(table, table.mapValues { (route, _) -> route.backGesture })
     }
 }

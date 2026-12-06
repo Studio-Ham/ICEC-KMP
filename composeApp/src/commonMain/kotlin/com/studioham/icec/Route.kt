@@ -3,7 +3,7 @@ package com.studioham.icec
 import com.studioham.icec.face.FaceBounds
 import com.studioham.icec.navigation.BackGesture
 
-sealed interface Route {
+internal sealed interface Route {
     data object Home : Route
 
     /** A new [session] gives a fresh Gallery at the newest photos (Result `다른 사진 편집하기`). */
@@ -40,10 +40,10 @@ sealed interface Route {
 }
 
 /** UX-057 swipe table for the iOS 26 host. Basic edit, the mosaic editor, Mochi and Result own a `NavigationBackHandler`. */
-val Route.backGesture: BackGesture
+internal val Route.backGesture: BackGesture
     get() =
         when (this) {
             is Route.Gallery, is Route.FaceAnalysis -> BackGesture.EdgeAndFullScreen
             is Route.PhotoPreview -> BackGesture.Edge
-            else -> BackGesture.Screen
+            Route.Home, is Route.BasicEdit, is Route.MochiEdit, is Route.Editor, is Route.Result -> BackGesture.Screen
         }
