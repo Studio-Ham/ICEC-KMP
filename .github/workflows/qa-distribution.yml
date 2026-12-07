@@ -179,11 +179,13 @@ jobs:
           build_id="$(asc builds list --app "$app_id" --platform IOS --version "$version" \
             --build-number "$build_number" --processing-state VALID --output json |
             jq -er '.data | select(length == 1) | .[0].id')"
-          if ! asc testflight groups list --build-id "$build_id" --output json |
-              jq -e --arg group "$ASC_GROUP_ID" 'any(.data[]; .id == $group)' >/dev/null; then
+          group_has_build() {
+            asc testflight groups builds list --group-id "$ASC_GROUP_ID" --paginate --output json |
+              jq -e --arg build "$build_id" 'any(.data[]; .id == $build)' >/dev/null
+          }
+          if ! group_has_build; then
             asc builds add-groups --build-id "$build_id" --group "$ASC_GROUP_ID" --output table
           fi
-          asc testflight groups list --build-id "$build_id" --output json |
-            jq -e --arg group "$ASC_GROUP_ID" 'any(.data[]; .id == $group)' >/dev/null
+          group_has_build
           printf 'iOS ICEC-QA %s (%s) distributed to ICEC QA Internal (commit %s).\n' \
             "$version" "$build_number" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
