@@ -145,7 +145,7 @@ QA APK는 다음 명령으로 빌드하고 검사합니다. 서명을 확인하�
 iOS 패키징에는 Xcode, `asc`, Apple Distribution 인증서와 해당 Bundle ID의 App Store 프로비저닝 프로필이 필요합니다. 다음 명령에 팀 ID와 프로필 이름을 전달합니다.
 
 ```shell
-tools/build_ios_distribution.sh qa build/distribution/ios-qa TEAM_ID "ICEC QA App Store" BUILD_NUMBER
+tools/build_ios_distribution.sh qa build/distribution/ios-qa TEAM_ID "ICEC QA App Store Push" BUILD_NUMBER
 tools/build_ios_distribution.sh production build/distribution/ios-production TEAM_ID "APP_STORE_PROFILE"
 ```
 

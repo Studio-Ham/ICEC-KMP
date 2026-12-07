@@ -15,19 +15,28 @@ final class AdMobBannerBridge: NSObject, IosBannerBridge {
     private var trackingStatus: ATTrackingManager.AuthorizationStatus?
     private var consentPendingPresentation = false
     private var consentSettled = false
+    private var onStartupConsentFinished: (() -> Void)?
+    private var prepared = false
 
-    override init() {
-        super.init()
+    func prepare(onConsentFinished: @escaping () -> Void) {
+        guard !prepared else { return }
+        prepared = true
+        guard unitIDs != nil else {
+            onConsentFinished()
+            return
+        }
+        onStartupConsentFinished = onConsentFinished
         NotificationCenter.default.addObserver(
             self, selector: #selector(appDidBecomeActive), name: UIApplication.didBecomeActiveNotification, object: nil
         )
+        DispatchQueue.main.async { [weak self] in
+            self?.requestTrackingPermission()
+        }
     }
 
     func start(observer: IosAdConsentObserver) {
         self.observer = observer
-        DispatchQueue.main.async { [weak self] in
-            self?.requestTrackingPermission()
-        }
+        updateConsent()
     }
 
     @objc private func appDidBecomeActive() {
@@ -45,7 +54,7 @@ final class AdMobBannerBridge: NSObject, IosBannerBridge {
     }
 
     private func requestTrackingPermission() {
-        guard observer != nil, unitIDs != nil, trackingStatus == nil, trackingRequestActivation == nil,
+        guard trackingStatus == nil, trackingRequestActivation == nil,
               UIApplication.shared.applicationState == .active else { return }
         let status = ATTrackingManager.trackingAuthorizationStatus
         guard status == .notDetermined else {
@@ -64,7 +73,7 @@ final class AdMobBannerBridge: NSObject, IosBannerBridge {
     private func trackingRequestCompleted(_ status: ATTrackingManager.AuthorizationStatus) {
         guard let attemptedAt = trackingRequestActivation else { return }
         trackingRequestActivation = nil
-        if status == .notDetermined {
+        if status == .notDetermined, UIApplication.shared.applicationState != .active || activation != attemptedAt {
             if activation != attemptedAt {
                 requestTrackingPermission()
             }
@@ -80,8 +89,7 @@ final class AdMobBannerBridge: NSObject, IosBannerBridge {
             guard let self else { return }
             if let error {
                 NSLog("ICEC AdMob consent update: %ld", (error as NSError).code)
-                self.consentSettled = true
-                self.updateConsent()
+                self.finishStartupConsent()
                 return
             }
             self.consentPendingPresentation = true
@@ -95,9 +103,16 @@ final class AdMobBannerBridge: NSObject, IosBannerBridge {
         consentPendingPresentation = false
         ConsentForm.loadAndPresentIfRequired(from: nil) { [weak self] error in
             if let error { NSLog("ICEC AdMob consent form: %ld", (error as NSError).code) }
-            self?.consentSettled = true
-            self?.updateConsent()
+            self?.finishStartupConsent()
         }
+    }
+
+    private func finishStartupConsent() {
+        consentSettled = true
+        updateConsent()
+        let onFinished = onStartupConsentFinished
+        onStartupConsentFinished = nil
+        onFinished?()
     }
 
     func showPrivacyOptions() {

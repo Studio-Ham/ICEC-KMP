@@ -386,6 +386,7 @@ android {
                 .toInt()
         versionCode = 8
         versionName = "1.3.0"
+        resValue("bool", "push_notifications_enabled", "false")
         demoAdMobResources.forEach { (name, value) -> resValue("string", name, value) }
     }
 
@@ -431,6 +432,7 @@ android {
 
     buildTypes {
         release {
+            resValue("bool", "push_notifications_enabled", "true")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -466,6 +468,7 @@ dependencies {
     implementation(libs.admob.ump)
     implementation(libs.google.datatransport.cct)
     implementation(libs.google.datatransport.runtime)
+    implementation(libs.firebase.messaging)
     add("releaseImplementation", libs.firebase.crashlytics)
     add("qaImplementation", libs.firebase.crashlytics)
     testImplementation(kotlin("test-junit"))

@@ -10,6 +10,7 @@ androidx-lifecycle = "2.11.0"
 androidx-window = "1.5.0"
 compose-multiplatform = "1.12.2"
 firebase-crashlytics = "21.1.0"
+firebase-messaging = "26.0.2"
 firebase-crashlytics-plugin = "3.0.8"
 google-datatransport = "5.0.0"
 google-services = "4.6.0"
@@ -39,6 +40,7 @@ compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-mu
 compose-uiTooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.ref = "compose-multiplatform" }
 compose-uiToolingPreview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "compose-multiplatform" }
 firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics", version.ref = "firebase-crashlytics" }
+firebase-messaging = { module = "com.google.firebase:firebase-messaging", version.ref = "firebase-messaging" }
 google-datatransport-cct = { module = "com.google.android.datatransport:transport-backend-cct", version.ref = "google-datatransport" }
 google-datatransport-runtime = { module = "com.google.android.datatransport:transport-runtime", version.ref = "google-datatransport" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
