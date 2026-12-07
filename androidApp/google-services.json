@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "598424046402",
+    "project_id": "studioham-icec",
+    "storage_bucket": "studioham-icec.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:598424046402:android:6773422647154252f956db",
+        "android_client_info": {
+          "package_name": "com.studioham.icec"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD_AbdDlIOZKq8Ialk9Xnc-yA7iXeX9n-w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:598424046402:android:be15eedad54b3e34f956db",
+        "android_client_info": {
+          "package_name": "com.studioham.icec.qa"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD_AbdDlIOZKq8Ialk9Xnc-yA7iXeX9n-w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
