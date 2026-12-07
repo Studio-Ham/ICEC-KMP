@@ -348,25 +348,18 @@ dependencies {
 
 val rootProjectDir = rootProject.layout.projectDirectory
 
-val productionAdMobPath: Provider<String> =
-    providers.gradleProperty("icec.admob.productionProperties").orElse(defaultProductionAdMobPath)
+val productionAdMobPath = providers.gradleProperty("icec.admob.productionProperties").orElse(defaultProductionAdMobPath).get()
+val productionAdMobFile = rootProjectDir.file(productionAdMobPath)
+val productionAdMobContents = providers.fileContents(productionAdMobFile).asText.orNull
 
 val releaseAdMobResources: Provider<Map<String, String>> =
-    productionAdMobPath.flatMap { path ->
-        val propsFile = rootProjectDir.file(path)
-        providers
-            .fileContents(propsFile)
-            .asText
-            .map { contents ->
-                parseAndValidateProductionAdMob(contents, propsFile.asFile.absolutePath)
-            }.orElse(
-                providers.provider {
-                    throw GradleException(
-                        "Production AdMob properties file is missing: ${propsFile.asFile.absolutePath}. " +
-                            "Create it or pass -Picec.admob.productionProperties=<path>.",
-                    )
-                },
+    providers.provider {
+        val contents =
+            productionAdMobContents ?: throw GradleException(
+                "Production AdMob properties file is missing: $productionAdMobPath. " +
+                    "Create it or pass -Picec.admob.productionProperties=<path>.",
             )
+        parseAndValidateProductionAdMob(contents, productionAdMobPath)
     }
 
 val qaVersionCodeProvider: Provider<Int> =
@@ -504,6 +497,7 @@ androidComponents {
 tasks.register("verifyAdMobBundle", VerifyAdMobBundleTask::class.java) {
     group = "verification"
     description = "Verifies a production Android App Bundle's AdMob resources and AD_ID permission."
+    mustRunAfter("bundleRelease")
     val bundlePathProvider = providers.gradleProperty("icec.distributionBundle")
     bundleFile.set(bundlePathProvider.map { rootProjectDir.file(it) })
     expectedPackage.set(icecApplicationId)

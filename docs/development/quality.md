@@ -168,4 +168,6 @@ tools/build_ios_distribution.sh production build/distribution/ios-production TEA
 
 iOS 제출 버전은 릴리스 브랜치의 `iosApp/Configuration/Config.xcconfig`에 기록합니다. `MARKETING_VERSION`에는 버전을 기록합니다. `CURRENT_PROJECT_VERSION`에는 빌드 번호를 기록합니다. 제출 전에 아카이브와 IPA를 Git 설정과 대조합니다. 운영 심사 전에 개인정보처리방침과 스토어 신고를 확인합니다. [Wiki 제출 규칙](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/release/submission-rules.md)
 
+iOS 1.2.2 (22)는 Xcode 빌드 옵션으로 제출했습니다. 이후 두 값을 Git 설정에 기록했습니다. [PR #89](https://github.com/Studio-Ham/ICEC-KMP/pull/89) · [Wiki 제출 기록](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/release/submissions/1.2.2/README.md)
+
 문서만 변경하거나 Wrapper가 없는 단계에서는 `git diff --check`, 내부 링크, 외부 SSOT 링크와 문서 인덱스를 검증합니다.

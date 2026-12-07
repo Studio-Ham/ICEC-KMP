@@ -49,6 +49,7 @@ jobs:
           printf '%s' "$QA_KEYSTORE" | base64 --decode > "$signing_dir/icec-qa.p12"
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=icec-qa\nkeyPassword=%s\n' \
             "$signing_dir/icec-qa.p12" "$QA_PASSWORD" "$QA_PASSWORD" > "$signing_dir/keystore.properties"
+          unset QA_KEYSTORE QA_PASSWORD
           ./gradlew --no-daemon :androidApp:verifyQaApk \
             "-Picec.qa.keystoreProperties=$signing_dir/keystore.properties" \
             "-Picec.qa.versionCode=$GITHUB_RUN_NUMBER" -Picec.qa.requireSigned=true
@@ -132,6 +133,7 @@ jobs:
             -P "$IOS_QA_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain"
           security list-keychains -d user -s "$keychain"
+          unset IOS_QA_CERTIFICATE IOS_QA_CERTIFICATE_PASSWORD IOS_QA_PROFILE
 
           tools/build_ios_distribution.sh qa "$RUNNER_TEMP/icec-qa-build" \
             "$IOS_TEAM_ID" "$IOS_QA_PROFILE_NAME" "$GITHUB_RUN_NUMBER"
