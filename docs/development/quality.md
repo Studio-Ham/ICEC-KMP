@@ -29,7 +29,7 @@
 - PR의 현재 검사에는 Android/iOS 빌드, 공통·플랫폼 테스트와 Spotless 포맷 검사가 있습니다. 커버리지와 승인되지 않은 시각 회귀를 차단하는 검사는 후속 도입 대상입니다.
 - 시각 회귀가 발생하면 diff 이미지를 artifact로 보존합니다.
 - 무거운 iOS 통합 테스트와 실기기 검증은 CI 환경을 확인한 뒤 blocking 범위를 확정합니다.
-- 시뮬레이터에서 재현되지 않는 픽셀 형식·행 패딩 문제는 실기기(TestFlight 또는 로컬 기기)에서 확인합니다.
+- 시뮬레이터에서 재현되지 않는 픽셀 형식·행 패딩 문제는 실기기에서 확인합니다.
 - 성능 벤치마크는 변동성과 실행 시간을 고려해 모든 PR의 blocking gate로 사용하지 않습니다.
 
 ## 성능 기준 환경
@@ -113,31 +113,12 @@ xcrun xcresulttool export attachments --path build/ui.xcresult --output-path bui
 
 ### 릴리스 빌드
 
-| 환경 | 기기 표시 이름 | 패키지 / Bundle ID | 배포 |
-| --- | --- | --- | --- |
-| QA | ICEC-QA | com.studioham.icec.qa | Firebase App Distribution APK · TestFlight Internal Only IPA |
-| 프로덕션 | ICEC | com.studioham.icec | Google Play AAB · App Store IPA |
+| 환경 | 기기 표시 이름 | 패키지 / Bundle ID |
+| --- | --- | --- |
+| QA | ICEC-QA | com.studioham.icec.qa |
+| 프로덕션 | ICEC | com.studioham.icec |
 
 QA와 프로덕션은 각각 설치합니다. 두 앱의 홈 화면에서 이름을 확인합니다. QA는 Google 데모 광고 ID를 사용합니다. 프로덕션은 저장소 밖의 운영 광고 설정을 사용합니다. [AdMob 배너 명세](../specs/admob-banner.md#빌드-설정)를 참조합니다.
-
-#### QA 배포
-
-1. GitHub Actions에서 [QA Distribution](../../.github/workflows/qa-distribution.yml)을 엽니다.
-2. 브랜치를 `develop`으로 선택합니다.
-3. `Both`, `Android` 또는 `iOS`를 선택합니다.
-4. `Run workflow`를 누릅니다.
-5. 실행 요약에서 선택한 플랫폼의 배포 결과와 빌드 번호를 확인합니다.
-
-Android는 Firebase `ICEC` 프로젝트(`studioham-icec`)의 `ICEC-QA` 앱에 배포합니다. 테스터 그룹 별칭은 `icec-qa`입니다. iOS는 App Store Connect의 `ICEC-QA` 앱에 업로드합니다. 처리 상태가 `VALID`이면 `ICEC QA Internal`에 배정합니다. 실행 번호를 Android `versionCode`와 iOS `CFBundleVersion`에 사용합니다.
-
-GitHub의 `qa` 환경은 `develop` 브랜치만 허용합니다. 다음 설정을 환경에 둡니다.
-
-| 플랫폼 | 변수 | 시크릿 |
-| --- | --- | --- |
-| Android | `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID`, `GOOGLE_WORKLOAD_IDENTITY_PROVIDER`, `GOOGLE_SERVICE_ACCOUNT` | `ANDROID_QA_KEYSTORE_BASE64`, `ANDROID_QA_KEYSTORE_PASSWORD` |
-| iOS | `IOS_TEAM_ID`, `IOS_QA_PROFILE_NAME`, `ASC_QA_APP_ID`, `ASC_QA_GROUP_ID` | `IOS_QA_CERTIFICATE_BASE64`, `IOS_QA_CERTIFICATE_PASSWORD`, `IOS_QA_PROVISIONING_PROFILE_BASE64`, `ASC_QA_KEY_ID`, `ASC_QA_ISSUER_ID`, `ASC_QA_PRIVATE_KEY_BASE64` |
-
-Android 서명 파일에는 `icec-qa` 별칭을 사용합니다. 다음 빌드도 같은 키로 서명합니다. Firebase 인증은 GitHub OIDC와 QA 프로젝트 서비스 계정을 사용합니다. iOS는 QA Bundle ID용 App Store 프로필을 사용합니다. IPA의 처리 상태와 내부 그룹 배정을 각각 확인합니다.
 
 #### 로컬 패키징
 
@@ -157,7 +138,7 @@ QA APK는 다음 명령으로 빌드하고 검사합니다. 서명을 확인하�
   -Picec.distributionBundle=androidApp/build/outputs/bundle/release/androidApp-release.aab
 ```
 
-iOS 배포 빌드에는 Xcode, `asc`, Apple Distribution 인증서와 App Store 프로비저닝 프로필이 필요합니다. 다음 명령에 팀 ID와 프로필 이름을 전달합니다.
+iOS 패키징에는 Xcode, `asc`, Apple Distribution 인증서와 해당 Bundle ID의 App Store 프로비저닝 프로필이 필요합니다. 다음 명령에 팀 ID와 프로필 이름을 전달합니다.
 
 ```shell
 tools/build_ios_distribution.sh qa build/distribution/ios-qa TEAM_ID "ICEC QA App Store" BUILD_NUMBER
