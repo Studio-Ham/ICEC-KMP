@@ -128,7 +128,7 @@ fun MochiEditScreen(
     viewModel: MochiEditViewModel,
     onExit: () -> Unit,
     modifier: Modifier = Modifier,
-    savedBanner: @Composable () -> Unit = {},
+    resultBanner: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // One notice at a time; a new one, even the same text again, replaces it and restarts its 4 seconds.
@@ -185,7 +185,7 @@ fun MochiEditScreen(
         modifier,
         recording,
         notice?.issue,
-        savedBanner,
+        resultBanner,
     )
 }
 
@@ -226,7 +226,7 @@ internal fun MochiEditContent(
     modifier: Modifier = Modifier,
     recording: MochiRecordingController? = null,
     recordingIssue: MochiRecordingIssue? = null,
-    savedBanner: @Composable () -> Unit = {},
+    resultBanner: @Composable () -> Unit = {},
 ) {
     val beside = isSideBySide()
     // Hoisted so zoom survives switching layouts (rotation, window resize, hinge; AC-16).
@@ -322,7 +322,7 @@ internal fun MochiEditContent(
                 it,
                 simulation?.image?.let { image -> image.width.toFloat() / image.height },
                 if (state.exitDialog || it.askingDiscard) Modifier.clearAndSetSemantics {} else Modifier,
-                savedBanner,
+                resultBanner,
             )
             if (it.askingDiscard) {
                 ExitDialog(

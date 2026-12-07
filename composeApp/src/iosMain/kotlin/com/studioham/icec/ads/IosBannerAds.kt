@@ -73,7 +73,7 @@ internal class IosBannerAds(
     override var privacyOptionsRequired by mutableStateOf(false)
         private set
 
-    init {
+    override fun onHomeEntered() {
         val ads = WeakReference(this)
         bridge.start(
             object : IosAdConsentObserver {

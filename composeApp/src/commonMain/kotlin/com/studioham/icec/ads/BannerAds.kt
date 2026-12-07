@@ -24,11 +24,13 @@ import kotlin.time.TimeSource
 enum class BannerPlacement {
     Home,
     PhotoResult,
-    MochiSavedResult,
+    MochiResult,
 }
 
 interface BannerAds {
     val privacyOptionsRequired: Boolean
+
+    fun onHomeEntered() = Unit
 
     fun showPrivacyOptions()
 
@@ -101,18 +103,18 @@ class BannerInventory<View>(
     ): LoadedBanner<View>? {
         val key = BannerKey(placement, width)
         val cached = available(key)
-        // Keep the result layout fixed for this visit. A late load goes into the next visit's cache.
-        val onEntry = remember(key, revision) { cached }
+        // Keep the photo result layout fixed for this visit.
+        val banner = if (placement == BannerPlacement.PhotoResult) remember(key, revision) { cached } else cached
         LaunchedEffect(key, allowed) {
             if (allowed) {
                 request(key)
                 if (placement == BannerPlacement.Home) {
                     request(BannerKey(BannerPlacement.PhotoResult, width))
-                    request(BannerKey(BannerPlacement.MochiSavedResult, width))
+                    request(BannerKey(BannerPlacement.MochiResult, width))
                 }
             }
         }
-        return if (placement == BannerPlacement.Home) cached else onEntry
+        return banner
     }
 
     internal fun available(key: BannerKey): LoadedBanner<View>? = entries[key.placement]?.takeIf { it.key == key && !it.expired }?.banner

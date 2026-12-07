@@ -272,7 +272,7 @@ internal fun MochiRecordingResult(
     controller: MochiRecordingController,
     aspect: Float?,
     modifier: Modifier = Modifier,
-    savedBanner: @Composable () -> Unit = {},
+    resultBanner: @Composable () -> Unit = {},
 ) {
     val playback = controller.preview ?: return
     val actions = controller.clipActions
@@ -292,7 +292,7 @@ internal fun MochiRecordingResult(
         controller::shareClip,
         controller::closePreview,
         modifier,
-        if (actions?.save == MochiClipSave.Saved) savedBanner else ({}),
+        resultBanner,
     ) {
         MochiClipPlayer(playback, Modifier.fillMaxSize())
     }
@@ -315,7 +315,7 @@ private fun RecordingResultContent(
     onShare: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    savedBanner: @Composable () -> Unit = {},
+    resultBanner: @Composable () -> Unit = {},
     player: @Composable () -> Unit,
 ) {
     val screen =
@@ -351,7 +351,7 @@ private fun RecordingResultContent(
         return
     }
     Column(screen.padding(top = 32.dp, start = 16.dp, end = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (export.save == MochiClipSave.Saved) savedBanner()
+        resultBanner()
         ResultHeader()
         Box(
             Modifier

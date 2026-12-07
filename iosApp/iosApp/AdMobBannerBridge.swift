@@ -12,10 +12,44 @@ final class AdMobBannerBridge: NSObject, IosBannerBridge {
     private var presenting = false
 
     func start(observer: IosAdConsentObserver) {
+        let isFirstHomeEntry = self.observer == nil
         self.observer = observer
+        guard isFirstHomeEntry, unitIDs != nil else { return }
         DispatchQueue.main.async {
-            self.refreshConsent()
+            self.requestTrackingPermission()
         }
+    }
+
+    @objc private func requestTrackingPermission() {
+        guard UIApplication.shared.applicationState == .active else {
+            waitForAppActivation()
+            return
+        }
+        NotificationCenter.default.removeObserver(
+            self, name: UIApplication.didBecomeActiveNotification, object: nil
+        )
+        guard ATTrackingManager.trackingAuthorizationStatus == .notDetermined else {
+            refreshConsent()
+            return
+        }
+        ATTrackingManager.requestTrackingAuthorization { [weak self] status in
+            DispatchQueue.main.async {
+                if status == .notDetermined {
+                    self?.waitForAppActivation()
+                } else {
+                    self?.refreshConsent()
+                }
+            }
+        }
+    }
+
+    private func waitForAppActivation() {
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(requestTrackingPermission),
+            name: UIApplication.didBecomeActiveNotification,
+            object: nil
+        )
     }
 
     private func refreshConsent() {
@@ -26,7 +60,6 @@ final class AdMobBannerBridge: NSObject, IosBannerBridge {
                 self.updateConsent()
                 return
             }
-            // A configured UMP IDFA message owns the ATT prompt alongside the regional consent form.
             ConsentForm.loadAndPresentIfRequired(from: nil) { [weak self] error in
                 if let error { NSLog("ICEC AdMob consent form: %ld", (error as NSError).code) }
                 self?.updateConsent()
@@ -83,7 +116,7 @@ final class AdMobBannerBridge: NSObject, IosBannerBridge {
             Int64($0.dropFirst(prefix.count)) != nil
         }
         guard units.allSatisfy({ $0 == demo }) || distinctLiveUnits else { return nil }
-        return [.home: units[0], .photoresult: units[1], .mochisavedresult: units[2]]
+        return [.home: units[0], .photoresult: units[1], .mochiresult: units[2]]
     }
 }
 

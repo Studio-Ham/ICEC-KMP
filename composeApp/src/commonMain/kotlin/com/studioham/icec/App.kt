@@ -2,6 +2,7 @@ package com.studioham.icec
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -50,6 +51,7 @@ internal fun RouteContent(
 ) = CompositionLocalProvider(LocalNativeGlassEnabled provides LocalEntrySettled.current) {
     when (route) {
         Route.Home -> {
+            LaunchedEffect(ads) { ads?.onHomeEntered() }
             HomeScreen(
                 onLoadPhotoClick = { navigator.push(route, Route.Gallery()) },
                 banner = { BannerSlot(ads, BannerPlacement.Home) },
@@ -93,7 +95,7 @@ internal fun RouteContent(
             MochiEditScreen(
                 viewModel { MochiEditViewModel(route.photoId, graph.photoLibrary, graph.faceDetector) },
                 onExit = { navigator.pop(route) },
-                savedBanner = { BannerSlot(ads, BannerPlacement.MochiSavedResult) },
+                resultBanner = { BannerSlot(ads, BannerPlacement.MochiResult) },
             )
         }
 

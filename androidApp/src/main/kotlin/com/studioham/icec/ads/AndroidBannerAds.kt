@@ -118,7 +118,7 @@ internal class AndroidBannerAds(
             when (key.placement) {
                 BannerPlacement.Home -> R.string.admob_banner_home
                 BannerPlacement.PhotoResult -> R.string.admob_banner_photo_result
-                BannerPlacement.MochiSavedResult -> R.string.admob_banner_mochi_saved
+                BannerPlacement.MochiResult -> R.string.admob_banner_mochi_saved
             }
         view.loadAd(
             BannerAdRequest.Builder(activity.getString(unitResource), size).build(),
