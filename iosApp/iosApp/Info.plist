@@ -218,7 +218,7 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>ICEC reads your photos on this device to find faces to mosaic. Photos are never uploaded.</string>
 	<key>CFBundleDisplayName</key>
-	<string>ICEC</string>
+	<string>$(APP_DISPLAY_NAME)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleDevelopmentRegion</key>

@@ -1,0 +1,15 @@
+// Internal QA build for the iosApp-QA scheme. It installs next to the production app.
+#include "Config.xcconfig"
+
+BUNDLE_ID=com.studioham.icec.qa
+APP_DISPLAY_NAME=ICEC-QA
+
+// QA always uses the Google demo AdMob IDs. Do not pass the production -xcconfig to QA builds.
+// tools/verify_ios_package.sh qa rejects any other ID.
+ADMOB_APPLICATION_ID=ca-app-pub-3940256099942544~1458002511
+ADMOB_HOME_UNIT_ID=ca-app-pub-3940256099942544/2435281174
+ADMOB_PHOTO_RESULT_UNIT_ID=ca-app-pub-3940256099942544/2435281174
+ADMOB_MOCHI_SAVED_UNIT_ID=ca-app-pub-3940256099942544/2435281174
+
+// The Kotlin Gradle plugin cannot infer a build type from the QA configuration name.
+KOTLIN_FRAMEWORK_BUILD_TYPE=Release
