@@ -17,7 +17,7 @@
 | [사진 결과](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=944-1613) | 기본 편집 또는 모자이크 저장 성공 후 Result 진입 | 저장 안내와 사진의 확대·이동을 사용할 수 있습니다. `다시 편집하기`, `다른 사진 편집하기`, `홈으로`를 표시합니다. |
 | [모찌 녹화 결과](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=951-2294) | 녹화가 끝나 영상 미리보기가 열림 | 저장 전부터 준비된 배너를 표시할 수 있습니다. 저장 후에도 같은 표시 조건을 적용합니다. 재생, 일시정지, 저장, 공유와 닫기는 기존 동작을 따릅니다. |
 
-Figma에는 QA 검토용 시안이 있습니다. 모찌의 56pt 예시는 [저장 전](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=951-2294)과 [저장 후](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=946-2310)를 보여 줍니다. [116pt 참조](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=956-2299)와 [배너가 없는 비교 화면](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=946-2264)에서 조작 영역을 대조합니다. 준비된 배너 높이에 따라 영상 영역을 조정합니다.
+Figma의 모찌 56pt 시안은 내부 QA 시각 기준입니다. [저장 전](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=951-2294)과 [저장 후](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=946-2310)를 함께 확인합니다. [116pt 참조](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=956-2299)와 [배너가 없는 비교 화면](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=946-2264)에서 조작 영역을 대조합니다. 준비된 배너 높이에 따라 영상 영역을 조정합니다.
 
 배너는 세로 단일 패널에서 표시합니다. 슬롯 폭은 최소 320dp입니다. 창 높이 기준은 글자 배율 1.0일 때 640dp입니다. 글자 배율이 1.0보다 크면 `160dp × (글자 배율 - 1)`을 높이 기준에 더합니다. 가로 창, 두 패널과 분리 힌지가 있는 창에서는 슬롯을 접습니다.
 
