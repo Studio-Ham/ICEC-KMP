@@ -130,9 +130,9 @@ python3 tools/package_release.py ios production \
   --version <VERSION> --build-number <BUILD_NUMBER>
 ```
 
-- Android에서는 `qa` AAB를 Play 내부 테스트 트랙에 사용합니다. 프로덕션 트랙에는 `production` AAB를 생성해 사용합니다.
+- Android에서는 `qa` AAB를 Play 내부 테스트 트랙에 사용합니다. QA Release는 `AD_ID` 권한을 제거합니다. 프로덕션 트랙에는 `AD_ID` 권한을 유지하는 `production` AAB를 생성해 사용합니다.
 - iOS 패키징에는 Xcode와 `asc`가 필요합니다. `qa`는 TestFlight Internal Only IPA로 내보냅니다. `production`은 App Store 배포용 IPA로 내보냅니다. 수동 서명에는 팀 ID와 App Store 프로비저닝 프로필 이름을 지정합니다. 자동 서명 환경에서는 `--profile`을 생략합니다.
-- 명령은 최종 AAB 또는 IPA에서 선택한 앱의 배치별 광고 ID를 대조합니다. Android는 Gradle에서 AAB의 앱 리소스 테이블을 읽습니다. iOS는 IPA의 `Info.plist`를 읽습니다. 대조에 성공하면 `build/distribution/` 아래에 산출물을 저장합니다. iOS 산출물에는 아카이브와 내보내기 설정도 포함됩니다.
+- 명령은 최종 AAB 또는 IPA에서 선택한 앱의 배치별 광고 ID를 대조합니다. Android는 AAB의 리소스 테이블과 매니페스트를 읽어 `AD_ID` 권한도 확인합니다. iOS는 IPA의 `Info.plist`를 읽습니다. 대조에 성공하면 `build/distribution/` 아래에 산출물을 저장합니다. iOS 산출물에는 아카이브와 내보내기 설정도 포함됩니다.
 - 기존 산출물은 `python3 tools/package_release.py <android|ios> <qa|production> --verify <파일 경로>`로 광고 ID를 재확인합니다. 스토어에 전달하기 전에 해당 채널을 선택합니다.
 - 운영 설정의 기본 경로와 광고 ID 키는 [AdMob 배너 명세](../specs/admob-banner.md#빌드-설정)를 따릅니다. 다른 로컬 설정 파일은 `--admob-config <경로>`로 지정합니다.
 - Android release 서명 키는 저장소에 넣지 않습니다.

@@ -35,6 +35,7 @@ Android는 GMA Next-Gen 1.7.0과 UMP 4.0.0을 사용합니다. iOS는 GMA 13.13.
 
 - 배포용 AAB와 IPA는 [채널별 패키징 명령](../development/quality.md#릴리스-빌드)으로 만듭니다. `qa`는 Google 데모 ID를 사용합니다. `production`은 아래 운영 설정을 사용합니다.
 - Android 운영 설정의 기본 경로는 `~/.icec/admob/android-production.properties`입니다. 파일에 `icec.admob.appId`, `icec.admob.homeUnitId`, `icec.admob.photoResultUnitId`, `icec.admob.mochiSavedUnitId`를 넣습니다. 패키징 명령은 이 값을 Release에 전달합니다. 명시적인 `qa` Release에는 운영 속성이 전달돼도 데모 ID를 적용합니다.
+- Android의 QA Release는 광고 ID 접근 권한 `AD_ID`를 제거합니다. 운영 Release는 이 권한을 유지합니다. 운영 출시 전에 Play Console의 광고 ID 선언을 패키지와 대조합니다.
 - iOS 운영 설정의 기본 경로는 `~/.icec/admob/ios-production.xcconfig`입니다. 파일에 `ADMOB_APPLICATION_ID`, `ADMOB_HOME_UNIT_ID`, `ADMOB_PHOTO_RESULT_UNIT_ID`, `ADMOB_MOCHI_SAVED_UNIT_ID`를 넣습니다. 패키징 명령은 운영 빌드에서 이 파일을 Xcode에 전달합니다. 앱은 빌드에서 값을 받은 `Info.plist`를 읽습니다.
 - iOS QA 패키지는 TestFlight Internal Only로 내보냅니다. 사용자가 업로드 값을 승인한 뒤 `Personal Internal`에 배정합니다. App Store 제출에는 별도의 `production` IPA를 사용합니다.
 

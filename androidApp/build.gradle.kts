@@ -4,6 +4,7 @@ import java.util.Properties
 import java.util.zip.ZipFile
 
 val icecApplicationId = "com.studioham.icec"
+val advertisingIdPermission = "com.google.android.gms.permission.AD_ID"
 val demoAdMobAppId = "ca-app-pub-3940256099942544~3347511713"
 val demoBannerUnit = "ca-app-pub-3940256099942544/9214589741"
 val distribution = providers.gradleProperty("icec.distribution").orNull
@@ -100,7 +101,7 @@ android {
             libs.versions.android.targetSdk
                 .get()
                 .toInt()
-        versionCode = 7
+        versionCode = 8
         versionName = "1.3.0"
         resValue(
             "string",
@@ -136,6 +137,11 @@ android {
             }
         }
     }
+    if (distribution == "qa") {
+        sourceSets.named("release") {
+            manifest.srcFile("src/qa/AndroidManifest.xml")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
@@ -147,25 +153,36 @@ tasks.register("verifyAdMobBundle") {
     val bundle = rootProject.file(requireNotNull(providers.gradleProperty("icec.distributionBundle").orNull))
     val expected = releaseAdMobResources
     val packageName = icecApplicationId
+    val requiredPermission = advertisingIdPermission
     inputs.file(bundle)
 
     doLast {
-        val table =
-            ZipFile(bundle).use { archive ->
-                val resources = requireNotNull(archive.getEntry("base/resources.pb")) { "Bundle has no base resource table." }
-                archive.getInputStream(resources).use(Resources.ResourceTable::parseFrom)
+        ZipFile(bundle).use { archive ->
+            val resources = requireNotNull(archive.getEntry("base/resources.pb")) { "Bundle has no base resource table." }
+            val table = archive.getInputStream(resources).use(Resources.ResourceTable::parseFrom)
+            val strings =
+                table.packageList
+                    .singleOrNull { it.packageName == packageName }
+                    ?.typeList
+                    ?.singleOrNull { it.name == "string" }
+                    ?.entryList
+                    .orEmpty()
+                    .associateBy { it.name }
+            expected.forEach { (name, id) ->
+                val values = strings[name]?.configValueList?.map { it.value.item.str.value }?.toSet()
+                require(values == setOf(id)) { "Android bundle resource $name does not match the $channel channel." }
             }
-        val strings =
-            table.packageList
-                .singleOrNull { it.packageName == packageName }
-                ?.typeList
-                ?.singleOrNull { it.name == "string" }
-                ?.entryList
-                .orEmpty()
-                .associateBy { it.name }
-        expected.forEach { (name, id) ->
-            val values = strings[name]?.configValueList?.map { it.value.item.str.value }?.toSet()
-            require(values == setOf(id)) { "Android bundle resource $name does not match the $channel channel." }
+
+            val manifest = requireNotNull(archive.getEntry("base/manifest/AndroidManifest.xml")) { "Bundle has no base manifest." }
+            val root = archive.getInputStream(manifest).use(Resources.XmlNode::parseFrom).element
+            val requestsAdvertisingId =
+                root.childList.any { node ->
+                    node.element.name == "uses-permission" &&
+                        node.element.attributeList.any { attribute -> attribute.name == "name" && attribute.value == requiredPermission }
+                }
+            require(requestsAdvertisingId == (channel == "production")) {
+                "Android bundle AD_ID permission does not match the $channel channel."
+            }
         }
     }
 }
