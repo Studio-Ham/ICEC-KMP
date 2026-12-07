@@ -60,7 +60,8 @@ asc xcode archive --project iosApp/iosApp.xcodeproj --scheme "$scheme" \
   --xcodebuild-flag=-destination --xcodebuild-flag=generic/platform=iOS \
   "--xcodebuild-flag=DEVELOPMENT_TEAM=$team" --xcodebuild-flag=CODE_SIGN_STYLE=Manual \
   "--xcodebuild-flag=CODE_SIGN_IDENTITY=Apple Distribution" \
-  "--xcodebuild-flag=ICEC_PROVISIONING_PROFILE=$profile" ${extra_flags[@]+"${extra_flags[@]}"}
+  "--xcodebuild-flag=ICEC_PROVISIONING_PROFILE=$profile" ${extra_flags[@]+"${extra_flags[@]}"} 2>&1 |
+  sed -E 's/ca-app-pub-[0-9]{16}[~/][0-9]+/<AdMob ID>/g'
 
 apps=("$archive"/Products/Applications/*.app)
 if [[ ${#apps[@]} -ne 1 || ! -d "${apps[0]}" ]]; then
@@ -83,4 +84,8 @@ codesign --verify --strict "${apps[0]}"
 
 asc xcode export --archive-path "$archive" --export-options "$export_options" --ipa-path "$ipa"
 tools/verify_ios_package.sh "$channel" "$ipa" ${verify_args[@]+"${verify_args[@]}"}
+verification_dir="$(mktemp -d)"
+trap 'rm -rf "$verification_dir"' EXIT
+unzip -q "$ipa" 'Payload/*' -d "$verification_dir"
+codesign --verify --strict "$verification_dir"/Payload/*.app
 printf '%s\n' "$ipa"
