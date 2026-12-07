@@ -1,1 +1,2 @@
 "NSPhotoLibraryUsageDescription" = "ICEC reads your photos on this device to find faces to mosaic. Photos are never uploaded.";
+"NSUserTrackingUsageDescription" = "Allow tracking to show you more relevant ads in ICEC.";

@@ -5,6 +5,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.studioham.icec.ads.BannerAds
+import com.studioham.icec.ads.BannerPlacement
+import com.studioham.icec.ads.BannerSlot
 import com.studioham.icec.designsystem.LocalNativeGlassEnabled
 import com.studioham.icec.feature.editor.BasicEditScreen
 import com.studioham.icec.feature.editor.BasicEditViewModel
@@ -28,9 +31,10 @@ import com.studioham.icec.navigation.Navigator
 fun App(
     graph: AppGraph,
     modifier: Modifier = Modifier,
+    ads: BannerAds? = null,
 ) {
     val navigator = remember { Navigator<Route>(Route.Home) }
-    ComposeNavHost(navigator, modifier) { RouteContent(it, navigator, graph) }
+    ComposeNavHost(navigator, modifier) { RouteContent(it, navigator, graph, ads) }
 }
 
 /**
@@ -42,10 +46,15 @@ internal fun RouteContent(
     route: Route,
     navigator: Navigator<Route>,
     graph: AppGraph,
+    ads: BannerAds? = null,
 ) = CompositionLocalProvider(LocalNativeGlassEnabled provides LocalEntrySettled.current) {
     when (route) {
         Route.Home -> {
-            HomeScreen(onLoadPhotoClick = { navigator.push(route, Route.Gallery()) })
+            HomeScreen(
+                onLoadPhotoClick = { navigator.push(route, Route.Gallery()) },
+                banner = { BannerSlot(ads, BannerPlacement.Home) },
+                onPrivacyOptions = ads?.takeIf { it.privacyOptionsRequired }?.let { it::showPrivacyOptions },
+            )
         }
 
         is Route.Gallery -> {
@@ -84,6 +93,7 @@ internal fun RouteContent(
             MochiEditScreen(
                 viewModel { MochiEditViewModel(route.photoId, graph.photoLibrary, graph.faceDetector) },
                 onExit = { navigator.pop(route) },
+                savedBanner = { BannerSlot(ads, BannerPlacement.MochiSavedResult) },
             )
         }
 
@@ -116,6 +126,7 @@ internal fun RouteContent(
                 onEditAgain = { navigator.pop(route) },
                 onOtherPhoto = { navigator.startOver(route, gallery = true) },
                 onHome = { navigator.startOver(route, gallery = false) },
+                banner = { BannerSlot(ads, BannerPlacement.PhotoResult) },
             )
         }
     }

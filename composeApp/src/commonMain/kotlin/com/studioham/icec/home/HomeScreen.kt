@@ -39,6 +39,7 @@ import com.studioham.icec.designsystem.Pretendard
 import com.studioham.icec.designsystem.SpaceMono
 import com.studioham.icec.designsystem.resources.ic_gallery
 import com.studioham.icec.resources.Res
+import com.studioham.icec.resources.ad_privacy_options
 import com.studioham.icec.resources.app_name
 import com.studioham.icec.resources.home_load_photo
 import com.studioham.icec.resources.home_tagline
@@ -52,8 +53,11 @@ import com.studioham.icec.designsystem.resources.Res as DesignRes
 fun HomeScreen(
     onLoadPhotoClick: () -> Unit,
     modifier: Modifier = Modifier,
+    banner: @Composable () -> Unit = {},
+    onPrivacyOptions: (() -> Unit)? = null,
 ) {
     BoxWithConstraints(modifier.fillMaxSize().background(Color.Black).windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Box(Modifier.align(Alignment.TopCenter).padding(horizontal = 16.dp)) { banner() }
         // A short (landscape phone) window centers the logo above the button so the two never overlap.
         val short = maxHeight < 480.dp
         Column(
@@ -102,6 +106,22 @@ fun HomeScreen(
                         letterSpacing = (-0.16).sp,
                     ),
             )
+        }
+        if (onPrivacyOptions != null) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 84.dp)
+                    .heightIn(min = 48.dp)
+                    .clickable(role = Role.Button, onClick = onPrivacyOptions)
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                BasicText(
+                    stringResource(Res.string.ad_privacy_options),
+                    style = TextStyle(color = Color.White, fontFamily = Pretendard(), fontSize = 14.sp),
+                )
+            }
         }
     }
 }
