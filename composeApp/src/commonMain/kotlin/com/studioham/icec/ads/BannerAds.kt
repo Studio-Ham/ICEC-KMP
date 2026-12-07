@@ -39,6 +39,7 @@ interface BannerAds {
         placement: BannerPlacement,
         width: Int,
         modifier: Modifier = Modifier,
+        visible: Boolean = true,
     )
 }
 
@@ -47,6 +48,7 @@ internal fun BannerSlot(
     ads: BannerAds?,
     placement: BannerPlacement,
     modifier: Modifier = Modifier,
+    visible: Boolean = true,
 ) {
     if (ads == null || separatingHinges().isNotEmpty()) return
     val window = LocalWindowInfo.current.containerSize
@@ -57,7 +59,7 @@ internal fun BannerSlot(
     if (!eligible) return
 
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        if (maxWidth >= 320.dp) ads.Banner(placement, maxWidth.value.toInt())
+        if (maxWidth >= 320.dp) ads.Banner(placement, maxWidth.value.toInt(), visible = visible)
     }
 }
 
@@ -84,6 +86,7 @@ class BannerInventory<View>(
     private val entries = mutableStateMapOf<BannerPlacement, Entry<View>>()
     private var revision by mutableIntStateOf(0)
     private var allowed by mutableStateOf(false)
+    private var nextRequestId = 0L
 
     fun allowRequests(value: Boolean) {
         if (allowed == value) return
@@ -92,7 +95,7 @@ class BannerInventory<View>(
             revision++
             val obsolete = entries.values.toList()
             entries.clear()
-            obsolete.forEach { it.dispose() }
+            obsolete.forEach { it.release() }
         }
     }
 
@@ -100,12 +103,10 @@ class BannerInventory<View>(
     fun displayedBanner(
         placement: BannerPlacement,
         width: Int,
+        visible: Boolean,
     ): LoadedBanner<View>? {
         val key = BannerKey(placement, width)
-        val cached = available(key)
-        // Keep the photo result layout fixed for this visit.
-        val banner = if (placement == BannerPlacement.PhotoResult) remember(key, revision) { cached } else cached
-        LaunchedEffect(key, allowed) {
+        LaunchedEffect(key, allowed, revision) {
             if (allowed) {
                 request(key)
                 if (placement == BannerPlacement.Home) {
@@ -114,34 +115,56 @@ class BannerInventory<View>(
                 }
             }
         }
-        return banner
+        if (!visible) return null
+        val entry = currentEntry(key)
+        val banner = entry?.banner
+        if (placement != BannerPlacement.PhotoResult) return banner
+        // Retain the initial selection's identity without retaining its native view.
+        val initialRequest = remember(key, revision) { entry?.id?.takeIf { banner != null } }
+        return banner?.takeIf { entry?.id == initialRequest }
     }
 
-    internal fun available(key: BannerKey): LoadedBanner<View>? = entries[key.placement]?.takeIf { it.key == key && !it.expired }?.banner
+    internal fun available(key: BannerKey): LoadedBanner<View>? = currentEntry(key)?.banner
+
+    private fun currentEntry(key: BannerKey): Entry<View>? = entries[key.placement]?.takeIf { it.key == key && !it.expired }
 
     internal fun request(key: BannerKey) {
         if (!allowed) return
         val existing = entries[key.placement]
         if (existing?.key == key && !existing.failed && !existing.expired) return
-        val entry = Entry<View>(key)
+        val entry = Entry<View>(key, nextRequestId++)
         entries[key.placement] = entry
-        existing?.dispose()
-        entry.dispose =
+        existing?.release()
+        val dispose =
             load(key) { banner ->
-                if (entries[key.placement] === entry && entry.banner == null) {
+                if (entries[key.placement] === entry && !entry.completed) {
                     entry.banner = banner
-                    entry.failed = banner == null
+                    entry.completed = true
+                    if (entry.failed) entry.release()
                 }
             }
+        if (entries[key.placement] === entry && !entry.failed) {
+            entry.dispose = dispose
+        } else {
+            dispose()
+        }
     }
 
     private class Entry<View>(
         val key: BannerKey,
+        val id: Long,
     ) {
         private val created = TimeSource.Monotonic.markNow()
         val expired get() = created.elapsedNow() >= 55.minutes
         var banner by mutableStateOf<LoadedBanner<View>?>(null)
-        var failed = false
-        var dispose: () -> Unit = {}
+        var completed = false
+        val failed get() = completed && banner == null
+        var dispose: (() -> Unit)? = null
+
+        fun release() {
+            val cancel = dispose
+            dispose = null
+            cancel?.invoke()
+        }
     }
 }

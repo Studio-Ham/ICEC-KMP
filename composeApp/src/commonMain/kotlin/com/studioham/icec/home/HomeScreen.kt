@@ -80,46 +80,51 @@ fun HomeScreen(
                     ),
             )
         }
-        Row(
+        Column(
             Modifier
                 .align(Alignment.BottomCenter)
-                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp)
+                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
                 .widthIn(max = ContentMaxWidth)
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(IcecColors.NeonLime)
-                .clickable(role = Role.Button, onClick = onLoadPhotoClick),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
+                .fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Image(painterResource(DesignRes.drawable.ic_gallery), null)
-            BasicText(
-                stringResource(Res.string.home_load_photo),
-                style =
-                    TextStyle(
-                        color = Color.Black,
-                        fontFamily = Pretendard(),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        lineHeight = 22.sp,
-                        letterSpacing = (-0.16).sp,
-                    ),
-            )
-        }
-        if (onPrivacyOptions != null) {
-            Box(
+            if (onPrivacyOptions != null) {
+                Box(
+                    Modifier
+                        .heightIn(min = 48.dp)
+                        .clickable(role = Role.Button, onClick = onPrivacyOptions)
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    BasicText(
+                        stringResource(Res.string.ad_privacy_options),
+                        style = TextStyle(color = Color.White, fontFamily = Pretendard(), fontSize = 14.sp, textAlign = TextAlign.Center),
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+            }
+            Row(
                 Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 84.dp)
-                    .heightIn(min = 48.dp)
-                    .clickable(role = Role.Button, onClick = onPrivacyOptions)
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center,
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(IcecColors.NeonLime)
+                    .clickable(role = Role.Button, onClick = onLoadPhotoClick),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                Image(painterResource(DesignRes.drawable.ic_gallery), null)
                 BasicText(
-                    stringResource(Res.string.ad_privacy_options),
-                    style = TextStyle(color = Color.White, fontFamily = Pretendard(), fontSize = 14.sp),
+                    stringResource(Res.string.home_load_photo),
+                    style =
+                        TextStyle(
+                            color = Color.Black,
+                            fontFamily = Pretendard(),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            lineHeight = 22.sp,
+                            letterSpacing = (-0.16).sp,
+                        ),
                 )
             }
         }

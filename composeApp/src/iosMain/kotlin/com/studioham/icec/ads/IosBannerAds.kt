@@ -102,8 +102,9 @@ internal class IosBannerAds(
         placement: BannerPlacement,
         width: Int,
         modifier: Modifier,
+        visible: Boolean,
     ) {
-        val banner = inventory.displayedBanner(placement, width) ?: return
+        val banner = inventory.displayedBanner(placement, width, visible) ?: return
         key(banner.view) {
             UIKitView(
                 factory = { banner.view },

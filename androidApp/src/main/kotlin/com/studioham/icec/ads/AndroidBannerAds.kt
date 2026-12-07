@@ -13,6 +13,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.banner.AdSize
@@ -31,26 +34,27 @@ import kotlinx.coroutines.launch
 
 internal class AndroidBannerAds(
     private val activity: ComponentActivity,
-) : BannerAds {
+) : BannerAds,
+    DefaultLifecycleObserver {
     private val consent = UserMessagingPlatform.getConsentInformation(activity)
     private val inventory = BannerInventory(::load)
     private var starting = false
     private var initialized = false
+    private var consentPendingPresentation = false
     private var presenting = false
     private var closed = false
     override var privacyOptionsRequired by mutableStateOf(false)
         private set
 
     fun start() {
+        activity.lifecycle.addObserver(this)
         consent.requestConsentInfoUpdate(
             activity,
             ConsentRequestParameters.Builder().build(),
             {
                 if (!closed) {
-                    UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { error ->
-                        error?.let { Log.i(TAG, "Consent form: ${it.errorCode}") }
-                        updateConsent()
-                    }
+                    consentPendingPresentation = true
+                    presentRequiredConsentIfResumed()
                 }
             },
             { error ->
@@ -58,6 +62,17 @@ internal class AndroidBannerAds(
                 updateConsent()
             },
         )
+    }
+
+    override fun onResume(owner: LifecycleOwner) = presentRequiredConsentIfResumed()
+
+    private fun presentRequiredConsentIfResumed() {
+        if (!consentPendingPresentation || closed || !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        consentPendingPresentation = false
+        UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { error ->
+            error?.let { Log.i(TAG, "Consent form: ${it.errorCode}") }
+            updateConsent()
+        }
     }
 
     override fun showPrivacyOptions() {
@@ -94,8 +109,9 @@ internal class AndroidBannerAds(
         placement: BannerPlacement,
         width: Int,
         modifier: Modifier,
+        visible: Boolean,
     ) {
-        val ad = inventory.displayedBanner(placement, width) ?: return
+        val ad = inventory.displayedBanner(placement, width, visible) ?: return
         key(ad.view) {
             AndroidView(
                 factory = {
@@ -125,10 +141,8 @@ internal class AndroidBannerAds(
             object : AdLoadCallback<BannerAd> {
                 override fun onAdLoaded(ad: BannerAd) {
                     activity.runOnUiThread {
-                        if (cancelled) {
-                            ad.destroy()
-                        } else {
-                            completed(LoadedBanner(view, size.height))
+                        if (!cancelled) {
+                            completed(LoadedBanner(view, ad.getAdSize().height))
                         }
                     }
                 }
@@ -152,6 +166,7 @@ internal class AndroidBannerAds(
 
     fun close() {
         closed = true
+        activity.lifecycle.removeObserver(this)
         inventory.allowRequests(false)
     }
 

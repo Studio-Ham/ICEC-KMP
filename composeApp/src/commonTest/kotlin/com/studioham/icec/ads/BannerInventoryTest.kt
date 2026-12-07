@@ -52,6 +52,8 @@ class BannerInventoryTest {
         inventory.allowRequests(true)
         inventory.request(result)
         source.requests.single().finish(null)
+        assertTrue(source.requests.single().disposed)
+        source.requests.single().finish(LoadedBanner("late callback", 50))
         assertNull(inventory.available(result))
 
         inventory.request(result)
@@ -59,6 +61,43 @@ class BannerInventoryTest {
         val ad = LoadedBanner("next visit", 50)
         source.requests.last().finish(ad)
         assertEquals(ad, inventory.available(result))
+    }
+
+    @Test
+    fun synchronousFailureDisposesTheRequestOnce() {
+        var disposals = 0
+        val synchronous =
+            BannerInventory<String> { _, complete ->
+                complete(null)
+                val dispose: () -> Unit = { disposals++ }
+                dispose
+            }
+        synchronous.allowRequests(true)
+        synchronous.request(result)
+
+        assertEquals(1, disposals)
+        synchronous.allowRequests(false)
+        assertEquals(1, disposals)
+    }
+
+    @Test
+    fun mochiPreviewReusesTheRequestPreparedAtTheEditorWidth() {
+        val homePrefetch = BannerKey(BannerPlacement.MochiResult, 360)
+        val previewWidth = BannerKey(BannerPlacement.MochiResult, 352)
+        inventory.allowRequests(true)
+        inventory.request(homePrefetch)
+
+        inventory.request(previewWidth)
+        assertTrue(source.requests.first().disposed)
+        source.requests.first().finish(LoadedBanner("old width", 50))
+        assertNull(inventory.available(previewWidth))
+
+        inventory.request(previewWidth)
+        val ad = LoadedBanner("recording result", 50)
+        source.requests.last().finish(ad)
+
+        assertEquals(listOf(homePrefetch, previewWidth), source.requests.map { it.key })
+        assertEquals(ad, inventory.available(previewWidth))
     }
 
     @Test

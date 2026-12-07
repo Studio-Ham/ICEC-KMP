@@ -10,66 +10,101 @@ final class AdMobBannerBridge: NSObject, IosBannerBridge {
     private var starting = false
     private var initialized = false
     private var presenting = false
+    private var activation = 0
+    private var trackingRequestActivation: Int?
+    private var trackingStatus: ATTrackingManager.AuthorizationStatus?
+    private var consentPendingPresentation = false
+    private var consentSettled = false
+
+    override init() {
+        super.init()
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(appDidBecomeActive), name: UIApplication.didBecomeActiveNotification, object: nil
+        )
+    }
 
     func start(observer: IosAdConsentObserver) {
-        let isFirstHomeEntry = self.observer == nil
         self.observer = observer
-        guard isFirstHomeEntry, unitIDs != nil else { return }
-        DispatchQueue.main.async {
-            self.requestTrackingPermission()
+        DispatchQueue.main.async { [weak self] in
+            self?.requestTrackingPermission()
         }
     }
 
-    @objc private func requestTrackingPermission() {
-        guard UIApplication.shared.applicationState == .active else {
-            waitForAppActivation()
-            return
+    @objc private func appDidBecomeActive() {
+        activation += 1
+        if let trackingStatus {
+            let current = ATTrackingManager.trackingAuthorizationStatus
+            if current != trackingStatus {
+                observer?.updateConsent(allowed: false, privacyOptionsRequired: false)
+                self.trackingStatus = current == .notDetermined ? nil : current
+                updateConsent()
+            }
         }
-        NotificationCenter.default.removeObserver(
-            self, name: UIApplication.didBecomeActiveNotification, object: nil
-        )
-        guard ATTrackingManager.trackingAuthorizationStatus == .notDetermined else {
+        requestTrackingPermission()
+        presentRequiredConsentIfActive()
+    }
+
+    private func requestTrackingPermission() {
+        guard observer != nil, unitIDs != nil, trackingStatus == nil, trackingRequestActivation == nil,
+              UIApplication.shared.applicationState == .active else { return }
+        let status = ATTrackingManager.trackingAuthorizationStatus
+        guard status == .notDetermined else {
+            trackingStatus = status
             refreshConsent()
             return
         }
+        trackingRequestActivation = activation
         ATTrackingManager.requestTrackingAuthorization { [weak self] status in
             DispatchQueue.main.async {
-                if status == .notDetermined {
-                    self?.waitForAppActivation()
-                } else {
-                    self?.refreshConsent()
-                }
+                self?.trackingRequestCompleted(status)
             }
         }
     }
 
-    private func waitForAppActivation() {
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(requestTrackingPermission),
-            name: UIApplication.didBecomeActiveNotification,
-            object: nil
-        )
+    private func trackingRequestCompleted(_ status: ATTrackingManager.AuthorizationStatus) {
+        guard let attemptedAt = trackingRequestActivation else { return }
+        trackingRequestActivation = nil
+        if status == .notDetermined {
+            if activation != attemptedAt {
+                requestTrackingPermission()
+            }
+            return
+        }
+        trackingStatus = status
+        refreshConsent()
     }
 
     private func refreshConsent() {
+        consentSettled = false
         ConsentInformation.shared.requestConsentInfoUpdate(with: RequestParameters()) { [weak self] error in
             guard let self else { return }
             if let error {
                 NSLog("ICEC AdMob consent update: %ld", (error as NSError).code)
+                self.consentSettled = true
                 self.updateConsent()
                 return
             }
-            ConsentForm.loadAndPresentIfRequired(from: nil) { [weak self] error in
-                if let error { NSLog("ICEC AdMob consent form: %ld", (error as NSError).code) }
-                self?.updateConsent()
-            }
+            self.consentPendingPresentation = true
+            self.presentRequiredConsentIfActive()
+        }
+    }
+
+    private func presentRequiredConsentIfActive() {
+        guard consentPendingPresentation, trackingStatus != nil,
+              UIApplication.shared.applicationState == .active else { return }
+        consentPendingPresentation = false
+        ConsentForm.loadAndPresentIfRequired(from: nil) { [weak self] error in
+            if let error { NSLog("ICEC AdMob consent form: %ld", (error as NSError).code) }
+            self?.consentSettled = true
+            self?.updateConsent()
         }
     }
 
     func showPrivacyOptions() {
         let consent = ConsentInformation.shared
-        guard !presenting, consent.privacyOptionsRequirementStatus == .required else { return }
+        guard consentSettled, trackingStatus != nil, !presenting,
+              UIApplication.shared.applicationState == .active,
+              consent.privacyOptionsRequirementStatus == .required else { return }
         presenting = true
         updateConsent()
         ConsentForm.presentPrivacyOptionsForm(from: nil) { [weak self] error in
@@ -81,10 +116,11 @@ final class AdMobBannerBridge: NSObject, IosBannerBridge {
 
     private func updateConsent() {
         let consent = ConsentInformation.shared
-        let allowed = !presenting && unitIDs != nil && consent.canRequestAds
+        let ready = consentSettled && trackingStatus != nil
+        let allowed = ready && !presenting && unitIDs != nil && consent.canRequestAds
         observer?.updateConsent(
             allowed: allowed && initialized,
-            privacyOptionsRequired: consent.privacyOptionsRequirementStatus == .required
+            privacyOptionsRequired: ready && consent.privacyOptionsRequirementStatus == .required
         )
         guard allowed, !starting, !initialized else { return }
         starting = true
@@ -106,17 +142,29 @@ final class AdMobBannerBridge: NSObject, IosBannerBridge {
 
     private static func configuredUnitIDs() -> [BannerPlacement: String]? {
         guard let appID = Bundle.main.object(forInfoDictionaryKey: "GADApplicationIdentifier") as? String,
-              let publisher = appID.split(separator: "~").first,
               let units = Bundle.main.object(forInfoDictionaryKey: "ICECBannerUnitIDs") as? [String],
               units.count == 3 else { return nil }
-        let demo = "ca-app-pub-3940256099942544/2435281174"
-        let prefix = "\(publisher)/"
-        let distinctLiveUnits = Set(units).count == 3 && units.allSatisfy {
-            $0.hasPrefix(prefix) && !$0.hasPrefix("ca-app-pub-3940256099942544/") &&
-            Int64($0.dropFirst(prefix.count)) != nil
+        let appIDParts = appID.split(separator: "~", omittingEmptySubsequences: false)
+        guard appIDParts.count == 2, appIDParts[0].hasPrefix("ca-app-pub-"),
+              appIDParts[0].dropFirst("ca-app-pub-".count).count == 16,
+              isDecimal(appIDParts[0].dropFirst("ca-app-pub-".count)),
+              isDecimal(appIDParts[1]) else { return nil }
+
+        let publisher = appIDParts[0]
+        let demoPublisher = "ca-app-pub-3940256099942544"
+        if publisher == demoPublisher {
+            guard appID == "\(demoPublisher)~1458002511",
+                  units.allSatisfy({ $0 == "\(demoPublisher)/2435281174" }) else { return nil }
+        } else {
+            let prefix = "\(publisher)/"
+            guard Set(units).count == 3,
+                  units.allSatisfy({ $0.hasPrefix(prefix) && isDecimal($0.dropFirst(prefix.count)) }) else { return nil }
         }
-        guard units.allSatisfy({ $0 == demo }) || distinctLiveUnits else { return nil }
         return [.home: units[0], .photoresult: units[1], .mochiresult: units[2]]
+    }
+
+    private static func isDecimal(_ value: Substring) -> Bool {
+        !value.isEmpty && value.utf8.allSatisfy { (48...57).contains($0) }
     }
 }
 

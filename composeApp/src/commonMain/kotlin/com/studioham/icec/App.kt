@@ -95,7 +95,7 @@ internal fun RouteContent(
             MochiEditScreen(
                 viewModel { MochiEditViewModel(route.photoId, graph.photoLibrary, graph.faceDetector) },
                 onExit = { navigator.pop(route) },
-                resultBanner = { BannerSlot(ads, BannerPlacement.MochiResult) },
+                resultBanner = { visible -> BannerSlot(ads, BannerPlacement.MochiResult, visible = visible) },
             )
         }
 
