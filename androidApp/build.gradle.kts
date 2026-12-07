@@ -464,8 +464,11 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.admob.android)
     implementation(libs.admob.ump)
+    implementation(libs.google.datatransport.cct)
+    implementation(libs.google.datatransport.runtime)
     add("releaseImplementation", libs.firebase.crashlytics)
     add("qaImplementation", libs.firebase.crashlytics)
+    testImplementation(kotlin("test-junit"))
 }
 
 androidComponents {

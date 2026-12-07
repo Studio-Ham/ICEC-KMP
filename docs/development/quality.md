@@ -51,6 +51,7 @@
 
 - Firebase Crashlytics는 Android와 iOS의 운영·QA 빌드에서 자동 크래시 보고를 수집합니다.
 - Firebase의 운영 앱과 QA 앱은 플랫폼별 앱 ID로 구분합니다.
+- Android의 공용 전송 백엔드는 Crashlytics 보고서만 전달합니다. ML Kit 사용 통계는 전송을 차단합니다.
 - 운영 심사 전에 Crashlytics 수집 항목을 개인정보처리방침과 스토어 신고에 반영합니다. [Wiki 제출 규칙](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/release/submission-rules.md)
 - 공통 로깅 계약과 플랫폼 구현을 분리합니다.
 - Android와 iOS에서 치명적 크래시와 중요한 non-fatal 오류를 추적합니다.
