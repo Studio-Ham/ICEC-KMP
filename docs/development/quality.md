@@ -25,7 +25,7 @@
 ## CI
 
 - GitHub Actions에서 PR 품질 게이트와 `main` 또는 수동 benchmark workflow를 분리합니다.
-- 현재 PR 품질 게이트는 [`ci.yml`](../../.github/workflows/ci.yml)입니다. Android 작업은 `-Picec.distribution=qa`로 `spotlessCheck`, `assembleDebug`, `:androidApp:bundleRelease`, `test`, `allTests`를 실행합니다. QA AAB의 광고 ID와 `AD_ID` 권한을 검사합니다. iOS 작업은 iOS 시뮬레이터 테스트, 프레임워크 링크와 `iosApp` 시뮬레이터 빌드를 실행합니다.
+- 현재 PR 품질 게이트는 [`ci.yml`](../../.github/workflows/ci.yml)입니다. Android 작업은 `spotlessCheck`, `assembleDebug`, `:androidApp:verifyQaApk`, `test`, `allTests`를 실행합니다. iOS 작업은 시뮬레이터 테스트와 프레임워크 링크를 실행합니다. `iosApp`과 `iosApp-QA`를 빌드하고 QA 앱을 검사합니다.
 - PR의 현재 검사에는 Android/iOS 빌드, 공통·플랫폼 테스트와 Spotless 포맷 검사가 있습니다. 커버리지와 승인되지 않은 시각 회귀를 차단하는 검사는 후속 도입 대상입니다.
 - 시각 회귀가 발생하면 diff 이미지를 artifact로 보존합니다.
 - 무거운 iOS 통합 테스트와 실기기 검증은 CI 환경을 확인한 뒤 blocking 범위를 확정합니다.
@@ -113,42 +113,59 @@ xcrun xcresulttool export attachments --path build/ui.xcresult --output-path bui
 
 ### 릴리스 빌드
 
-배포용 패키지는 채널을 지정해 만듭니다. 광고 검증의 현재 범위는 `qa`입니다. 이 채널은 Google 데모 광고 ID를 사용합니다. `production` 채널은 저장소 밖의 운영 광고 설정을 사용합니다. 운영 심사 전 [Wiki 제출 규칙](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/release/submission-rules.md)에 따라 개인정보처리방침과 스토어 신고를 검토합니다.
+| 환경 | 기기 표시 이름 | 패키지 / Bundle ID | 배포 |
+| --- | --- | --- | --- |
+| QA | ICEC-QA | com.studioham.icec.qa | Firebase App Distribution APK · TestFlight Internal Only IPA |
+| 프로덕션 | ICEC | com.studioham.icec | Google Play AAB · App Store IPA |
 
-`bundleRelease`는 CI에서도 쓰는 빌드 작업입니다. Play 배포용 AAB에는 아래 패키징 명령을 사용합니다.
+QA와 프로덕션은 각각 설치합니다. 두 앱의 홈 화면에서 이름을 확인합니다. QA는 Google 데모 광고 ID를 사용합니다. 프로덕션은 저장소 밖의 운영 광고 설정을 사용합니다. [AdMob 배너 명세](../specs/admob-banner.md#빌드-설정)를 참조합니다.
+
+#### QA 배포
+
+1. GitHub Actions에서 [QA Distribution](../../.github/workflows/qa-distribution.yml)을 엽니다.
+2. 브랜치를 `develop`으로 선택합니다.
+3. `Both`, `Android` 또는 `iOS`를 선택합니다.
+4. `Run workflow`를 누릅니다.
+5. 실행 요약에서 선택한 플랫폼의 배포 결과와 빌드 번호를 확인합니다.
+
+Android는 Firebase `ICEC` 프로젝트(`studioham-icec`)의 `ICEC-QA` 앱에 배포합니다. 테스터 그룹 별칭은 `icec-qa`입니다. iOS는 App Store Connect의 `ICEC-QA` 앱에 업로드합니다. 처리 상태가 `VALID`이면 `ICEC QA Internal`에 배정합니다. 실행 번호를 Android `versionCode`와 iOS `CFBundleVersion`에 사용합니다.
+
+GitHub의 `qa` 환경은 `develop` 브랜치만 허용합니다. 다음 설정을 환경에 둡니다.
+
+| 플랫폼 | 변수 | 시크릿 |
+| --- | --- | --- |
+| Android | `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID`, `GOOGLE_WORKLOAD_IDENTITY_PROVIDER`, `GOOGLE_SERVICE_ACCOUNT` | `ANDROID_QA_KEYSTORE_BASE64`, `ANDROID_QA_KEYSTORE_PASSWORD` |
+| iOS | `IOS_TEAM_ID`, `IOS_QA_PROFILE_NAME`, `ASC_QA_APP_ID`, `ASC_QA_GROUP_ID` | `IOS_QA_CERTIFICATE_BASE64`, `IOS_QA_CERTIFICATE_PASSWORD`, `IOS_QA_PROVISIONING_PROFILE_BASE64`, `ASC_QA_KEY_ID`, `ASC_QA_ISSUER_ID`, `ASC_QA_PRIVATE_KEY_BASE64` |
+
+Android 서명 파일에는 `icec-qa` 별칭을 사용합니다. 다음 빌드도 같은 키로 서명합니다. Firebase 인증은 GitHub OIDC와 QA 프로젝트 서비스 계정을 사용합니다. iOS는 QA Bundle ID용 App Store 프로필을 사용합니다. IPA의 처리 상태와 내부 그룹 배정을 각각 확인합니다.
+
+#### 로컬 패키징
+
+QA APK는 다음 명령으로 빌드하고 검사합니다. 서명을 확인하려면 키스토어 속성 파일을 지정합니다.
 
 ```shell
-python3 tools/package_release.py android qa
-python3 tools/package_release.py android production
-
-python3 tools/package_release.py ios qa \
-  --team-id <TEAM_ID> --profile "<APP_STORE_PROFILE>" \
-  --version <VERSION> --build-number <BUILD_NUMBER>
-
-python3 tools/package_release.py ios production \
-  --team-id <TEAM_ID> --profile "<APP_STORE_PROFILE>" \
-  --version <VERSION> --build-number <BUILD_NUMBER>
+./gradlew :androidApp:verifyQaApk \
+  -Picec.qa.keystoreProperties="$HOME/.icec/qa/keystore.properties" \
+  -Picec.qa.requireSigned=true
 ```
 
-- Android에서는 `qa` AAB를 Play 내부 테스트 트랙에 사용합니다. QA Release는 `AD_ID` 권한을 제거합니다. 프로덕션 트랙에는 `AD_ID` 권한을 유지하는 `production` AAB를 생성해 사용합니다.
-- iOS 패키징에는 Xcode와 `asc`가 필요합니다. `qa`는 TestFlight Internal Only IPA로 내보냅니다. `production`은 App Store 배포용 IPA로 내보냅니다. 수동 서명에는 팀 ID와 App Store 프로비저닝 프로필 이름을 지정합니다. 자동 서명 환경에서는 `--profile`을 생략합니다.
-- 패키징 명령은 최종 AAB 또는 IPA에서 배치별 광고 ID를 대조합니다.
-- Android는 리소스 테이블에서 광고 ID를 확인합니다. AAB 매니페스트에서 `AD_ID` 권한을 확인합니다.
-- iOS는 아카이브와 IPA의 `Info.plist`에서 번들 ID와 광고 설정을 확인합니다.
-- 대조를 통과한 산출물은 `build/distribution/`에 저장합니다. iOS 산출물에는 아카이브와 내보내기 설정도 포함됩니다.
-- 기존 산출물은 `python3 tools/package_release.py <android|ios> <qa|production> --verify <파일 경로>`로 광고 ID를 재확인합니다. 스토어에 전달하기 전에 해당 채널을 선택합니다.
-- 운영 설정의 기본 경로와 광고 ID 키는 [AdMob 배너 명세](../specs/admob-banner.md#빌드-설정)를 따릅니다. 다른 로컬 설정 파일은 `--admob-config <경로>`로 지정합니다.
-- Android release 서명 키는 저장소에 넣지 않습니다.
-- Gradle은 `~/.icec/keystore.properties`에서 `storeFile`, `storePassword`, `keyAlias`, `keyPassword`를 읽습니다.
-- 다른 위치는 `-Picec.keystoreProperties=<경로>`로 지정합니다.
-- 파일이 없으면 release를 서명 없이 빌드합니다(CI).
-- release는 R8 축소와 리소스 축소를 사용합니다. keep 규칙은 `androidApp/proguard-rules.pro`에 근거와 함께 둡니다.
-- Android 버전과 빌드 번호는 `androidApp/build.gradle.kts`에 기록합니다.
-- iOS 제출 대상 버전과 빌드 번호는 릴리스 브랜치의 `iosApp/Configuration/Config.xcconfig`에 기록합니다.
-- 버전은 `MARKETING_VERSION`에 기록합니다. 빌드 번호는 `CURRENT_PROJECT_VERSION`에 기록합니다.
-- `--version`과 `--build-number`는 Xcode 빌드 값을 재정의합니다. 내부 QA 버전이 Git 기본값과 다르면 이 옵션을 사용합니다.
-- App Store에 제출할 때는 아카이브와 IPA의 버전·빌드 번호를 Git 설정과 대조합니다. 같은 스토어 앱에 업로드할 수 있는 빌드 번호인지 확인합니다.
-- 제출 후 실제 제출 버전과 빌드 번호가 Git 설정과 일치하는지 확인합니다.
-- iOS 1.2.2 (22)는 Xcode 빌드 옵션으로 제출했습니다. 이후 두 값을 Git 설정에 기록했습니다. [PR #89](https://github.com/Studio-Ham/ICEC-KMP/pull/89) · [Wiki 제출 기록](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/release/submissions/1.2.2/README.md)
+프로덕션 AAB는 `:androidApp:bundleRelease`로 빌드합니다. Gradle은 `~/.icec/keystore.properties`에서 `storeFile`, `storePassword`, `keyAlias`, `keyPassword`를 읽습니다. 다른 파일은 `-Picec.keystoreProperties=<경로>`로 지정합니다.
+
+```shell
+./gradlew :androidApp:bundleRelease
+./gradlew :androidApp:verifyAdMobBundle \
+  -Picec.distributionBundle=androidApp/build/outputs/bundle/release/androidApp-release.aab
+```
+
+iOS 배포 빌드에는 Xcode, `asc`, Apple Distribution 인증서와 App Store 프로비저닝 프로필이 필요합니다. 다음 명령에 팀 ID와 프로필 이름을 전달합니다.
+
+```shell
+tools/build_ios_distribution.sh qa build/distribution/ios-qa TEAM_ID "ICEC QA App Store" BUILD_NUMBER
+tools/build_ios_distribution.sh production build/distribution/ios-production TEAM_ID "APP_STORE_PROFILE"
+```
+
+기존 QA IPA는 `tools/verify_ios_package.sh qa <IPA 경로>`로 검사합니다. 기존 운영 IPA는 `tools/verify_ios_package.sh production <IPA 경로> <운영 xcconfig 경로>`로 검사합니다.
+
+iOS 제출 버전은 릴리스 브랜치의 `iosApp/Configuration/Config.xcconfig`에 기록합니다. `MARKETING_VERSION`에는 버전을 기록합니다. `CURRENT_PROJECT_VERSION`에는 빌드 번호를 기록합니다. 제출 전에 아카이브와 IPA를 Git 설정과 대조합니다. 운영 심사 전에 개인정보처리방침과 스토어 신고를 확인합니다. [Wiki 제출 규칙](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/release/submission-rules.md)
 
 문서만 변경하거나 Wrapper가 없는 단계에서는 `git diff --check`, 내부 링크, 외부 SSOT 링크와 문서 인덱스를 검증합니다.

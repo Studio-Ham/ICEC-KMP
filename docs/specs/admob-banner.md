@@ -47,9 +47,9 @@ Android는 GMA Next-Gen 1.7.0과 UMP 4.0.0을 사용합니다. iOS는 SwiftPM으
 
 두 플랫폼에서 모찌 설정 키는 `MochiResult` 배치의 광고 단위 ID를 지정합니다. iOS 빌드는 광고 ID를 앱의 `Info.plist`에 넣습니다.
 
-Android QA Release는 운영 속성이 전달돼도 데모 ID를 사용합니다. QA AAB에서는 `AD_ID` 권한을 제거합니다. 운영 AAB에는 권한을 유지합니다. Google Play 운영 심사 전에 광고 ID 선언을 최종 AAB와 대조합니다.
+Android `qa`는 데모 ID를 사용합니다. QA APK의 `AD_ID` 권한을 제거합니다. 운영 AAB에는 권한을 유지합니다. Google Play 운영 심사 전에 광고 ID 선언을 최종 AAB와 대조합니다.
 
-iOS QA IPA는 TestFlight Internal Only로 내보냅니다. 사용자가 업로드 값을 승인하면 `Personal Internal`에 배정합니다. App Store 심사에는 별도의 `production` IPA를 사용합니다.
+iOS `iosApp-QA`는 데모 ID를 사용합니다. TestFlight Internal Only IPA를 `ICEC QA Internal`에 배정합니다. App Store 심사에는 `iosApp` Release에서 내보낸 운영 IPA를 사용합니다.
 
 ## 검증 기준
 
