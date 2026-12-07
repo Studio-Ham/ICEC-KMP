@@ -41,12 +41,14 @@ internal class AndroidBannerAds(
     private var starting = false
     private var initialized = false
     private var consentPendingPresentation = false
+    private var onStartupConsentFinished: (() -> Unit)? = null
     private var presenting = false
     private var closed = false
     override var privacyOptionsRequired by mutableStateOf(false)
         private set
 
-    fun start() {
+    fun start(onConsentFinished: () -> Unit) {
+        onStartupConsentFinished = onConsentFinished
         activity.lifecycle.addObserver(this)
         consent.requestConsentInfoUpdate(
             activity,
@@ -59,7 +61,7 @@ internal class AndroidBannerAds(
             },
             { error ->
                 Log.i(TAG, "Consent update: ${error.errorCode}")
-                updateConsent()
+                finishStartupConsent()
             },
         )
     }
@@ -71,8 +73,16 @@ internal class AndroidBannerAds(
         consentPendingPresentation = false
         UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { error ->
             error?.let { Log.i(TAG, "Consent form: ${it.errorCode}") }
-            updateConsent()
+            finishStartupConsent()
         }
+    }
+
+    private fun finishStartupConsent() {
+        if (closed) return
+        updateConsent()
+        val onFinished = onStartupConsentFinished
+        onStartupConsentFinished = null
+        onFinished?.invoke()
     }
 
     override fun showPrivacyOptions() {
@@ -166,6 +176,7 @@ internal class AndroidBannerAds(
 
     fun close() {
         closed = true
+        onStartupConsentFinished = null
         activity.lifecycle.removeObserver(this)
         inventory.allowRequests(false)
     }
