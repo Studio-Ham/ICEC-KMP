@@ -17,7 +17,7 @@
 | [사진 결과](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=944-1613) | 기본 편집 또는 모자이크 저장 성공 후 Result 진입 | 저장 안내와 사진의 확대·이동을 사용할 수 있습니다. `다시 편집하기`, `다른 사진 편집하기`, `홈으로`를 표시합니다. |
 | [모찌 녹화 결과](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=951-2294) | 녹화가 끝나 영상 미리보기가 열림 | 저장 전부터 준비된 배너를 표시할 수 있습니다. 저장 후에도 같은 표시 조건을 적용합니다. 재생, 일시정지, 저장, 공유와 닫기는 기존 동작을 따릅니다. |
 
-Figma 링크는 검토용 탐색 시안입니다. 모찌는 [저장 전](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=951-2294)과 [저장 후](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=946-2310)를 함께 검토합니다. [배너가 없는 비교 화면](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=946-2264)에서 조작 영역을 대조합니다.
+Figma에는 QA 검토용 시안이 있습니다. 모찌의 56pt 예시는 [저장 전](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=951-2294)과 [저장 후](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=946-2310)를 보여 줍니다. [116pt 참조](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=956-2299)와 [배너가 없는 비교 화면](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=946-2264)에서 조작 영역을 대조합니다. 준비된 배너 높이에 따라 영상 영역을 조정합니다.
 
 배너는 세로 단일 패널에서 표시합니다. 슬롯 폭은 최소 320dp입니다. 창 높이 기준은 글자 배율 1.0일 때 640dp입니다. 글자 배율이 1.0보다 크면 `160dp × (글자 배율 - 1)`을 높이 기준에 더합니다. 가로 창, 두 패널과 분리 힌지가 있는 창에서는 슬롯을 접습니다.
 
@@ -59,3 +59,12 @@ iOS QA IPA는 TestFlight Internal Only로 내보냅니다. 사용자가 업로�
 - 모찌의 첫 녹화와 다시 녹화를 끝냅니다. 저장 전부터 배너가 표시되는지 확인합니다. 저장 뒤 조작 영역도 확인합니다.
 - 데모 광고 실패와 지연, 오프라인, 가로, 짧은 창과 큰 글자에서 화면 조작을 확인합니다.
 - 운영 심사 전에 UMP 메시지, 앱 인증과 app-ads.txt를 확인합니다. 개인정보처리방침, App Privacy와 Google Play Data safety를 제출할 빌드와 대조합니다.
+
+### 2026-12-07 개발 빌드 검증
+
+| 환경 | 확인한 항목 |
+| --- | --- |
+| Android 에뮬레이터 · Pixel 10 Pro | Google 데모 배너를 홈, 첫 녹화 저장 전과 두 번째 녹화 저장 전·후에서 확인했습니다. 시스템 뒤로가기는 저장하지 않은 영상의 삭제 확인을 열었습니다. `계속 보기`는 결과로 복귀했습니다. `삭제`는 편집기로 복귀했습니다. |
+| iOS 27 시뮬레이터 · Xcode 27 | 녹화 중 확대, 결과 화면의 스와이프 차단, 갤러리와 편집기의 뒤로가기 및 이탈 확인을 UI 테스트로 확인했습니다. 첫 녹화와 두 번째 녹화에서 저장 전 조작을 확인했습니다. 두 번째 녹화에서는 저장 후 조작도 확인했습니다. 세 상태의 데모 배너를 테스트 캡처에서 확인했습니다. |
+
+실기기에서는 설치한 QA 패키지의 배너 배치와 접근성을 확인합니다. ATT 선택에 따른 요청, UMP 지역별 양식과 선택 변경을 확인합니다. Figma의 슬롯 크기는 대표 예시입니다. 기기별 배너 크기는 SDK가 결정합니다.

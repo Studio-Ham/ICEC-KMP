@@ -59,7 +59,7 @@
 - 분석 중에는 Android와 지원하는 모든 iOS 버전에서 안전 영역 안에 상단 뒤로가기 버튼을 표시합니다. 상단·시스템 뒤로가기는 확인 없이 같은 사진의 팔레트로 돌아갑니다([FaceAnalysis UX](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/editor.md#analyzing), `UX-060`).
 - Background에서 분석이 끝나면 결과를 상태로 보관합니다. 화면 이동은 화면이 다시 보일 때 실행합니다. 분석을 다시 실행하지 않습니다(UX-040).
 - NoFaceDetected(Figma `316:2750`)는 상단 뒤로가기, 미검출 아이콘, 안내와 `다른 사진 선택` 버튼을 보여 줍니다.
-- AnalysisFailed(`340:397`)와 AnalysisTimeout(`316:2774`)은 아이콘과 안내만 다릅니다. 두 화면은 한 줄 본문과 `다시 분석하기`, `다른 사진 선택` 버튼을 보여 줍니다(UX-038, UX-045). 2026-12-02 build 10부터 두 화면도 NoFaceDetected와 같은 상단 뒤로가기를 보여 줍니다. 승인 Figma 프레임에는 이 버튼이 없습니다.
+- AnalysisFailed와 AnalysisTimeout의 아이콘과 안내는 서로 다릅니다. 두 화면에 상단 뒤로가기, 한 줄 본문, `다시 분석하기`와 `다른 사진 선택`을 표시합니다(UX-038, UX-045). [Figma의 플랫폼별 참조](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=954-1663)에서 뒤로가기 배치를 확인합니다.
 - `다시 분석하기`는 같은 화면에서 같은 사진을 다시 분석합니다. `다른 사진 선택`은 Gallery의 이전 위치로 돌아갑니다. 상단·시스템 뒤로가기는 같은 사진의 팔레트로 돌아갑니다.
 
 ## 실패와 복구

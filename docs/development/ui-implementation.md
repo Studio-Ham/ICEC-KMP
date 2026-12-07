@@ -144,6 +144,7 @@
 - 원형 외형은 `UICornerConfiguration.capsuleConfiguration()`을 사용하고, 다크 캔버스 위 유리 질감을 위해 어두운 특성(`UIUserInterfaceStyleDark`)과 반사 하이라이트(투명도 줄이기 시 숨김)를 적용합니다.
 - `UIGlassEffect`는 다크 특성을 먼저 고정한 뒤 애니메이션 없이 연결해 라이트 모드 기기에서도 화면 전환 시 밝은 유리 플래시가 생기지 않게 합니다.
 - `UIGlassEffect.setInteractive(true)`와 `UIKitInteropInteractionMode.NonCooperative`로 iOS 26 물방울 터치 반응(굴절·광택·복원)을 지연 없이 제공합니다.
+- Figma Pressed 변형의 외형은 뒤로가기 40pt와 갤러리 맨 위로 50pt입니다. 앱은 누름 효과를 UIKit에 위임합니다. 실제 최대 지름과 접근성 설정에 따른 효과는 iOS 실기기에서 검증합니다.
 - 각 화면의 `NavigationGlassView`가 자신의 클릭 콜백과 터치 추적을 독립 소유하며 `UIButton`의 highlighted 상태를 사용하지 않습니다.
 - iOS 26의 화면 이동 정책은 [Wiki의 화면 이동 표](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-overview.md#ios-navigation)를 따릅니다. 얼굴 분석 중·모찌 녹화 중의 시각 기준은 [ICEC-Design의 Adaptive 승인 기록](https://github.com/Studio-Ham/ICEC-Design/blob/main/docs/references.md#ios-adaptive-2026-12-06)에서 확인합니다.
 

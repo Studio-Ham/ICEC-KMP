@@ -248,6 +248,37 @@ final class IcecFlowUITests: XCTestCase {
         XCTAssertTrue(element("Save").exists)
     }
 
+    func testMochiResultControlsOnFirstAndSecondRecording() {
+        openEditor(tool: "Mochi")
+        let record = element("Record")
+        let stop = element("Stop recording")
+        let result = element("Recording complete")
+        let save = element("Save")
+        let close = element("Close")
+
+        for recording in 1...2 {
+            XCTAssertTrue(record.waitForExistence(timeout: 10))
+            record.tap()
+            XCTAssertTrue(stop.waitForExistence(timeout: 10))
+            stop.tap()
+            XCTAssertTrue(result.waitForExistence(timeout: 20))
+            XCTAssertTrue(element("Play").isHittable)
+            XCTAssertTrue(save.isHittable)
+            XCTAssertTrue(element("Share").isHittable)
+            XCTAssertTrue(close.isHittable)
+            snap("mochi-recording-\(recording)-before-save")
+
+            if recording == 2 {
+                save.tap()
+                XCTAssertTrue(element("Saved").waitForExistence(timeout: 20))
+                XCTAssertTrue(element("Share").isHittable)
+                snap("mochi-recording-2-saved")
+            }
+            close.tap()
+            XCTAssertTrue(record.waitForExistence(timeout: 10))
+        }
+    }
+
     func testRapidLeaveDoesNotCrash() {
         openEditor()
         XCTAssertTrue(element("0 of 3 faces selected").waitForExistence(timeout: 30))
