@@ -43,7 +43,10 @@ Repository 문서와 코드가 충돌하는 상태는 우선순위로 덮지 않
 ### Records and contracts
 
 - [기술 명세](specs/README.md)
-- [ADR](adr/README.md) · [ADR-0001: FaceAnalysis 별도 Route](adr/0001-face-analysis-route.md)
+- [ADR 인덱스](adr/README.md)
+  - 얼굴 분석 Route는 [ADR-0001](adr/0001-face-analysis-route.md)을 확인합니다.
+  - 화면 이동 호스트와 모듈은 [ADR-0009](adr/0009-ios-native-navigation-shell.md)와 [ADR-0010](adr/0010-core-navigation-module.md)을 확인합니다.
+  - 광고 SDK 경계는 [ADR-0011](adr/0011-admob-banner-boundary.md)을 확인합니다.
 - [제품·UX·디자인 참조](references/product-design.md)
 - [ICEC LLM Wiki 참조 절차](references/llm-wiki.md)
 

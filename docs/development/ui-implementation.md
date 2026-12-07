@@ -136,22 +136,23 @@
 - 이 상태에서는 iOS 26 이상도 네이티브 대신 Compose로 그린 유리 모양(반투명 원과 같은 글리프)이 오버레이 아래에 남습니다.
 - 네이티브 유리는 같은 화면 안의 Compose 애니메이션을 따라가지 못하고 항상 Compose 위에 그려집니다.
 - iOS 26 이상의 기본 경로는 화면마다 `ComposeUIViewController`를 두는 `core/navigation`의 `NativeNavHost`입니다. 네이티브 유리는 시스템 push·pop과 함께 움직입니다([ADR-0009](../adr/0009-ios-native-navigation-shell.md)).
-- `ICECComposeNavigation` 되돌리기 경로와 iOS 26 미만은 `ComposeNavHost`(`NavDisplay`)를 씁니다. 이 경로에서 `ComposeNavHost`는 각 화면이 전환 중일 때 `LocalEntrySettled`를 `false`로 제공합니다. `RouteContent`가 이 값을 `LocalNativeGlassEnabled`에 연결합니다. 전환이 끝나면 네이티브 유리로 바뀝니다([ADR-0010](../adr/0010-core-navigation-module.md)).
+- iOS 26 미만과 `ICECComposeNavigation` 되돌리기 경로는 `ComposeNavHost`를 사용합니다. 전환 중인 화면에는 `LocalEntrySettled`가 `false`입니다. `RouteContent`는 이 값을 `LocalNativeGlassEnabled`에 연결합니다. 되돌리기 경로에서는 전환이 끝나면 네이티브 유리를 다시 표시할 수 있습니다([ADR-0010](../adr/0010-core-navigation-module.md)).
 - 버튼의 VoiceOver 이름과 클릭 역할은 네이티브 접근성 속성(`accessibilityLabel`, `UIAccessibilityTraitButton`)으로 전달합니다.
 - 홈과 사진 결과에는 네이티브 유리를 적용하지 않습니다.
 - 투명도 줄이기와 동작 줄이기는 UIKit 시스템 표현을 따릅니다.
-- iOS 26 화면 기준은 2026-12-05 승인한 Figma 노드입니다. 갤러리 `854:514`, 편집 분기 `854:1315`·`854:1358`, 기본 사진 편집 `854:2626`, 모자이크 편집 `854:3364`, 모찌 `854:4243`입니다.
+- iOS 26의 승인 화면과 대체된 노드는 [ICEC-Design의 작은 버튼 승인 기록](https://github.com/Studio-Ham/ICEC-Design/blob/main/docs/references.md#ios-liquid-glass-2026-12-06)에서 확인합니다.
 - 원형 외형은 `UICornerConfiguration.capsuleConfiguration()`을 사용하고, 다크 캔버스 위 유리 질감을 위해 어두운 특성(`UIUserInterfaceStyleDark`)과 반사 하이라이트(투명도 줄이기 시 숨김)를 적용합니다.
 - `UIGlassEffect`는 다크 특성을 먼저 고정한 뒤 애니메이션 없이 연결해 라이트 모드 기기에서도 화면 전환 시 밝은 유리 플래시가 생기지 않게 합니다.
 - `UIGlassEffect.setInteractive(true)`와 `UIKitInteropInteractionMode.NonCooperative`로 iOS 26 물방울 터치 반응(굴절·광택·복원)을 지연 없이 제공합니다.
+- Figma Pressed 변형의 외형은 뒤로가기 40pt와 갤러리 맨 위로 50pt입니다. 앱은 누름 효과를 UIKit에 위임합니다. 실제 최대 지름과 접근성 설정에 따른 효과는 iOS 실기기에서 검증합니다.
 - 각 화면의 `NavigationGlassView`가 자신의 클릭 콜백과 터치 추적을 독립 소유하며 `UIButton`의 highlighted 상태를 사용하지 않습니다.
-- iOS 26 화면 이동 기준은 2026-12-06 승인한 Figma iOS Adaptive 노드(`880:1637`, `880:1669`, `880:1706`, `880:1741`, `881:2181`, `881:2257`, `881:2357`, `881:2428`)와 [UX-057](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-057)입니다.
+- iOS 26의 화면 이동 정책은 [Wiki의 화면 이동 표](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-overview.md#ios-navigation)를 따릅니다. 얼굴 분석 중·모찌 녹화 중의 시각 기준은 [ICEC-Design의 Adaptive 승인 기록](https://github.com/Studio-Ham/ICEC-Design/blob/main/docs/references.md#ios-adaptive-2026-12-06)에서 확인합니다.
 
 ### 9.0 iOS 26 화면 이동과 이탈 확인
 
 - 네이티브 내비게이션 바는 숨깁니다. 화면은 승인된 Compose 상단 바를 그립니다.
 - 가장자리 스와이프의 네이티브 pop은 Gallery, PhotoPreview와 FaceAnalysis에서만 시작합니다.
-- BasicEdit, Editor, MochiEdit와 Result에서는 `NavigationBackHandler`가 가장자리 스와이프를 받습니다. 변경 확인, 결과 닫기 또는 차단은 기존 뒤로가기 규칙을 따릅니다.
+- BasicEdit, Editor, MochiEdit와 Result에서는 `NavigationBackHandler`가 가장자리 스와이프를 받습니다. 화면과 저장 상태에 따른 동작은 Wiki 화면 이동 표를 따릅니다. 모찌 영상 결과에서 iOS 스와이프를 차단합니다([UX-059](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-059)).
 - 화면 전체 스와이프는 Gallery와 FaceAnalysis에서만 켭니다.
 - 다른 전환 중에는 스와이프를 시작하지 않습니다.
 - `ExitDialog`는 iOS 26 이상에서 `SystemConfirmDialog`를 씁니다. `SystemConfirmDialog`는 어두운 `UIAlertController`에 `나가기`(destructive)와 `계속 편집`(cancel)을 둡니다. 확인 창은 기존 제목과 본문을 유지합니다.
@@ -175,8 +176,8 @@
   - 편집 분기: 도구 원 64dp.
   - 모자이크 편집: `얼굴 N · 모자이크 M` 캡슐(장식, 높이 36dp). 상단 바 배경과 구분선은 그리지 않습니다.
   - 모찌: 실행 취소·다시 실행 캡슐(터치 96 x 48dp, `glassInset` 8.8 x 4dp)과 녹화 버튼 캡슐(52 x 48dp 이상).
-- 갤러리는 네이티브 유리를 쓰지 않습니다. iOS 26 이상에서 상단 바 배경을 지우고, 바 아래 48dp까지 검정 92%에서 투명으로 흐려지는 그라데이션을 그립니다. 사진 목록은 바 아래로 스크롤됩니다.
+- 갤러리 상단 바 배경은 Compose로 그립니다. iOS 26 이상에서는 바 아래 48dp까지 검정 92%에서 투명으로 바뀌는 그라데이션을 적용합니다. 사진 목록은 바 아래로 스크롤됩니다. 뒤로가기와 맨 위로 버튼은 `NavigationButton`을 사용합니다.
 - 떠 있는 갤러리 상단 바는 자신 위의 터치를 받습니다. 아래 사진으로 터치가 넘어가지 않습니다. VoiceOver는 사진 목록보다 상단 바를 먼저 읽습니다.
 - 이탈 확인과 저장 중 화면, 모찌 영상 결과가 열리면 호출부는 `useNativeGlass = false`를 전달합니다. 이때와 `NavDisplay` 경로의 화면 전환 중에는 Compose 유리 모양 캡슐(흰색 10% 채움, 25% 테두리)에 내용을 그립니다.
-- 모찌 실행 취소·다시 실행 아이콘은 유리 캡슐 안에서 16dp입니다. 녹화 표시는 녹화할 수 없을 때도 빨간색이고 라벨만 회색입니다.
-- 모찌 영상 결과의 `닫기`는 영상 저장 중 비활성입니다. 저장이 성공하거나 실패하면 다시 활성입니다(UX-057).
+- 모찌 실행 취소·다시 실행 아이콘은 유리 캡슐 안에서 16dp입니다. 녹화 버튼의 라벨은 12sp입니다. 녹화할 수 없으면 녹화 표시는 빨간색을 유지하고 라벨만 회색으로 표시합니다([ICEC-Design 승인 기록](https://github.com/Studio-Ham/ICEC-Design/blob/main/docs/references.md#ui-polish-2026-12-06)).
+- 모찌 영상 결과의 `닫기`는 영상 저장 중 비활성입니다. 버튼은 저장 작업이 끝나면 다시 활성화합니다. 플랫폼별 뒤로가기는 [모찌 Spec](../specs/mochi-elastic.md#1-화면과-back-stack)을 따릅니다.

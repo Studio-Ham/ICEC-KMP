@@ -16,9 +16,9 @@
 - Kotlin Multiplatform으로 Android와 iOS를 지원합니다.
 - Home, Gallery, FaceAnalysis, Editor, Result의 제품 UI는 Compose Multiplatform으로 최대한 공통 구현합니다.
 - iOS 최소 지원 버전은 ML Kit iOS 지원 하한에 맞춰 15.5 이상으로 둡니다.
-- 플랫폼 경험을 살릴 가치가 있는 제한된 컨트롤에만 Native interop을 허용합니다.
+- Native interop은 승인된 화면 이동 호스트와 플랫폼 컨트롤에 사용합니다. 플랫폼 SDK 경계는 [모듈 경계](module-boundaries.md)를 따릅니다.
 - iOS 26 이상에서 일부 내비게이션 컨트롤에 Liquid Glass를 적용하고 iOS 15.5~25에서는 같은 기능의 일반 스타일로 폴백합니다.
-- iOS 26 이상은 화면마다 `ComposeUIViewController`를 두고 `UINavigationController`가 화면을 이동합니다. 화면 UI와 back stack은 공통 코드에 남습니다([ADR-0009](../adr/0009-ios-native-navigation-shell.md)).
+- iOS 26 이상의 기본 화면 이동 호스트는 `UINavigationController`를 사용합니다. 각 화면은 별도 `ComposeUIViewController`에서 표시합니다. 화면 UI와 back stack은 공통 코드에 둡니다([ADR-0009](../adr/0009-ios-native-navigation-shell.md), [ADR-0010](../adr/0010-core-navigation-module.md)).
 
 ## 핵심 원칙
 

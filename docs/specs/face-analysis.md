@@ -2,9 +2,9 @@
 
 > 상태: Accepted
 > SSOT: Git Repository
-> 관련 요구사항: [Wiki FaceAnalysis · Editor UX](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/editor.md) · [Wiki PRD](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/prd.md) · Figma `[승인] 화면 3` (`316:2600`, `316:2750`, `316:2774`, `340:397`)
+> 관련 요구사항: [Wiki FaceAnalysis · Editor UX](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/editor.md) · [Wiki PRD](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/prd.md) · Figma 기존 분석 화면(`316:2600`, `316:2750`, `316:2774`, `340:397`). 분석 중 뒤로가기의 현재 참조는 [플랫폼 차이](#플랫폼-차이)에서 확인합니다.
 > 관련 결정: [UX-002](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-002), [UX-037~038](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-037), [UX-040](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-040), [UX-045](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-045), [ADR-0001](../adr/0001-face-analysis-route.md), [ADR-0003](../adr/0003-ios-mlkit-swiftpm-import.md)
-> 최종 검토일: 2026-12-06
+> 최종 검토일: 2026-12-07
 
 ## 목적
 
@@ -45,20 +45,21 @@
 | `PHImageManager` 원본 CGImage | 1728 (행 패딩 28바이트) | BGRX (`kCGImageAlphaNoneSkipFirst \| kCGBitmapByteOrder32Little`, 8198) | 0개 (ACCURATE·FAST 모두) |
 | 1차 수정 (RGBX, `bytesPerRow` 자동) | 패딩 남음 | RGBX | 0개 |
 | 2차 수정 (RGBX, `bytesPerRow = width × 4`) | 1700 | RGBX (`kCGImageAlphaNoneSkipLast`, 5) | 1개 |
+
 - 검출은 메인 스레드 밖에서 실행합니다.
 - 시간 초과는 10초입니다(2026-11-17 사용자 결정). `FaceAnalysisViewModel`이 검출 호출에 적용합니다.
 
 ### FaceAnalysis 화면
 
 - `feature/editor`가 `FaceAnalysisViewModel`과 `FaceAnalysisScreen`을 제공합니다([ADR-0001](../adr/0001-face-analysis-route.md)).
-- ViewModel은 Navigation 3 entry마다 하나입니다. 생성될 때 한 번만 분석하고, entry가 back stack에서 빠지면 분석을 취소합니다.
+- 화면 이동 호스트는 화면 항목에 ViewModel을 연결합니다([ADR-0010](../adr/0010-core-navigation-module.md)). ViewModel이 생성될 때 한 번 분석합니다. 항목이 back stack에서 빠지면 분석을 취소합니다.
 - 상태는 `Analyzing`, `Detected(faces)`, `NoFace`, `Failed`, `Timeout`입니다.
 - Analyzing은 선택 사진의 썸네일(512px)을 흑백으로 바꾸고 블러 처리한 뒤 검정 60%로 덮습니다. 그 위에 회전하는 로딩 표시와 `얼굴을 찾는 중...` 안내를 둡니다(UX-002, Figma `316:2600`). 편집 입력은 없습니다.
-- `Detected`이면 `composeApp`이 back stack의 FaceAnalysis를 `Route.Editor(photoId, faces)`로 바꿉니다. Editor에서 뒤로 가면 같은 사진의 팔레트로 돌아갑니다. Editor 구현 전까지는 임시 화면을 보여 줍니다.
-- 분석 중 시스템 뒤로가기는 확인 없이 같은 사진의 팔레트로 돌아갑니다. Figma 디자인에는 상단 뒤로가기가 없습니다.
+- `Detected`이면 `composeApp`이 back stack의 FaceAnalysis를 `Route.Editor(photoId, faces)`로 바꿉니다. Editor에서 이탈을 확정하면 같은 사진의 팔레트로 돌아갑니다.
+- 분석 중에는 Android와 지원하는 모든 iOS 버전에서 안전 영역 안에 상단 뒤로가기 버튼을 표시합니다. 상단·시스템 뒤로가기는 확인 없이 같은 사진의 팔레트로 돌아갑니다([FaceAnalysis UX](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/editor.md#analyzing), `UX-060`).
 - Background에서 분석이 끝나면 결과를 상태로 보관합니다. 화면 이동은 화면이 다시 보일 때 실행합니다. 분석을 다시 실행하지 않습니다(UX-040).
 - NoFaceDetected(Figma `316:2750`)는 상단 뒤로가기, 미검출 아이콘, 안내와 `다른 사진 선택` 버튼을 보여 줍니다.
-- AnalysisFailed(`340:397`)와 AnalysisTimeout(`316:2774`)은 아이콘과 안내만 다릅니다. 두 화면은 한 줄 본문과 `다시 분석하기`, `다른 사진 선택` 버튼을 보여 줍니다(UX-038, UX-045). 2026-12-02 build 10부터 두 화면도 NoFaceDetected와 같은 상단 뒤로가기를 보여 줍니다. 승인 Figma 프레임에는 이 버튼이 없습니다.
+- AnalysisFailed와 AnalysisTimeout의 아이콘과 안내는 서로 다릅니다. 두 화면에 상단 뒤로가기, 한 줄 본문, `다시 분석하기`와 `다른 사진 선택`을 표시합니다(UX-038, UX-045). 뒤로가기 배치는 [Figma 플랫폼별 내부 QA 승인 화면](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=954-1663)을 따릅니다.
 - `다시 분석하기`는 같은 화면에서 같은 사진을 다시 분석합니다. `다른 사진 선택`은 Gallery의 이전 위치로 돌아갑니다. 상단·시스템 뒤로가기는 같은 사진의 팔레트로 돌아갑니다.
 
 ## 실패와 복구
@@ -71,7 +72,7 @@
 
 ## 플랫폼 차이
 
-iOS 26 이상은 네이티브 화면 이동 셸을 씁니다([ADR-0009](../adr/0009-ios-native-navigation-shell.md)). FaceAnalysis는 가장자리와 화면 전체 스와이프로 확인 없이 같은 사진의 팔레트에 돌아갑니다([UX-057](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-057)). 분석 중 화면도 안전 영역 안에 상단 뒤로가기를 보여 줍니다.
+iOS 26 이상은 기본으로 네이티브 화면 이동 호스트를 사용합니다([ADR-0009](../adr/0009-ios-native-navigation-shell.md), [ADR-0010](../adr/0010-core-navigation-module.md)). FaceAnalysis의 가장자리 스와이프와 화면 전체 스와이프는 같은 사진의 팔레트로 돌아갑니다. Android와 iOS 26 미만은 [기본 화살표 참조 화면](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=933-2425)을 사용합니다. iOS 26 이상은 [Liquid Glass 승인 화면](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=873-2326)을 사용합니다. [Wiki의 화면 이동 표](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-overview.md#ios-navigation)를 따릅니다.
 
 | 항목 | Android | iOS |
 | --- | --- | --- |
@@ -80,7 +81,7 @@ iOS 26 이상은 네이티브 화면 이동 셸을 씁니다([ADR-0009](../adr/0
 | 배경 블러 | Android 12+에서만 블러 적용. 이전 버전은 어둡게만 처리 | 블러 적용 |
 | 모델 파일 | 라이브러리에 포함 | `GoogleMVFaceDetectorResources.bundle`을 앱 번들에 복사. 없으면 오류 없이 0개 |
 | Background 실행 | 프로세스가 살아 있으면 ViewModel 코루틴이 계속 실행 | 분석 동안 `beginBackgroundTask`로 실행 시간을 요청. OS가 허용한 시간이 끝나면 일시 정지 |
-| 사용 통계 | 인터넷 권한을 제거해 전송하지 않음 (#36) | ML Kit이 Google 서버로 전송할 수 있음 |
+| ML Kit 사용 통계 | [ADR-0011](../adr/0011-admob-banner-boundary.md) 적용 후 광고에 네트워크 권한을 사용합니다. ML Kit의 CCT 백엔드 등록을 제거합니다. | ML Kit이 Google 서버로 전송할 수 있습니다. |
 
 두 플랫폼의 ML Kit 모델 버전이 다릅니다. 작은 얼굴이 많은 사진에서는 검출 수가 다를 수 있습니다. 2026-11-17 같은 단체 사진에서 Android 6개, iOS 5개를 찾았습니다.
 

@@ -9,5 +9,5 @@ ADMOB_MOCHI_SAVED_UNIT_ID=ca-app-pub-3940256099942544/2435281174
 // ML Kit registers Objective-C categories that static linking drops without -ObjC (ADR-0003).
 OTHER_LDFLAGS = $(inherited) -ObjC
 
-MARKETING_VERSION = 1.2.1
-CURRENT_PROJECT_VERSION = 14
+MARKETING_VERSION = 1.2.2
+CURRENT_PROJECT_VERSION = 22

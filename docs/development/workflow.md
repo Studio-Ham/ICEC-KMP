@@ -2,7 +2,7 @@
 
 > 상태: Accepted
 > SSOT: Git Repository
-> 최종 검토일: 2026-11-17
+> 최종 검토일: 2026-12-07
 
 ## 작업 추적
 
@@ -23,7 +23,9 @@ Wiki 요구사항 → GitHub Issue → Orca Worktree → Git Branch → Pull Req
 - `main`: 실제 프로덕트 기준.
 - `develop`: 다음 출시를 위한 통합 기준.
 - 작업 브랜치는 `develop`에서 생성합니다.
-- Release 브랜치는 `develop`, hotfix 브랜치는 `main`에서 생성합니다.
+- 릴리스 브랜치는 `develop`에서 생성합니다.
+- hotfix 브랜치는 `main`에서 생성합니다.
+- 출시 PR이 `main`에 병합되면 `main`을 `develop`에 역병합합니다.
 
 | 작업 | 브랜치 예시 |
 | --- | --- |
@@ -54,7 +56,7 @@ Wiki 요구사항 → GitHub Issue → Orca Worktree → Git Branch → Pull Req
 
 ## Pull Request
 
-제목에는 `[Feature]`, `[Fix]`, `[Refactor]`, `[Build]`, `[Docs]`, `[Chore]`, `[QA]`, `[Release]`, `[Hot Fix]` 중 작업 성격에 맞는 접두어를 사용합니다.
+제목에는 `[Init]`, `[Feature]`, `[Fix]`, `[Refactor]`, `[Build]`, `[Docs]`, `[Chore]`, `[QA]`, `[Release]`, `[Hot Fix]` 중 작업 성격에 맞는 접두어를 사용합니다.
 
 본문에는 관련 이슈, 작업한 내용과 PR 포인트를 기록합니다. CI 품질 게이트와 코드·요구사항 검토에서 blocking 문제가 해소된 뒤 Ready to Merge로 판단하며 `main` 병합은 사용자가 최종 승인합니다.
 

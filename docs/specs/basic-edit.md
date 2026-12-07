@@ -2,7 +2,15 @@
 
 > 상태: Accepted
 > SSOT: Git Repository
-> 관련 요구사항: [Wiki BasicEdit UX](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/basic-edit.md) · [Wiki 기본 사진 편집 기획](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/planning/basic-photo-edit/plan.md) · [정책 변경 제안](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/proposals/2026-11-27-basic-photo-edit-policy.md) · Figma 도구 팔레트 ↳ 03 편집 분기 `776:2`(`[승인]` 대표 화면 `777:3`) · 기본 편집 ↳ 04 기본 사진 편집 `622:26`(`[승인]` 대표 화면 `765:122`, 화면 플로우 `765:123`), 이전 탐색 원본 `[Legacy]` `623:13` (`623:87`, `623:123`, `623:172`)
+> 관련 요구사항: [Wiki BasicEdit UX](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/basic-edit.md).
+>
+> [Wiki 기본 사진 편집 기획](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/planning/basic-photo-edit/plan.md).
+>
+> [정책 변경 제안](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/proposals/2026-11-27-basic-photo-edit-policy.md).
+>
+> Figma 도구 팔레트 ↳ 03 편집 분기 `776:2`(`[승인]` 대표 화면 `777:3`).
+>
+> 기본 편집 ↳ 04 기본 사진 편집 `622:26`(`[승인]` 대표 화면 `765:122`, 화면 플로우 `765:123`), 이전 탐색 원본 `[Legacy]` `623:13` (`623:87`, `623:123`, `623:172`).
 > 관련 결정: [UX-056](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-056), [D1–D6 결정 결과](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/planning/basic-photo-edit/plan.md#decided), [UX-014](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-014), [UX-016](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-016), [UX-043](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-043), [ADR-0005](../adr/0005-basic-photo-edit.md)
 > 최종 검토일: 2026-12-06
 
@@ -95,13 +103,13 @@ Figma의 `편집 분기`는 코드의 `PhotoPreview`에 대응합니다. 페이�
 
 | 상황 | 결과 |
 | --- | --- |
-| 팔레트 미리보기를 읽을 수 없음 | 사진 영역에 안내(`사진을 불러오지 못했습니다`)와 `다시 시도`를 표시합니다. `다시 시도`는 같은 사진을 다시 읽습니다. 도구 버튼은 그대로 동작합니다([UX-058](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-058), Figma `897:4443`) |
+| 팔레트 미리보기를 읽을 수 없음 | 사진 영역에 아이콘, `사진을 불러오지 못했습니다`, `잠시 후 다시 시도해 주세요.`와 `다시 시도`를 표시합니다. `다시 시도`는 같은 사진을 다시 읽습니다. 도구 버튼과 뒤로가기 버튼을 유지합니다([UX-058](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-058), Figma `897:4443`) |
 | 기본 편집 화면 이미지를 읽을 수 없음 | `loadFailed`가 참입니다. 사진 영역에 같은 안내와 `다시 시도`(`onRetryLoad`)를 표시합니다. 편집 입력은 무시합니다([UX-058](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-058), Figma `897:2852`) |
 | 저장 공간 부족·권한 없음·그 밖의 실패 | Editor와 같은 원인별 Snackbar. 편집 상태를 유지합니다(D4, UX-016) |
 
 ## 플랫폼 차이
 
-iOS 26 이상은 네이티브 화면 이동 셸을 씁니다([ADR-0009](../adr/0009-ios-native-navigation-shell.md)). 팔레트는 가장자리 스와이프로 Gallery에 돌아갑니다. BasicEdit의 가장자리 스와이프는 뒤로가기와 같습니다. 변경이 있으면 시스템 확인 창을 엽니다. 두 화면 모두 화면 전체 스와이프를 차단합니다([UX-057](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-057)).
+iOS 26 이상은 기본으로 네이티브 화면 이동 호스트를 사용합니다([ADR-0009](../adr/0009-ios-native-navigation-shell.md), [ADR-0010](../adr/0010-core-navigation-module.md)). 팔레트의 가장자리 스와이프는 Gallery의 이전 위치로 돌아갑니다. BasicEdit는 변경이 있으면 시스템 확인 창을 엽니다. 변경이 없으면 팔레트로 바로 돌아갑니다. 두 화면에서 화면 전체 스와이프를 차단합니다. [Wiki의 화면 이동 표](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-overview.md#ios-navigation)를 따릅니다.
 
 | 항목 | Android | iOS |
 | --- | --- | --- |
@@ -138,4 +146,3 @@ iOS 26 이상은 네이티브 화면 이동 셸을 씁니다([ADR-0009](../adr/0
 - 사진 가장자리의 자르기 모서리는 확대 중에도 사진 안쪽 절반만 잡힙니다. 사진 밖 터치를 받으려면 자르기 좌표계를 다시 설계해야 합니다.
 - 이탈·저장 Dialog는 화면 위 오버레이입니다. 스크린 리더와 터치는 막지만 키보드·D-pad 포커스는 뒤의 화면으로 이동할 수 있습니다. 막으려면 모달 구조 전체를 바꿔야 합니다.
 - 이탈 Dialog가 열린 동안 시스템 뒤로가기는 Dialog를 닫지 않습니다. 모자이크 Editor와 같은 기존 동작이며 Wiki 정책을 바꾸지 않습니다.
-- 문서 머리의 Wiki 기획·정책 제안 링크는 Wiki 원격 저장소에 게시되기 전까지 열리지 않습니다.
