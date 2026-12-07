@@ -7,6 +7,14 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1C81D6F669B7BB6D2FFCCEB3 = {
+			isa = PBXBuildFile;
+			productRef = 16D66C9411832E1B7D572C76;
+		};
+		445C052442747365B7CB2124 = {
+			isa = PBXBuildFile;
+			productRef = 108F0D6F9A31550A5E7E3D81;
+		};
 		AD0000000000000000000001 = {
 			isa = PBXBuildFile;
 			productRef = AD0000000000000000000002;
@@ -158,6 +166,8 @@
 			files = (
 				68DF5E5CF80530296AC92069,
 				AD0000000000000000000001,
+				1C81D6F669B7BB6D2FFCCEB3,
+				445C052442747365B7CB2124,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -269,6 +279,8 @@
 				7555FF77242A565900829871,
 				B92378962B6B1156000C7307,
 				7555FF79242A565900829871,
+				9C9F608C6048D32EF6E9E20A,
+				C542D92C17C2F013185B2DC3,
 			);
 			buildRules = (
 			);
@@ -278,6 +290,8 @@
 			packageProductDependencies = (
 				8478963393D84635069D226A,
 				AD0000000000000000000002,
+				16D66C9411832E1B7D572C76,
+				108F0D6F9A31550A5E7E3D81,
 			);
 			productName = iosApp;
 			productReference = 7555FF7B242A565900829871;
@@ -333,6 +347,7 @@
 			packageReferences = (
 				B6D8553EF47C25A7DCC35A3E,
 				AD0000000000000000000003,
+				3D4E442D29B7AC8B0A42E5A3,
 			);
 			productRefGroup = 7555FF7C242A565900829871;
 			projectDirPath = "";
@@ -359,6 +374,41 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		9C9F608C6048D32EF6E9E20A = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Configuration/Firebase/$(PRODUCT_BUNDLE_IDENTIFIER)/GoogleService-Info.plist",
+			);
+			name = "Copy Firebase configuration";
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nmkdir -p \"$(dirname \"$SCRIPT_OUTPUT_FILE_0\")\"\ncp \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"";
+		};
+		C542D92C17C2F013185B2DC3 = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${PRODUCT_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
+				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)",
+			);
+			name = "Upload Crashlytics dSYMs";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "case \"$ACTION:$PLATFORM_NAME:$CONFIGURATION\" in\n  install:iphoneos:Release|install:iphoneos:QA)\n    \"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\n    ;;\nesac";
+		};
 		F36B1CEB2AD83DDC00CB74D5 = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -747,6 +797,14 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		3D4E442D29B7AC8B0A42E5A3 = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.2.0;
+			};
+		};
 		AD0000000000000000000003 = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
@@ -758,6 +816,16 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		16D66C9411832E1B7D572C76 = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3D4E442D29B7AC8B0A42E5A3;
+			productName = FirebaseCore;
+		};
+		108F0D6F9A31550A5E7E3D81 = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3D4E442D29B7AC8B0A42E5A3;
+			productName = FirebaseCrashlytics;
+		};
 		AD0000000000000000000002 = {
 			isa = XCSwiftPackageProductDependency;
 			package = AD0000000000000000000003;

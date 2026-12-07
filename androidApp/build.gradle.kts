@@ -3,6 +3,7 @@ import com.android.apksig.ApkVerifier
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.BuiltArtifactsLoader
 import com.android.build.api.variant.ResValue
+import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.DirectoryProperty
@@ -333,17 +334,8 @@ abstract class VerifyAdMobBundleTask : DefaultTask() {
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
-}
-
-dependencies {
-    implementation(projects.composeApp)
-    implementation(projects.platform.media)
-    implementation(projects.platform.faceDetection)
-    implementation(libs.androidx.activity.compose)
-    implementation(libs.compose.ui)
-    implementation(libs.compose.foundation)
-    implementation(libs.admob.android)
-    implementation(libs.admob.ump)
+    alias(libs.plugins.googleServices)
+    alias(libs.plugins.firebaseCrashlytics)
 }
 
 val rootProjectDir = rootProject.layout.projectDirectory
@@ -443,18 +435,40 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
+            configure<CrashlyticsExtension> {
+                mappingFileUploadEnabled = signingConfig != null
+            }
         }
         create("qa") {
             initWith(getByName("release"))
             applicationIdSuffix = ".qa"
             signingConfig = signingConfigs.findByName("qa")
             matchingFallbacks += listOf("release")
+            configure<CrashlyticsExtension> {
+                mappingFileUploadEnabled = signingConfig != null
+            }
         }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+}
+
+dependencies {
+    implementation(projects.composeApp)
+    implementation(projects.platform.media)
+    implementation(projects.platform.faceDetection)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.compose.ui)
+    implementation(libs.compose.foundation)
+    implementation(libs.admob.android)
+    implementation(libs.admob.ump)
+    implementation(libs.google.datatransport.cct)
+    implementation(libs.google.datatransport.runtime)
+    add("releaseImplementation", libs.firebase.crashlytics)
+    add("qaImplementation", libs.firebase.crashlytics)
+    testImplementation(kotlin("test-junit"))
 }
 
 androidComponents {

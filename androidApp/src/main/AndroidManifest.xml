@@ -24,11 +24,14 @@
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="@string/admob_app_id" />
-        <!-- Keep the ML Kit transport backend disabled when AdMob enables network access. -->
+        <!-- Keep the unrestricted backend disabled so ML Kit usage data stays on-device. -->
         <service android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery">
             <meta-data
                 android:name="backend:com.google.android.datatransport.cct.CctBackendFactory"
                 tools:node="remove" />
+            <meta-data
+                android:name="backend:com.studioham.icec.CrashlyticsBackendFactory"
+                android:value="cct" />
         </service>
         <activity
             android:name=".MainActivity"
