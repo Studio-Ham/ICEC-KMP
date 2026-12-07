@@ -83,7 +83,7 @@ final class AdMobBannerBridge: NSObject, IosBannerBridge {
             Int64($0.dropFirst(prefix.count)) != nil
         }
         guard units.allSatisfy({ $0 == demo }) || distinctLiveUnits else { return nil }
-        return [.home: units[0], .photoResult: units[1], .mochiSavedResult: units[2]]
+        return [.home: units[0], .photoresult: units[1], .mochisavedresult: units[2]]
     }
 }
 
