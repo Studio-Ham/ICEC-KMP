@@ -2,7 +2,7 @@
 
 > 상태: Accepted
 > SSOT: Git Repository
-> 최종 검토일: 2026-12-02
+> 최종 검토일: 2026-12-07
 
 Spec은 승인된 제품·UX 요구사항을 구현 가능한 계약으로 표현합니다. 사용자 정책을 새로 결정하거나 Wiki 정책 내용을 그대로 복제하지 않습니다.
 
@@ -25,4 +25,7 @@ Spec은 승인된 제품·UX 요구사항을 구현 가능한 계약으로 표�
 - [Result](result.md) — Accepted (2026-11-19)
 - [도구 팔레트와 기본 편집](basic-edit.md) — Accepted (2026-11-27)
 - [모찌 탄성 복원](mochi-elastic.md) — Accepted (2026-12-02)
-- [AdMob 고정형 적응형 배너](admob-banner.md) — Draft (2026-12-07)
+
+## 검토 중인 Spec
+
+- [AdMob 고정형 적응형 배너](admob-banner.md) — Draft (2026-12-07). 내부 QA 범위와 현재 구현을 기록합니다.

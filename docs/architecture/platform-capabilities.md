@@ -2,7 +2,7 @@
 
 > 상태: Accepted
 > SSOT: Git Repository
-> 최종 검토일: 2026-12-02
+> 최종 검토일: 2026-12-07
 
 ## 얼굴 검출
 
@@ -76,8 +76,8 @@ internal fun ImageBitmap.withMosaic(faces: List<IntRect>): ImageBitmap
 
 ## 광고와 동의
 
-- `androidApp`과 `iosApp`이 AdMob과 UMP 연동을 소유합니다. `composeApp`은 화면에 배너 표시 슬롯을 연결합니다.
-- 광고 연동은 미디어 데이터와 분리됩니다. 사진과 분석, 편집, 저장을 담당하는 모듈은 광고 SDK에 의존하지 않습니다. [ADR-0011](../adr/0011-admob-banner-boundary.md)
+- `androidApp`과 `iosApp`은 AdMob과 UMP를 연결합니다. `composeApp`은 화면에 배너 표시 슬롯을 연결합니다.
+- 사진 접근, 얼굴 분석, 편집과 저장은 미디어 및 기능 모듈이 맡습니다. 이 모듈들은 광고 SDK에 의존하지 않습니다. [ADR-0011](../adr/0011-admob-banner-boundary.md)
 
 ## 성능 계약
 

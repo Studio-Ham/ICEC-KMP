@@ -49,7 +49,7 @@
 
 기준 문서: [모찌 탄성 복원 Spec](../specs/mochi-elastic.md) (`Accepted`) · [ADR-0006](../adr/0006-mochi-elastic-architecture.md) (`Accepted`) · [ADR-0007](../adr/0007-mochi-region-front-layer.md) (`Accepted`) · [ADR-0008](../adr/0008-mochi-clip-save-and-share.md) (`Accepted`). 아래 항목은 2026-12-02 사용자 승인 뒤에도 기기 실측 전입니다. 구현 후 결과를 Spec과 ADR에 옮기고 이 절을 지웁니다.
 
-- 반동 스프링 튜닝: 제안값 `7.5Hz`, `ζ 0.22`는 시뮬레이션 값입니다. 60/120Hz 기기에서 `f = 7~8Hz`, `ζ = 0.20~0.25` 범위로 튜닝합니다(`NOT VERIFIED`).
+- 반동 스프링의 현재 구현값은 `7.5Hz`, `ζ 0.28`입니다([모찌 Spec](../specs/mochi-elastic.md#41-좌표계와-고정-상수)). Build 10은 시뮬레이션 값 `ζ 0.22`를 사용했습니다. 이전 튜닝 후보는 `f = 7~8Hz`, `ζ = 0.20~0.25`였습니다. 60/120Hz 기기에서 현재 값과 후보를 대조합니다(`NOT VERIFIED`).
 - Android API 24~28 `drawBitmapMesh`: 에뮬레이터·기기 크래시 0건, 경계 줄, 색 오차(`NOT VERIFIED`).
 - Android API 27 칠하기 오버레이: `setPixels` + `drawImageRect` + 둥근 모서리 클립의 안정성과 화질(`NOT VERIFIED`).
 - 성능: 60Hz `≥ 55fps`(`p95 ≤ 16.7ms`), 120Hz `≥ 90fps`(`p95 ≤ 11.1ms`), 유휴 `0fps`, 메쉬 칸 수 확정(`NOT VERIFIED`).
