@@ -113,16 +113,33 @@ xcrun xcresulttool export attachments --path build/ui.xcresult --output-path bui
 
 ### 릴리스 빌드
 
+배포용 패키지는 채널을 지정해 만듭니다. `qa` 채널은 Google 데모 광고 ID를 사용합니다. `production` 채널은 저장소 밖의 운영 광고 설정을 사용합니다.
+
+`bundleRelease`는 CI에서도 쓰는 빌드 작업입니다. Play 배포용 AAB에는 아래 패키징 명령을 사용합니다.
+
 ```shell
-./gradlew :androidApp:bundleRelease
-xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Release -destination 'generic/platform=iOS' archive -archivePath build/ICEC.xcarchive
+python3 tools/package_release.py android qa
+python3 tools/package_release.py android production
+
+python3 tools/package_release.py ios qa \
+  --team-id <TEAM_ID> --profile "<APP_STORE_PROFILE>" \
+  --version <VERSION> --build-number <BUILD_NUMBER>
+
+python3 tools/package_release.py ios production \
+  --team-id <TEAM_ID> --profile "<APP_STORE_PROFILE>" \
+  --version <VERSION> --build-number <BUILD_NUMBER>
 ```
 
+- Android에서는 `qa` AAB를 Play 내부 테스트 트랙에 사용합니다. QA Release는 `AD_ID` 권한을 제거합니다. 프로덕션 트랙에는 `AD_ID` 권한을 유지하는 `production` AAB를 생성해 사용합니다.
+- iOS 패키징에는 Xcode와 `asc`가 필요합니다. `qa`는 TestFlight Internal Only IPA로 내보냅니다. `production`은 App Store 배포용 IPA로 내보냅니다. 수동 서명에는 팀 ID와 App Store 프로비저닝 프로필 이름을 지정합니다. 자동 서명 환경에서는 `--profile`을 생략합니다.
+- 명령은 최종 AAB 또는 IPA에서 선택한 앱의 배치별 광고 ID를 대조합니다. Android는 AAB의 리소스 테이블과 매니페스트를 읽어 `AD_ID` 권한도 확인합니다. iOS는 IPA의 `Info.plist`를 읽습니다. 대조에 성공하면 `build/distribution/` 아래에 산출물을 저장합니다. iOS 산출물에는 아카이브와 내보내기 설정도 포함됩니다.
+- 기존 산출물은 `python3 tools/package_release.py <android|ios> <qa|production> --verify <파일 경로>`로 광고 ID를 재확인합니다. 스토어에 전달하기 전에 해당 채널을 선택합니다.
+- 운영 설정의 기본 경로와 광고 ID 키는 [AdMob 배너 명세](../specs/admob-banner.md#빌드-설정)를 따릅니다. 다른 로컬 설정 파일은 `--admob-config <경로>`로 지정합니다.
 - Android release 서명 키는 저장소에 넣지 않습니다.
 - Gradle은 `~/.icec/keystore.properties`에서 `storeFile`, `storePassword`, `keyAlias`, `keyPassword`를 읽습니다.
 - 다른 위치는 `-Picec.keystoreProperties=<경로>`로 지정합니다.
 - 파일이 없으면 release를 서명 없이 빌드합니다(CI).
 - release는 R8 축소와 리소스 축소를 사용합니다. keep 규칙은 `androidApp/proguard-rules.pro`에 근거와 함께 둡니다.
-- 버전은 Android `androidApp/build.gradle.kts`, iOS `iosApp/Configuration/Config.xcconfig`의 `MARKETING_VERSION`·`CURRENT_PROJECT_VERSION`에서 함께 올립니다.
+- Android 버전은 `androidApp/build.gradle.kts`에서 설정합니다. iOS 배포 빌드는 `--version`과 `--build-number`로 버전을 지정할 수 있습니다. 같은 스토어 앱에 새 빌드를 올릴 때 사용 가능한 빌드 번호를 확인합니다.
 
 문서만 변경하거나 Wrapper가 없는 단계에서는 `git diff --check`, 내부 링크, 외부 SSOT 링크와 문서 인덱스를 검증합니다.

@@ -81,10 +81,11 @@ fun ResultScreen(
     onOtherPhoto: () -> Unit,
     onHome: () -> Unit,
     modifier: Modifier = Modifier,
+    banner: @Composable () -> Unit = {},
 ) {
     val image by produceState<ImageBitmap?>(null, savedPhotoId) { value = library.preview(savedPhotoId, IMAGE_PX) }
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = {})
-    ResultContent(image, onEditAgain, onOtherPhoto, onHome, modifier)
+    ResultContent(image, onEditAgain, onOtherPhoto, onHome, modifier, banner)
 }
 
 /** Figma `[승인] 화면 5: 저장 완료` (81:3156). */
@@ -95,6 +96,7 @@ internal fun ResultContent(
     onOtherPhoto: () -> Unit,
     onHome: () -> Unit,
     modifier: Modifier = Modifier,
+    banner: @Composable () -> Unit = {},
 ) {
     // Hoisted so zoom survives switching between the one- and two-pane trees (rotation, window resize).
     val zoom = rememberZoomState()
@@ -130,6 +132,7 @@ internal fun ResultContent(
             .padding(top = 32.dp, start = 16.dp, end = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        banner()
         Header()
         Box(
             Modifier

@@ -1,5 +1,7 @@
 [versions]
 agp = "9.5.1"
+admob-android = "1.7.0"
+admob-ump = "4.0.0"
 android-compileSdk = "37"
 android-minSdk = "24"
 android-targetSdk = "36"
@@ -18,6 +20,8 @@ navigationevent = "1.1.0"
 spotless = "8.9.0"
 
 [libraries]
+admob-android = { module = "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk", version.ref = "admob-android" }
+admob-ump = { module = "com.google.android.ump:user-messaging-platform", version.ref = "admob-ump" }
 androidx-activity = { module = "androidx.activity:activity", version.ref = "androidx-activity" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
 androidx-window = { module = "androidx.window:window", version.ref = "androidx-window" }

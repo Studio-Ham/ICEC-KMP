@@ -74,6 +74,11 @@ internal fun ImageBitmap.withMosaic(faces: List<IntRect>): ImageBitmap
   - 인스타그램 등 특정 앱 전용 API는 두지 않습니다.
 - 권한, 제한 접근, 원본 로드 실패와 저장 실패의 UX는 Wiki UX 결정을 따르고 구체적인 오류 매핑은 관련 Spec에서 확정합니다.
 
+## 광고와 동의
+
+- `androidApp`과 `iosApp`이 AdMob과 UMP 연동을 소유합니다. `composeApp`은 화면에 배너 표시 슬롯을 연결합니다.
+- 광고 연동은 미디어 데이터와 분리됩니다. 사진과 분석, 편집, 저장을 담당하는 모듈은 광고 SDK에 의존하지 않습니다. [ADR-0011](../adr/0011-admob-banner-boundary.md)
+
 ## 성능 계약
 
 - 얼굴 검출, 모자이크 렌더링, 저장 시간과 peak memory를 측정할 수 있는 지점을 둡니다.

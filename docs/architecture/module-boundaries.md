@@ -35,6 +35,7 @@ platform/
 - `androidApp`: Android 진입점(`MainActivity`, 매니페스트, applicationId). Android 플랫폼 구현을 만들어 `composeApp`의 앱 그래프에 넘기고 `App()`을 호출합니다([ADR-0002](../adr/0002-android-app-module.md)). MP4 시스템 공유용 `androidx.core.content.FileProvider`(`${applicationId}.fileprovider`, `res/xml/mochi_share_paths.xml`)와 API 28 이하 저장 권한(`WRITE_EXTERNAL_STORAGE`)을 매니페스트에 선언합니다([ADR-0008](../adr/0008-mochi-clip-save-and-share.md), `Accepted`).
 - `composeApp`: 공통 UI 진입점(`App()`), iOS 프레임워크와 전체 의존성 조립. Route 목록과 화면별 스와이프 정책(`Route.kt`), Route별 화면 연결과 앱 흐름(`App.kt`)을 소유합니다. iOS 진입점은 호스트를 고릅니다([ADR-0010](../adr/0010-core-navigation-module.md)).
 - `iosApp`: iOS 진입점 Xcode 프로젝트. `composeApp` 프레임워크를 링크합니다.
+- Android와 iOS의 진입점은 광고 SDK와 UMP를 소유합니다. 두 진입점은 공통 화면에 배너 제공자를 주입합니다. [ADR-0011](../adr/0011-admob-banner-boundary.md)
 - `core/navigation`: 화면 이동과 스택 위 화면의 수명. `Navigator<K>`, `ComposeNavHost`, `NativeNavHost`(iOS 26 이상 `UINavigationController`), `BackGesture`, `LocalEntrySettled`를 소유합니다. Route와 화면은 모릅니다. UIKit 화면 이동 타입은 이 모듈의 `iosMain` 밖으로 나가지 않습니다([ADR-0009](../adr/0009-ios-native-navigation-shell.md), [ADR-0010](../adr/0010-core-navigation-module.md)).
 - `core/designsystem`: Compose로 표현되는 디자인 토큰과 재사용 컴포넌트 계약. iOS 26 유리(`NavigationButton`, `GlassSurface`)와 시스템 확인 창(`SystemConfirmDialog`)의 UIKit 구현은 `iosMain`에 둡니다.
 - `core/ui`: 여러 feature에서 실제로 공유하는 UI 기반 요소.
@@ -61,7 +62,7 @@ flowchart TD
 
 - feature 사이에는 직접 의존성을 만들지 않습니다.
 - feature는 플랫폼 구현체 대신 `platform/*`이 제공하는 공통 계약에 의존합니다.
-- 공통 back stack과 feature 연결은 `composeApp`이 조립합니다. `androidApp`과 `iosApp`에는 기능 코드를 두지 않습니다.
+- 공통 back stack과 feature 연결은 `composeApp`이 조립합니다. `androidApp`과 `iosApp`은 앱 시작과 플랫폼 SDK 연동을 담당합니다.
 - feature는 `core/navigation`과 Route에 의존하지 않습니다. 화면은 사건 콜백만 내보냅니다.
 - `core/navigation`은 feature, platform과 `core/designsystem`에 의존하지 않습니다.
 - 패키지는 모듈의 목적을 반영하고, 초기에는 불필요한 `data/domain/presentation` 하위 계층을 만들지 않습니다.

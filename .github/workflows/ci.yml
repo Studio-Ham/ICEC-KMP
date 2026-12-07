@@ -19,7 +19,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew spotlessCheck assembleDebug :androidApp:bundleRelease test allTests
+      - run: ./gradlew -Picec.distribution=qa spotlessCheck assembleDebug :androidApp:bundleRelease test allTests
+      - run: python3 tools/package_release.py android qa --verify androidApp/build/outputs/bundle/release/androidApp-release.aab
 
   ios:
     runs-on: macos-latest
