@@ -42,12 +42,11 @@ kotlin {
             implementation(libs.compose.ui)
             implementation(libs.compose.components.resources)
             implementation(libs.compose.uiToolingPreview)
-            implementation(libs.navigation3.ui)
             implementation(projects.core.designsystem)
+            implementation(projects.core.navigation)
             implementation(projects.feature.gallery)
             implementation(projects.feature.editor)
             implementation(projects.feature.result)
-            implementation(libs.androidx.lifecycle.viewmodelNavigation3)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

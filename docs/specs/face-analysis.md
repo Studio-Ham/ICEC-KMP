@@ -4,7 +4,7 @@
 > SSOT: Git Repository
 > 관련 요구사항: [Wiki FaceAnalysis · Editor UX](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/editor.md) · [Wiki PRD](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/prd.md) · Figma `[승인] 화면 3` (`316:2600`, `316:2750`, `316:2774`, `340:397`)
 > 관련 결정: [UX-002](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-002), [UX-037~038](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-037), [UX-040](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-040), [UX-045](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-045), [ADR-0001](../adr/0001-face-analysis-route.md), [ADR-0003](../adr/0003-ios-mlkit-swiftpm-import.md)
-> 최종 검토일: 2026-11-21
+> 최종 검토일: 2026-12-06
 
 ## 목적
 
@@ -70,6 +70,8 @@
 | 10초 초과 | AnalysisTimeout. 검출 호출을 취소합니다 |
 
 ## 플랫폼 차이
+
+iOS 26 이상은 네이티브 화면 이동 셸을 씁니다([ADR-0009](../adr/0009-ios-native-navigation-shell.md)). FaceAnalysis는 가장자리와 화면 전체 스와이프로 확인 없이 같은 사진의 팔레트에 돌아갑니다([UX-057](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-057)). 분석 중 화면도 안전 영역 안에 상단 뒤로가기를 보여 줍니다.
 
 | 항목 | Android | iOS |
 | --- | --- | --- |

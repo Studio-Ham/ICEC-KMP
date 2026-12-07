@@ -79,6 +79,8 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.studioham.icec.designsystem.IcecColors
+import com.studioham.icec.designsystem.NavigationButton
+import com.studioham.icec.designsystem.NavigationIcon
 import com.studioham.icec.designsystem.Pretendard
 import com.studioham.icec.designsystem.ZoomState
 import com.studioham.icec.designsystem.fitRect
@@ -152,6 +154,7 @@ fun BasicEditScreen(
             onExit,
             viewModel::onDoneClick,
             viewModel::onSaveErrorAction,
+            viewModel::onRetryLoad,
         ),
         modifier,
     )
@@ -167,6 +170,7 @@ internal class BasicEditActions(
     val onExit: () -> Unit = {},
     val onDoneClick: () -> Unit = {},
     val onSaveErrorAction: () -> Unit = {},
+    val onRetryLoad: () -> Unit = {},
 )
 
 /** Figma `[탐색] 기본 편집 · 자르기 4:3 예시` (623:123): photo, crop ratios, tools and `편집 완료`. */
@@ -179,6 +183,16 @@ internal fun BasicEditContent(
     val twoPane = isSideBySide()
     // Hoisted so zoom survives switching between the one- and two-pane trees (rotation, window resize).
     val zoom = rememberZoomState()
+    // UX-058 (Figma 766:671): the save failure floats at the bottom of the photo, 8dp above the controls. Hidden
+    // behind the exit dialog, so neither touch nor a screen reader can retry from under it; its 4 seconds still run.
+    val photo: @Composable (Modifier) -> Unit = { photoModifier ->
+        Box(photoModifier) {
+            CropPhoto(state, zoom, actions.onCropChange, actions.onRetryLoad)
+            state.saveError
+                ?.takeUnless { state.exitDialog }
+                ?.let { SaveErrorSnackbar(it, actions.onSaveErrorAction, Modifier.align(Alignment.BottomCenter)) }
+        }
+    }
     Box(modifier.fillMaxSize().background(Color.Black)) {
         // ponytail: Modifier.blur needs Android 12+; older Android shows the saving overlay without blur.
         Column(
@@ -189,7 +203,7 @@ internal fun BasicEditContent(
                 .then(if (state.saving || state.exitDialog) Modifier.clearAndSetSemantics {} else Modifier)
                 .windowInsetsPadding(WindowInsets.safeDrawing),
         ) {
-            BackTopBar(Res.string.basic_edit_title, actions.onBack)
+            BackTopBar(Res.string.basic_edit_title, actions.onBack, useNativeGlass = !state.saving && !state.exitDialog)
             BoxWithConstraints(Modifier.weight(1f)) {
                 val width = maxWidth
                 val height = maxHeight
@@ -197,7 +211,7 @@ internal fun BasicEditContent(
                 if (twoPane) {
                     // Like the mosaic editor (#34): photo on the left, controls on the right (390dp, at most half the width).
                     Row {
-                        CropPhoto(state, zoom, actions.onCropChange, Modifier.weight(1f))
+                        photo(Modifier.weight(1f))
                         Box(Modifier.width(minOf(390.dp, width / 2)).fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
                             Controls(state, actions)
                         }
@@ -205,17 +219,12 @@ internal fun BasicEditContent(
                 } else {
                     // The photo keeps at least 40% of the height.
                     Column {
-                        CropPhoto(state, zoom, actions.onCropChange, Modifier.weight(1f))
+                        photo(Modifier.weight(1f))
                         Controls(state, actions, Modifier.heightIn(max = height * 0.6f))
                     }
                 }
             }
         }
-        // Hidden behind the exit dialog, so neither touch nor a screen reader can retry from under it; its 4 seconds still run.
-        state.saveError
-            ?.takeUnless {
-                state.exitDialog
-            }?.let { SaveErrorSnackbar(it, actions.onSaveErrorAction, Modifier.align(Alignment.BottomCenter)) }
         if (state.exitDialog) ExitDialog(actions.onExit, actions.onKeepEditing, Res.string.basic_edit_exit_body)
         if (state.saving) Saving()
     }
@@ -227,19 +236,26 @@ internal fun BackTopBar(
     title: StringResource,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    useNativeGlass: Boolean = true,
 ) {
     Box(modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-        Image(
-            painterResource(Res.drawable.ic_back),
+        NavigationButton(
+            onBack,
             stringResource(Res.string.back),
-            Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = 8.dp)
-                .size(48.dp)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onBack)
-                .padding(12.dp),
-        )
+            NavigationIcon.Back,
+            Modifier.align(Alignment.CenterStart).padding(start = 8.dp),
+            useNativeGlass,
+        ) { buttonModifier ->
+            Image(
+                painterResource(Res.drawable.ic_back),
+                stringResource(Res.string.back),
+                buttonModifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onBack)
+                    .padding(12.dp),
+            )
+        }
         BasicText(
             stringResource(title),
             Modifier.align(Alignment.Center).padding(horizontal = 58.dp).semantics { heading() },
@@ -278,13 +294,17 @@ private fun CropPhoto(
     state: BasicEditState,
     zoom: ZoomState,
     onCropChange: (Rect) -> Unit,
+    onRetryLoad: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val image = state.image
     // Corners at the screen side would start Android's edge back gesture; keep them out of that zone (at least 16dp).
     val inset = WindowInsets.systemGestures.only(WindowInsetsSides.Horizontal).union(WindowInsets(16.dp, 16.dp, 16.dp, 16.dp))
     Box(modifier.fillMaxSize().windowInsetsPadding(inset), contentAlignment = Alignment.Center) {
-        if (image == null) return@Box
+        if (image == null) {
+            if (state.loadFailed) PhotoLoadFailed(onRetryLoad)
+            return@Box
+        }
         val turned = turnedSize(image.width, image.height, state.edit.turns)
         val aspect = turned.width.toFloat() / turned.height
         val photoSize = Size(turned.width.toFloat(), turned.height.toFloat())

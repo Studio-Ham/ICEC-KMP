@@ -89,10 +89,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.studioham.icec.designsystem.GlassSurface
 import com.studioham.icec.designsystem.IcecColors
+import com.studioham.icec.designsystem.NavigationButton
+import com.studioham.icec.designsystem.NavigationIcon
 import com.studioham.icec.designsystem.Pretendard
+import com.studioham.icec.designsystem.SystemConfirmDialog
 import com.studioham.icec.designsystem.ZoomState
 import com.studioham.icec.designsystem.fitRect
+import com.studioham.icec.designsystem.isLiquidGlassAvailable
 import com.studioham.icec.designsystem.isTwoPane
 import com.studioham.icec.designsystem.rememberZoomState
 import com.studioham.icec.designsystem.zoomable
@@ -194,6 +199,16 @@ internal fun EditorContent(
     val rowState = rememberLazyListState()
     val gridState = rememberLazyGridState()
     val twoPane = isTwoPane()
+    // UX-058 (Figma 316:3747): the save failure floats at the bottom of the photo, 8dp above the face list. Hidden
+    // behind the exit dialog, so neither touch nor a screen reader can retry from under it; its 4 seconds still run.
+    val photo: @Composable (Modifier) -> Unit = { photoModifier ->
+        Box(photoModifier) {
+            Photo(state, zoom, actions.onFaceClick, Modifier.fillMaxSize().padding(16.dp))
+            state.saveError
+                ?.takeUnless { state.exitDialog }
+                ?.let { SaveErrorSnackbar(it, actions.onSaveErrorAction, Modifier.align(Alignment.BottomCenter)) }
+        }
+    }
     Box(modifier.fillMaxSize().background(Color.Black)) {
         // ponytail: Modifier.blur needs Android 12+; older Android shows the saving overlay without blur.
         Column(
@@ -204,11 +219,11 @@ internal fun EditorContent(
                 .then(if (state.saving || state.exitDialog) Modifier.clearAndSetSemantics {} else Modifier)
                 .windowInsetsPadding(WindowInsets.safeDrawing),
         ) {
-            TopBar(state.faces.size, state.selected.size, actions.onBack)
+            TopBar(state.faces.size, state.selected.size, actions.onBack, useNativeGlass = !state.saving && !state.exitDialog)
             if (twoPane) {
                 // #34: photo on the left, controls on the right (320–360dp).
                 Row(Modifier.weight(1f)) {
-                    Photo(state, zoom, actions.onFaceClick, Modifier.weight(1f).padding(16.dp))
+                    photo(Modifier.weight(1f))
                     Column(Modifier.width(340.dp).fillMaxHeight()) {
                         FaceList(
                             state,
@@ -223,16 +238,11 @@ internal fun EditorContent(
                     }
                 }
             } else {
-                Photo(state, zoom, actions.onFaceClick, Modifier.weight(1f).padding(16.dp))
+                photo(Modifier.weight(1f))
                 FaceList(state, actions.onFaceClick, actions.onSelectAllClick, rowState, gridState, grid = false)
                 SaveButton(enabled = state.canSave, actions.onSaveClick)
             }
         }
-        // Hidden behind the exit dialog, so neither touch nor a screen reader can retry from under it; its 4 seconds still run.
-        state.saveError
-            ?.takeUnless {
-                state.exitDialog
-            }?.let { SaveErrorSnackbar(it, actions.onSaveErrorAction, Modifier.align(Alignment.BottomCenter)) }
         if (state.exitDialog) ExitDialog(actions.onExit, actions.onKeepEditing)
         if (state.saving) Saving()
     }
@@ -243,25 +253,34 @@ private fun TopBar(
     detected: Int,
     selected: Int,
     onBack: () -> Unit,
+    useNativeGlass: Boolean,
 ) {
+    // iOS 26+ (Figma 854:3364): no bar fill or hairline; the counter floats in a glass capsule.
+    val glass = isLiquidGlassAvailable
     Box(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 57.dp)
-            .background(BarFill)
+            .then(if (glass) Modifier else Modifier.background(BarFill))
             .padding(bottom = 1.dp),
     ) {
-        Image(
-            painterResource(Res.drawable.ic_arrow_back),
+        NavigationButton(
+            onBack,
             stringResource(Res.string.back),
-            Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = 8.dp)
-                .size(48.dp)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onBack)
-                .padding(16.dp),
-        )
+            NavigationIcon.BackArrow,
+            Modifier.align(Alignment.CenterStart).padding(start = 8.dp),
+            useNativeGlass,
+        ) { buttonModifier ->
+            Image(
+                painterResource(Res.drawable.ic_arrow_back),
+                stringResource(Res.string.back),
+                buttonModifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onBack)
+                    .padding(16.dp),
+            )
+        }
         val counter = stringResource(Res.string.editor_counter, detected, selected)
         val label = stringResource(Res.string.editor_counter_label, detected, selected)
         val styledLabel =
@@ -280,19 +299,25 @@ private fun TopBar(
                     selectedStart + selectedDigits.length,
                 )
             }
-        BasicText(
-            styledLabel,
-            Modifier.align(Alignment.Center).padding(horizontal = 56.dp).clearAndSetSemantics { contentDescription = counter },
-            style = CounterStyle.copy(textAlign = TextAlign.Center),
-        )
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(1.dp)
-                .offset(y = 1.dp)
-                .background(IcecColors.Hairline),
-        )
+        GlassSurface(emptyList(), Modifier.align(Alignment.Center).padding(horizontal = 56.dp), useNativeGlass) {
+            BasicText(
+                styledLabel,
+                Modifier
+                    .then(if (glass) Modifier.padding(horizontal = 14.dp, vertical = 10.5.dp) else Modifier)
+                    .clearAndSetSemantics { contentDescription = counter },
+                style = CounterStyle.copy(textAlign = TextAlign.Center),
+            )
+        }
+        if (!glass) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .offset(y = 1.dp)
+                    .background(IcecColors.Hairline),
+            )
+        }
     }
 }
 
@@ -508,13 +533,31 @@ internal fun SaveButton(
     }
 }
 
-/** Figma `[승인] 화면 4-Dialog: 편집 중 이탈 확인` (316:4294). Basic edit passes its own [body]. */
+/**
+ * Figma `[승인] 화면 4-Dialog: 편집 중 이탈 확인` (316:4294). Basic edit passes its own [body]; the Mochi recording result
+ * passes its own text to ask before it deletes the clip (UX-059, Figma 902:2231).
+ */
 @Composable
 internal fun BoxScope.ExitDialog(
     onLeave: () -> Unit,
     onStay: () -> Unit,
     body: StringResource = Res.string.editor_exit_body,
+    title: StringResource = Res.string.editor_exit_title,
+    leave: StringResource = Res.string.editor_exit_leave,
+    stay: StringResource = Res.string.editor_exit_stay,
 ) {
+    // UX-057: iOS 26 asks with the system alert, same title, body and actions; `나가기` is the destructive one.
+    if (isLiquidGlassAvailable) {
+        SystemConfirmDialog(
+            stringResource(title),
+            stringResource(body),
+            stringResource(leave),
+            stringResource(stay),
+            onLeave,
+            onStay,
+        )
+        return
+    }
     val shape = RoundedCornerShape(16.dp)
     Box(
         Modifier
@@ -538,7 +581,7 @@ internal fun BoxScope.ExitDialog(
         ) {
             Image(painterResource(Res.drawable.ic_warning), null)
             BasicText(
-                stringResource(Res.string.editor_exit_title),
+                stringResource(title),
                 Modifier.padding(top = 16.dp, bottom = 8.dp).semantics { heading() },
                 style =
                     TextStyle(
@@ -565,7 +608,7 @@ internal fun BoxScope.ExitDialog(
             )
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
                 DialogButton(
-                    stringResource(Res.string.editor_exit_leave),
+                    stringResource(leave),
                     IcecColors.AlertRedStrong,
                     SecondaryFill,
                     SecondaryStroke,
@@ -573,7 +616,7 @@ internal fun BoxScope.ExitDialog(
                     Modifier.weight(1f),
                 )
                 DialogButton(
-                    stringResource(Res.string.editor_exit_stay),
+                    stringResource(stay),
                     Color.Black,
                     IcecColors.NeonLime,
                     null,
@@ -636,7 +679,7 @@ internal fun BoxScope.Saving() {
     }
 }
 
-/** Figma Editor Snackbar cases 2–4 (316:4050, 316:3747, 316:3897). */
+/** Figma Editor Snackbar cases 2–4 (316:4050, 316:3747, 316:3897); the caller puts it at the bottom of the photo (UX-058). */
 @Composable
 internal fun SaveErrorSnackbar(
     error: SaveError,
@@ -652,9 +695,10 @@ internal fun SaveErrorSnackbar(
     val shape = RoundedCornerShape(12.dp)
     Row(
         modifier
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(start = 16.dp, end = 16.dp, bottom = 92.dp)
+            .padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
             .fillMaxWidth()
+            // It floats over the photo (UX-058): a tap on it must not reach the faces or the crop box under it.
+            .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
             .clip(shape)
             .background(SnackbarFill)
             .border(1.dp, IcecColors.Hairline, shape)

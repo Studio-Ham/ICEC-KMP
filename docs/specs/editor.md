@@ -4,7 +4,7 @@
 > SSOT: Git Repository
 > 관련 요구사항: [Wiki FaceAnalysis · Editor UX](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/editor.md) · [Wiki PRD](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/prd.md) · Figma `[승인] 화면 4` (`316:3606`, `316:4197`, `316:4294`, `335:2`, Snackbar `316:4050`·`316:3747`·`316:3897`)
 > 관련 결정: [UX-039](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-039), [UX-041](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-041), [UX-014](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-014), [UX-016](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-016), [UX-042](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-042), [UX-045](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-045), [UX-046](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-046), [UX-048](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-048), [ADR-0001](../adr/0001-face-analysis-route.md), [ADR-0004](../adr/0004-common-mosaic-rendering.md)
-> 최종 검토일: 2026-12-02
+> 최종 검토일: 2026-12-06
 
 ## 목적
 
@@ -72,9 +72,11 @@
 | 저장 권한 없음 | Snackbar `사진 저장 권한 허용이 필요합니다`와 `권한 설정`(`316:3747`). 설정 화면을 엽니다 |
 | 원본 읽기·렌더링·인코딩·그 밖의 저장 실패 | Snackbar `이미지 처리에 실패했습니다.`와 `다시 시도`(`316:3897`) |
 
-저장에 실패하면 저장 중 화면을 닫고 선택을 유지합니다(UX-016). Snackbar는 4초 뒤 사라집니다. 이탈 확인 Dialog가 열려 있으면 Snackbar를 숨기고 저장·Snackbar 동작을 무시합니다. 4초 타이머는 계속 진행합니다. 그래서 저장 중과 이탈 Dialog가 함께 열리지 않습니다.
+저장에 실패하면 저장 중 화면을 닫고 선택을 유지합니다(UX-016). Snackbar는 사진 영역 아래쪽, 얼굴 선택 영역 위 8dp에 표시합니다. 얼굴 칩을 가리지 않습니다([UX-058](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-058)). Snackbar는 4초 뒤 사라집니다. 이탈 확인 Dialog가 열려 있으면 Snackbar를 숨기고 저장·Snackbar 동작을 무시합니다. 4초 타이머는 계속 진행합니다. 그래서 저장 중과 이탈 Dialog가 함께 열리지 않습니다.
 
 ## 플랫폼 차이
+
+iOS 26 이상은 네이티브 화면 이동 셸을 씁니다([ADR-0009](../adr/0009-ios-native-navigation-shell.md)). Editor Ready의 가장자리 스와이프는 뒤로가기와 같고 시스템 확인 창을 엽니다. 화면 전체 스와이프는 차단합니다([UX-057](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-057)).
 
 화면과 모자이크 렌더링은 공통 코드로 구현합니다. 시스템 뒤로가기는 Navigation 3에 포함된 `navigationevent-compose`의 `NavigationBackHandler`로 받습니다.
 

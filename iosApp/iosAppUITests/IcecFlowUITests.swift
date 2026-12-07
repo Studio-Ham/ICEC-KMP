@@ -46,6 +46,87 @@ final class IcecFlowUITests: XCTestCase {
         XCTAssertTrue(element("Load photo").waitForExistence(timeout: 5))
     }
 
+    /// Native buttons must keep the shared back actions and disappear beneath blocking Compose overlays.
+    func testNavigationButtonsAndExitConfirmation() {
+        element("Load photo").tap()
+        allowPhotos()
+        let galleryBack = app.buttons["Back"]
+        XCTAssertTrue(galleryBack.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Scroll to top"].waitForExistence(timeout: 20))
+        app.swipeUp()
+        snap("glass-gallery-scrolled")
+        app.buttons["Scroll to top"].tap()
+        snap("glass-gallery")
+        galleryBack.tap()
+        XCTAssertTrue(element("Load photo").waitForExistence(timeout: 5))
+
+        openEditor(tool: "Edit")
+        XCTAssertTrue(element("Crop area").waitForExistence(timeout: 30))
+        let back = app.buttons["Back"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        snap("glass-basic-edit")
+        let backFrame = back.frame
+        let originalBack = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: backFrame.midX, dy: backFrame.midY))
+        back.tap() // Unchanged basic edit returns directly to the tool palette (D1).
+        XCTAssertTrue(element("Edit").waitForExistence(timeout: 5))
+        snap("glass-preview-after-back")
+        XCTAssertTrue(app.buttons["Back"].exists)
+        element("Edit").tap()
+        XCTAssertTrue(element("Crop area").waitForExistence(timeout: 30))
+        element("Rotate 90°").tap() // Changed edits must ask before leaving.
+        back.tap()
+        XCTAssertTrue(element("Discard your edits?").waitForExistence(timeout: 5))
+        XCTAssertFalse(back.exists)
+        snap("glass-exit-dialog")
+        originalBack.tap()
+        XCTAssertTrue(element("Discard your edits?").exists)
+        element("Keep editing").tap()
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        back.tap()
+        element("Leave").tap()
+        XCTAssertTrue(element("Edit").waitForExistence(timeout: 5))
+
+        element("Mochi").tap()
+        XCTAssertTrue(element("Mochi canvas, Paint mode, No area, zoom 1x").waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["Undo"].exists)
+        snap("glass-mochi")
+        back.tap() // Empty Mochi leaves immediately.
+        XCTAssertTrue(element("Edit").waitForExistence(timeout: 5))
+        element("Mosaic").tap()
+        XCTAssertTrue(element("0 of 3 faces selected").waitForExistence(timeout: 30))
+        snap("glass-mosaic-editor")
+        back.tap() // Mosaic always asks before leaving.
+        XCTAssertTrue(element("Discard your edits?").waitForExistence(timeout: 5))
+        XCTAssertFalse(back.exists)
+        element("Leave").tap()
+        XCTAssertTrue(element("Edit").waitForExistence(timeout: 5))
+    }
+
+    /// UX-057 on iOS 26: native swipe back where the screen has no question, the edit question where it has one.
+    func testSwipeBackPolicy() {
+        openEditor(tool: "Edit")
+        XCTAssertTrue(element("Crop area").waitForExistence(timeout: 30))
+        element("Rotate 90°").tap() // A change: the edge swipe must ask, not pop.
+        swipeFromLeadingEdge()
+        XCTAssertTrue(element("Discard your edits?").waitForExistence(timeout: 5))
+        snap("swipe-basic-edit-asks")
+        element("Keep editing").tap()
+        XCTAssertTrue(element("Crop area").waitForExistence(timeout: 5))
+        app.buttons["Back"].tap()
+        element("Leave").tap()
+        XCTAssertTrue(element("Edit").waitForExistence(timeout: 5))
+        swipeFromLeadingEdge() // The palette pops natively to the gallery.
+        XCTAssertTrue(app.buttons["Scroll to top"].waitForExistence(timeout: 5))
+        snap("swipe-back-gallery")
+        swipeFromLeadingEdge() // The gallery pops natively to Home.
+        XCTAssertTrue(element("Load photo").waitForExistence(timeout: 5))
+    }
+
+    private func swipeFromLeadingEdge() {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.0, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)))
+    }
+
     func testStoreScreenshots() {
         openEditor()
         XCTAssertTrue(element("of 3 faces selected", contains: true).waitForExistence(timeout: 30))
@@ -138,7 +219,7 @@ final class IcecFlowUITests: XCTestCase {
     }
 
     /// Build 12 #3: a pinch during recording reaches the clip. Needs a photo with a visible grid as the newest item.
-    /// The test stops on the result; the clip stays in the app's `tmp/mochi-recordings` for frame checks.
+    /// The test stops on the result; a swipe back keeps it (UX-059). The clip stays in the app's `tmp/mochi-recordings` for frame checks.
     func testMochiRecordingKeepsZoom() {
         openEditor(tool: "Mochi")
         let canvas = app.descendants(matching: .any)
@@ -160,6 +241,11 @@ final class IcecFlowUITests: XCTestCase {
         XCTAssertTrue(element("Save").exists)
         XCTAssertTrue(element("Share").exists)
         snap("16-mochi-recording-result")
+        // UX-059: a swipe back keeps the unsaved result; only Close closes it.
+        swipeFromLeadingEdge()
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(element("Recording complete").exists)
+        XCTAssertTrue(element("Save").exists)
     }
 
     func testRapidLeaveDoesNotCrash() {

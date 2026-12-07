@@ -2,7 +2,7 @@
 
 > 상태: Accepted
 > SSOT: Git Repository
-> 최종 검토일: 2026-12-02
+> 최종 검토일: 2026-12-06
 
 ## 테스트 계층
 
@@ -76,7 +76,7 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'generic
 
 ### iOS UI 테스트
 
-`iosAppUITests`는 Home → Gallery → 도구 팔레트 → Editor 또는 기본 편집 → Result 흐름과 도구 팔레트 → 모찌 탄성 복원 흐름을 XCUITest로 확인합니다. 테스트 전에 얼굴 3개가 있는 사진을 시뮬레이터에 넣고 사진 권한을 초기화합니다.
+`iosAppUITests`는 Home → Gallery → 도구 팔레트 → Editor 또는 기본 편집 → Result 흐름과 도구 팔레트 → 모찌 탄성 복원 흐름을 XCUITest로 확인합니다. 테스트 전에 얼굴 3개가 있는 사진을 시뮬레이터에 넣고 사진 권한을 초기화합니다. 테스트는 갤러리 맨 앞에서 이번 실행이 저장한 사진 수만큼 건너뛴 위치를 픽스처로 봅니다. 이전 실행이 저장한 사진이 남아 있으면 다른 사진을 열어 실패합니다. 그래서 다시 실행하기 전에 시뮬레이터를 초기화(`xcrun simctl erase <udid>`)하고 픽스처(`platform/face-detection/fixtures/three-faces.jpg`)만 넣습니다. 초기화한 시뮬레이터는 첫 실행에서 사진 권한 창을 띄웁니다. 테스트가 이 창을 놓치면 권한 안내 화면에서 멈춥니다. 그래서 초기화 뒤 사진 권한을 미리 허용합니다(`xcrun simctl privacy <udid> grant photos com.studioham.icec`).
 
 ```shell
 xcrun simctl addmedia <udid> <faces3.jpg>
@@ -95,10 +95,21 @@ xcrun xcresulttool export attachments --path build/ui.xcresult --output-path bui
 - `testFullFlow`: Home → Gallery → 팔레트 `Mosaic` → Editor → Result 전체 흐름과 얼굴 선택 저장, `Home` 버튼 복귀를 확인합니다.
 - `testBasicEditFlow`: 팔레트 `Edit` → 기본 편집을 확인합니다. 변경 없이 `Done`을 눌러 새 사진을 저장하고(D2) `Edit again`으로 돌아옵니다. 이어서 핀치 확대, 확대 상태 한 손가락 이동, 회전·반전 후 다시 저장하고 `Edit again`으로 돌아옵니다.
 - `testMochiEditFlow`: 팔레트 `Mochi` → 빈 마스크 진입 → 비활성 `Pull` 탭 안내 → 얼굴 자동 선택 → `Pull` 전환 → 드래그·놓기 반동 → 재잡기 → 핀치 줌 → `Back` 후 이탈 확인 `ExitDialog`의 `Leave` 탭 → 팔레트 복귀를 확인합니다. 모찌는 정지 이미지 저장과 `Route.Result` 이동이 없으며, 녹화 결과 오버레이의 MP4 저장·공유와 작업·녹화 중 이탈 확인 Dialog를 제공합니다. XCUITest는 `UIAccessibilityCustomAction`을 실행할 공개 API가 없어 접근성 대체 액션은 ViewModel 테스트와 수동 VoiceOver로 확인합니다([모찌 탄성 복원 Spec](../specs/mochi-elastic.md)).
-- `testMochiRecordingKeepsZoom`: 격자 패턴이 보이는 사진을 사진 보관함 최신 항목으로 두고 모찌 녹화를 시작합니다. 1배 프레임을 녹화한 뒤 핀치 줌으로 확대해 이어서 녹화합니다. 녹화를 종료해 결과 화면(`Recording complete`, `Save`, `Share`)에서 멈추며, 프레임 검사를 위해 임시 클립을 앱의 `tmp/mochi-recordings`에 남깁니다.
+- `testMochiRecordingKeepsZoom`: 격자 패턴이 보이는 사진을 사진 보관함 최신 항목으로 두고 모찌 녹화를 시작합니다. 1배 프레임을 녹화한 뒤 핀치 줌으로 확대해 이어서 녹화합니다. 녹화를 종료해 결과 화면(`Recording complete`, `Save`, `Share`)을 확인합니다. 가장자리 스와이프 뒤에도 결과 화면이 남는지 확인합니다(UX-059). 프레임 검사를 위해 임시 클립을 앱의 `tmp/mochi-recordings`에 남깁니다.
 - `testStoreScreenshots`: 스토어 스크린샷용 Editor·Result 화면을 캡처합니다.
 - `testRapidLeaveDoesNotCrash`: Editor 이탈 Dialog의 `Leave` 버튼을 연타해도 앱이 크래시하지 않고 같은 사진의 도구 팔레트(`PhotoPreview`)로 복귀하는지 확인합니다(2026-12-02 build 10 #2).
 - `testResultBlocksSwipeBack`: Result 화면에서 왼쪽 스와이프 뒤로가기가 화면을 유지하는지 확인합니다.
+- `testNavigationButtonsAndExitConfirmation`: 네이티브 뒤로가기와 맨 위로 버튼, 이탈 확인 창의 `Keep editing`·`Leave`를 확인합니다.
+- `testSwipeBackPolicy`: iOS 26 가장자리 스와이프 정책(UX-057)을 확인합니다. BasicEdit 변경 후 스와이프는 시스템 확인 창을 엽니다. 팔레트 스와이프는 Gallery로, Gallery 스와이프는 Home으로 이동합니다.
+
+### iOS 26 화면 이동 셸 검증
+
+`core/navigation`의 `NativeNavHost`([ADR-0009](../adr/0009-ios-native-navigation-shell.md), [ADR-0010](../adr/0010-core-navigation-module.md))를 바꾸면 다음을 확인합니다.
+
+- iOS 26 시뮬레이터에서 위 UI 테스트 8개(`testFullFlow`, `testNavigationButtonsAndExitConfirmation`, `testSwipeBackPolicy`, `testBasicEditFlow`, `testMochiEditFlow`, `testMochiRecordingKeepsZoom`, `testRapidLeaveDoesNotCrash`, `testResultBlocksSwipeBack`)를 실행합니다.
+- `xcrun simctl io <udid> recordVideo`로 push·pop을 녹화합니다. 유리 버튼, 도구 원과 뒤로가기가 화면과 함께 움직이는지 확인합니다.
+- 같은 화면을 10회 이상 진입·이탈합니다. pop된 화면 컨트롤러가 남지 않는지 확인합니다. 상주 메모리가 계속 늘지 않는지 확인합니다. 2026-12-06 기준값은 모찌 반복 시 약 510~578MB 상한입니다.
+- 되돌리기 경로는 `xcrun simctl spawn <udid> defaults write com.studioham.icec ICECComposeNavigation -bool YES`로 켭니다.
 
 ### 릴리스 빌드
 

@@ -54,6 +54,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.studioham.icec.designsystem.GlassAction
+import com.studioham.icec.designsystem.GlassSurface
 import com.studioham.icec.designsystem.IcecColors
 import com.studioham.icec.designsystem.Pretendard
 import com.studioham.icec.designsystem.isTwoPane
@@ -117,8 +119,9 @@ internal fun MochiRecordingTopBarAction(
     controller: MochiRecordingController,
     enabled: Boolean,
     modifier: Modifier = Modifier,
+    useNativeGlass: Boolean = true,
 ) {
-    RecordingAction(controller.phase, enabled && controller.canStart, controller::start, controller::stop, modifier)
+    RecordingAction(controller.phase, enabled && controller.canStart, controller::start, controller::stop, useNativeGlass, modifier)
 }
 
 @Composable
@@ -127,27 +130,55 @@ private fun RecordingAction(
     canStart: Boolean,
     onStart: () -> Unit,
     onStop: () -> Unit,
+    useNativeGlass: Boolean,
     modifier: Modifier = Modifier,
 ) {
     when (phase) {
         MochiRecordingPhase.Idle -> {
-            RecordingControl(false, Res.string.mochi_recording_start, Res.string.mochi_recording_start, canStart, onStart, modifier)
+            RecordingControl(
+                false,
+                Res.string.mochi_recording_start,
+                Res.string.mochi_recording_start,
+                canStart,
+                onStart,
+                useNativeGlass,
+                modifier,
+            )
         }
 
         MochiRecordingPhase.Recording -> {
-            RecordingControl(true, Res.string.mochi_recording_active_label, Res.string.mochi_recording_stop_action, true, onStop, modifier)
+            RecordingControl(
+                true,
+                Res.string.mochi_recording_active_label,
+                Res.string.mochi_recording_stop_action,
+                true,
+                onStop,
+                useNativeGlass,
+                modifier,
+            )
         }
 
         // The same place and size while the recorder starts or finishes the file; a tap does nothing.
         MochiRecordingPhase.Preparing, MochiRecordingPhase.Finalizing -> {
-            RecordingControl(true, Res.string.mochi_recording_active_label, Res.string.mochi_recording_stop_action, false, {}, modifier)
+            RecordingControl(
+                true,
+                Res.string.mochi_recording_active_label,
+                Res.string.mochi_recording_stop_action,
+                false,
+                {},
+                useNativeGlass,
+                modifier,
+            )
         }
 
         MochiRecordingPhase.Preview -> {}
     }
 }
 
-/** At least 52 x 48dp; a large font makes it taller, never wider than its label. The screen reader hears [action]. */
+/**
+ * At least 52 x 48dp; a large font makes it taller, never wider than its label. The screen reader hears [action].
+ * On iOS 26+ it sits in a glass capsule (Figma 854:4243).
+ */
 @Composable
 private fun RecordingControl(
     recording: Boolean,
@@ -155,47 +186,51 @@ private fun RecordingControl(
     action: StringResource,
     enabled: Boolean,
     onClick: () -> Unit,
+    useNativeGlass: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val description = stringResource(action)
-    val red = if (enabled) RecordRed else Color.Gray
-    Column(
-        modifier
-            .widthIn(min = 52.dp)
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .semantics(mergeDescendants = true) { contentDescription = description }
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 4.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
-            if (recording) {
-                Box(Modifier.size(18.dp).border(1.5.dp, red, CircleShape))
-                Box(Modifier.size(8.dp).background(red, RoundedCornerShape(2.dp)))
-            } else {
-                Box(Modifier.size(15.dp).background(if (enabled) Color.White else Color.Gray, CircleShape))
-                Box(Modifier.size(12.dp).background(red, CircleShape))
+    // The mark stays red even while recording cannot start yet (2026-12-05 TestFlight review); the label greys out.
+    val red = RecordRed
+    GlassSurface(listOf(GlassAction(description, enabled, onClick)), modifier, useNativeGlass) {
+        Column(
+            Modifier
+                .widthIn(min = 52.dp)
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .semantics(mergeDescendants = true) { contentDescription = description }
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+                if (recording) {
+                    Box(Modifier.size(18.dp).border(1.5.dp, red, CircleShape))
+                    Box(Modifier.size(8.dp).background(red, RoundedCornerShape(2.dp)))
+                } else {
+                    Box(Modifier.size(15.dp).background(if (enabled) Color.White else Color.Gray, CircleShape))
+                    Box(Modifier.size(12.dp).background(red, CircleShape))
+                }
             }
+            BasicText(
+                stringResource(label),
+                Modifier.padding(top = 2.dp).clearAndSetSemantics {},
+                style =
+                    recordingText(
+                        12,
+                        if (!enabled) {
+                            Color.Gray
+                        } else if (recording) {
+                            RecordLabelRed
+                        } else {
+                            Color.White
+                        },
+                        if (recording) FontWeight.SemiBold else FontWeight.Medium,
+                        TextAlign.Center,
+                    ),
+            )
         }
-        BasicText(
-            stringResource(label),
-            Modifier.padding(top = 2.dp).clearAndSetSemantics {},
-            style =
-                recordingText(
-                    11,
-                    if (!enabled) {
-                        Color.Gray
-                    } else if (recording) {
-                        RecordLabelRed
-                    } else {
-                        Color.White
-                    },
-                    if (recording) FontWeight.SemiBold else FontWeight.Medium,
-                    TextAlign.Center,
-                ),
-        )
     }
 }
 
@@ -228,9 +263,9 @@ internal fun MochiRecordingElapsed(
  * Figma 727:945 / 727:980, the Result (81:3156) pattern: a header, the clip in a card of the photo's [aspect], the
  * time, then the primary `재생`/`일시정지`/`다시 보기`, `저장` and `공유` side by side, and the secondary `닫기`. A
  * two-pane window puts the clip on the left and the rest in a 340dp column. Show it as a full-size sibling above the
- * editor, outside the recorded photo, so the editor keeps its zoom and editing state. `닫기` and Back go through
+ * editor, outside the recorded photo, so the editor keeps its zoom and editing state. `닫기` goes through
  * closePreview(), which deletes the temporary clip and returns to the same edit; a saved copy stays in the photo
- * library. A save or share failure shows for 4 seconds in the notice style at the bottom of the clip.
+ * library. An iOS swipe does nothing here; Android back asks first for an unsaved clip (UX-059). A save or share failure shows for 4 seconds in the notice style at the bottom of the clip.
  */
 @Composable
 internal fun MochiRecordingResult(
@@ -440,7 +475,15 @@ private fun ResultActions(
                 Modifier.weight(1f),
             )
         }
-        ResultButton(Res.string.mochi_recording_close, Glyph.Close, SecondaryFill, Color.White, true, onClose)
+        // UX-057: Close waits while the clip saves.
+        ResultButton(
+            Res.string.mochi_recording_close,
+            Glyph.Close,
+            SecondaryFill,
+            Color.White,
+            export.save != MochiClipSave.Saving,
+            onClose,
+        )
     }
 }
 
@@ -595,8 +638,8 @@ private val BadgeFill = Color(0xFF161616)
 @Composable
 private fun MochiRecordingActionPreview() {
     Row(Modifier.background(Color.Black), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        RecordingAction(MochiRecordingPhase.Idle, true, {}, {})
-        RecordingAction(MochiRecordingPhase.Recording, false, {}, {})
+        RecordingAction(MochiRecordingPhase.Idle, true, {}, {}, true)
+        RecordingAction(MochiRecordingPhase.Recording, false, {}, {}, true)
     }
 }
 

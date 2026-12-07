@@ -227,12 +227,62 @@ internal class MochiRecordingController(
         }
     }
 
-    /** Releases the player and deletes the temporary clip. A saved copy stays in the photo library. */
+    /** True while the clip saves to the photo library; Close and back wait for it (UX-057). */
+    val savingClip get() = clipActions?.save == MochiClipSave.Saving
+
+    /** Android back on an unsaved clip asks before it deletes the clip (UX-059). */
+    var askingDiscard by mutableStateOf(false)
+        private set
+
+    /**
+     * Android back on the result (UX-059): a saved clip closes at once, a clip that saves waits, and an unsaved clip asks
+     * first. Back while it asks only closes the question.
+     */
+    fun requestClosePreview() {
+        when (resultBack(askingDiscard, clipActions?.save)) {
+            ResultBack.CloseQuestion -> {
+                askingDiscard = false
+            }
+
+            ResultBack.Close -> {
+                closePreview()
+            }
+
+            ResultBack.Wait -> {
+                Unit
+            }
+
+            ResultBack.Ask -> {
+                // The clip does not play on under the question.
+                preview?.pause()
+                askingDiscard = true
+            }
+        }
+    }
+
+    fun confirmDiscard() {
+        askingDiscard = false
+        closePreview()
+    }
+
+    fun keepPreview() {
+        askingDiscard = false
+    }
+
+    /**
+     * Close and back: releases the player and deletes the temporary clip. A saved copy stays in the photo library.
+     * Does nothing while the clip saves (UX-057).
+     */
     fun closePreview() {
+        if (!savingClip) releasePreview()
+    }
+
+    private fun releasePreview() {
         val playback = preview ?: return
         playback.close()
         preview = null
         clipActions = null
+        askingDiscard = false
         phase = MochiRecordingPhase.Idle
     }
 
@@ -248,7 +298,7 @@ internal class MochiRecordingController(
 
     /** Call before any explicit route exit (Close, Leave). Composition disposal also calls this. */
     fun interrupt() {
-        closePreview()
+        releasePreview()
         cancelAttempt()
         phase = MochiRecordingPhase.Idle
         elapsedSeconds = 0
@@ -314,3 +364,18 @@ internal class MochiRecordingController(
         capture = null
     }
 }
+
+/** What Android back does on the recording result (UX-059). */
+internal enum class ResultBack { CloseQuestion, Close, Wait, Ask }
+
+/** A question that shows closes; a saved clip closes; a clip that saves waits; an unsaved clip asks first. */
+internal fun resultBack(
+    asking: Boolean,
+    save: MochiClipSave?,
+): ResultBack =
+    when {
+        asking -> ResultBack.CloseQuestion
+        save == MochiClipSave.Saved -> ResultBack.Close
+        save == MochiClipSave.Saving -> ResultBack.Wait
+        else -> ResultBack.Ask
+    }
