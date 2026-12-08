@@ -384,7 +384,7 @@ android {
             libs.versions.android.targetSdk
                 .get()
                 .toInt()
-        versionCode = 8
+        versionCode = 9
         versionName = "1.3.0"
         resValue("bool", "push_notifications_enabled", "false")
         demoAdMobResources.forEach { (name, value) -> resValue("string", name, value) }
