@@ -6,13 +6,12 @@
 <p><a href="#ko">한국어</a> · <a href="#en">English</a></p>
 <section id="ko" lang="ko">
 <h1>ICEC (Mosaic Editor Creator) 개인정보처리방침</h1>
-<p>시행일: 2026-11-22</p>
+<p>시행일 2026-12-08 · ICEC 1.3.0부터 적용</p>
 <p>Ham Studio는 Android 및 iOS용 ICEC (Mosaic Editor Creator) 앱(이하 &quot;앱&quot;)을 제공합니다. 이 방침은 앱이 사용자 정보를 어떻게 처리하는지 설명합니다.</p>
-<h3>1. 수집하는 개인정보 항목</h3>
+<h3>1. 처리하는 정보</h3>
 <ul>
-<li>Ham Studio는 앱에서 사용자의 개인정보를 수집하지 않습니다.</li>
-<li>앱은 계정, 로그인, 광고, 결제 기능을 제공하지 않습니다.</li>
-<li>앱은 개발자 서버와 개발자 분석 도구를 사용하지 않습니다.</li>
+<li>앱에는 계정, 로그인 및 결제 기능이 없습니다.</li>
+<li>광고, 오류 진단 및 알림 기능을 지원하기 위해 아래 제3자 SDK가 일부 정보를 처리합니다.</li>
 </ul>
 <h3>2. 기기 내 사진 및 얼굴 처리</h3>
 <ul>
@@ -23,32 +22,32 @@
 <li>저장한 새 사진에는 GPS를 포함한 메타데이터가 없습니다.</li>
 <li>앱은 사용자의 사진과 얼굴 분석 데이터를 Ham Studio 또는 외부 서버로 보내지 않습니다.</li>
 </ul>
-<h3>3. 제3자 SDK</h3>
+<h3>3. 제3자 SDK와 정보 처리 목적</h3>
 <ul>
-<li>iOS 앱에는 Google ML Kit 얼굴 검출 SDK가 들어 있습니다.</li>
-<li>이 SDK는 진단과 사용 분석을 위해 기기 정보(제조사, 모델, 운영체제 버전), 앱 정보(번들 ID와 버전), 설치별 식별자를 Google에 보낼 수 있습니다.</li>
-<li>이 SDK는 같은 목적으로 성능 지표, API 설정(이미지 형식과 해상도), 기능 이벤트와 오류 코드도 Google에 보낼 수 있습니다.</li>
-<li>앱은 기기에서 사진을 처리하고 얼굴을 검출합니다. 사진과 얼굴 검출 결과는 기기에 남습니다.</li>
-<li>Ham Studio는 SDK가 전송하는 정보로 사용자를 식별하지 않습니다.</li>
-<li>Android 앱에는 인터넷 권한이 없어 이 정보를 보내지 않습니다.</li>
-<li>자세한 내용은 <a href="https://developers.google.com/ml-kit/ios-data-disclosure">Google ML Kit iOS 데이터 공개 안내</a>와 <a href="https://policies.google.com/privacy">Google 개인정보처리방침</a>을 확인하세요.</li>
+<li><strong>Google AdMob</strong>은 광고 표시, 광고 성과 측정 및 부정 이용 방지를 위해 IP 주소, 대략적인 위치, 광고와 앱의 상호작용, 기기·광고 식별자 및 진단 정보를 처리할 수 있습니다.</li>
+<li><strong>Firebase Crashlytics</strong>는 비정상 종료 원인을 분석하기 위해 오류 기록, 앱 버전, 기기와 운영체제 정보 및 설치별 식별자를 처리합니다.</li>
+<li><strong>Firebase Cloud Messaging</strong>은 알림을 허용한 앱에 메시지를 전달하기 위해 설치별 식별자와 푸시 등록 정보를 처리합니다.</li>
+<li><strong>Google ML Kit</strong>는 기기에서 얼굴을 검출합니다. iOS SDK는 진단과 사용 분석을 위해 기기 및 앱 정보, 설치별 식별자, 성능 지표, API 설정, 기능 이벤트 및 오류 코드를 Google에 보낼 수 있습니다.</li>
+<li>각 SDK의 자세한 정보는 <a href="https://developers.google.com/admob/ios/privacy/data-disclosure">AdMob iOS 데이터 공개 안내</a>, <a href="https://developers.google.com/admob/android/privacy/play-data-disclosure">AdMob Android 데이터 공개 안내</a>, <a href="https://firebase.google.com/support/privacy">Firebase 개인정보 및 보안 안내</a>, <a href="https://developers.google.com/ml-kit/ios-data-disclosure">ML Kit iOS 데이터 공개 안내</a> 및 <a href="https://policies.google.com/privacy">Google 개인정보처리방침</a>을 참고하세요.</li>
 </ul>
 <h3>4. 앱 권한 및 사용 목적</h3>
 <ul>
-<li>앱은 사진을 불러오고 모자이크 사진을 저장하기 위해 기기의 사진 보관함 접근 권한만 사용합니다.</li>
+<li>앱은 사진을 불러오고 편집한 사진을 저장하기 위해 기기의 사진 보관함 접근 권한을 사용합니다.</li>
 <li>Android에서는 <code>READ_MEDIA_IMAGES</code> 등 사진 읽기 및 저장 권한을 사용합니다.</li>
 <li>iOS에서는 사진 보관함 접근 권한을 사용합니다.</li>
-<li>사용자는 기기 설정에서 언제든 사진 보관함 권한을 철회할 수 있습니다.</li>
+<li>앱은 푸시 알림을 보내기 위해 알림 권한을 요청합니다. iOS에서는 맞춤 광고에 기기 광고 식별자를 사용하기 전에 추적 허용을 요청합니다.</li>
+<li>사용자는 기기 설정에서 사진, 알림 및 iOS 추적 권한을 변경할 수 있습니다. 화면에 광고 개인정보 설정이 표시되면 광고 동의 옵션을 변경할 수 있습니다.</li>
+<li>알림이나 추적을 허용하지 않아도 사진 편집과 저장을 이용할 수 있습니다.</li>
 </ul>
-<h3>5. 보관 및 삭제</h3>
+<h3>5. 국외 처리, 보관 및 삭제</h3>
 <ul>
-<li>Ham Studio는 외부 서버에 사용자 사진이나 개인정보를 보관하지 않습니다.</li>
+<li>SDK가 처리하는 정보는 해당 기능을 사용할 때 암호화된 네트워크를 통해 Google LLC에 전송될 수 있습니다. Google은 미국과 Google 서비스가 운영되는 다른 국가의 인프라에서 광고, 오류 분석, 알림 전달 및 SDK 진단을 위해 이 정보를 처리할 수 있습니다.</li>
+<li>Firebase는 Crashlytics 오류 기록과 관련 식별자를 90일간 보관한 뒤 삭제를 시작합니다. FCM 설치별 식별자는 삭제 요청이 접수된 후 Google의 삭제 절차에 따라 처리됩니다. 다른 SDK 정보의 보관 기준은 위 Google 안내를 참고하세요.</li>
 <li>모자이크 처리한 새 사진은 사용자의 기기 사진 보관함에만 저장합니다.</li>
-<li>사용자는 기기 사진 보관함에서 저장한 사진을 삭제하거나 앱을 삭제해 기기 내 데이터를 지울 수 있습니다.</li>
+<li>사용자는 사진 보관함에서 저장한 사진을 삭제할 수 있습니다. SDK 정보의 처리 또는 삭제에 관한 문의는 아래 이메일로 접수할 수 있습니다.</li>
 </ul>
 <h3>6. 아동의 개인정보 보호</h3>
 <ul>
-<li>앱은 개인정보를 수집하지 않습니다.</li>
 <li>Ham Studio는 관련 법령상 아동의 개인정보를 의도적으로 수집하지 않습니다.</li>
 </ul>
 <h3>7. 개인정보처리방침 변경 고지</h3>
@@ -66,13 +65,12 @@
 <hr>
 <section id="en" lang="en">
 <h1>ICEC (Mosaic Editor Creator) Privacy Policy</h1>
-<p>Effective Date: 2026-11-22</p>
+<p>Effective December 8, 2026 · Applies from ICEC 1.3.0</p>
 <p>Ham Studio operates the ICEC (Mosaic Editor Creator) mobile app for Android and iOS. This Privacy Policy explains how ICEC handles user data.</p>
-<h3>1. Personal Data We Do Not Collect</h3>
+<h3>1. Information Processed</h3>
 <ul>
-<li>Ham Studio collects no personal data through ICEC.</li>
-<li>ICEC has no user accounts, no login, no advertisements, and no payments.</li>
-<li>ICEC uses no developer servers and no developer analytics tools.</li>
+<li>ICEC has no user accounts, sign-in, or payments.</li>
+<li>The third-party SDKs below process limited information to support advertising, crash diagnostics, and notifications.</li>
 </ul>
 <h3>2. On-Device Photo and Face Processing</h3>
 <ul>
@@ -84,32 +82,32 @@
 <li>The saved photo contains no metadata, including GPS data.</li>
 <li>ICEC does not send your photos or face data to Ham Studio or any external server.</li>
 </ul>
-<h3>3. Third-Party SDK</h3>
+<h3>3. Third-Party SDKs and Purposes</h3>
 <ul>
-<li>The iOS app includes the Google ML Kit face detection SDK.</li>
-<li>For diagnostics and usage analytics, the SDK may send Google device details (manufacturer, model, and OS version), app details (bundle ID and version), and per-installation identifiers.</li>
-<li>For the same purposes, the SDK may send performance metrics, API settings (image format and resolution), feature events, and error codes.</li>
-<li>The app processes photos and detects faces on the device. Photos and face detection results stay on the device.</li>
-<li>Ham Studio does not use the data sent by the SDK to identify users.</li>
-<li>The Android app has no internet permission and does not send this data.</li>
-<li>See the <a href="https://developers.google.com/ml-kit/ios-data-disclosure">Google ML Kit iOS data disclosure guide</a> and the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</li>
+<li><strong>Google AdMob</strong> may process IP addresses, approximate location, ad and app interactions, device and advertising identifiers, and diagnostics to display ads, measure ad performance, and prevent fraud.</li>
+<li><strong>Firebase Crashlytics</strong> processes crash reports, app version, device and operating system details, and installation identifiers to diagnose crashes.</li>
+<li><strong>Firebase Cloud Messaging</strong> processes installation identifiers and push registration information to deliver messages to apps that allow notifications.</li>
+<li><strong>Google ML Kit</strong> detects faces on your device. On iOS, the SDK may send Google device and app information, installation identifiers, performance metrics, API settings, feature events, and error codes for diagnostics and usage analytics.</li>
+<li>See the data disclosures for <a href="https://developers.google.com/admob/ios/privacy/data-disclosure">AdMob on iOS</a>, <a href="https://developers.google.com/admob/android/privacy/play-data-disclosure">AdMob on Android</a>, <a href="https://firebase.google.com/support/privacy">Firebase</a>, and <a href="https://developers.google.com/ml-kit/ios-data-disclosure">ML Kit on iOS</a>, as well as the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</li>
 </ul>
 <h3>4. App Permissions and Purpose</h3>
 <ul>
-<li>ICEC requests photo library read and write access only to load your photo and save the edited photo.</li>
+<li>ICEC requests photo library access to open your photo and save the edited photo.</li>
 <li>On Android, ICEC uses <code>READ_MEDIA_IMAGES</code> and related photo permissions.</li>
 <li>On iOS, ICEC uses Photo Library access permission.</li>
-<li>You can revoke photo permissions at any time in your device settings.</li>
+<li>ICEC requests permission to send push notifications. On iOS, ICEC asks for tracking permission before using the device advertising identifier for personalized ads.</li>
+<li>You can change photo, notification, and iOS tracking permissions in your device settings. You can change ad consent options when the app displays ad privacy settings.</li>
+<li>You can edit and save photos if you decline notifications or tracking.</li>
 </ul>
-<h3>5. Data Retention and Deletion</h3>
+<h3>5. International Processing, Retention, and Deletion</h3>
 <ul>
-<li>Ham Studio stores no photos or personal data on external servers.</li>
+<li>The SDKs may send the information above to Google LLC over an encrypted connection when the relevant feature runs. Google may process it in the United States and other countries where its services operate for advertising, crash diagnostics, notification delivery, and SDK diagnostics.</li>
+<li>Firebase retains Crashlytics crash reports and associated identifiers for 90 days before starting deletion. FCM installation identifiers are handled under Google's deletion process once a deletion request is received. See the Google links above for other SDK retention details.</li>
 <li>Saved mosaic photos stay only in your device photo library.</li>
-<li>You can delete saved photos from your device library or uninstall ICEC at any time.</li>
+<li>You can delete saved photos from your device library. You can contact us at the email address below about SDK data processing or deletion.</li>
 </ul>
 <h3>6. Children&#x27;s Privacy</h3>
 <ul>
-<li>ICEC collects no personal data from any user.</li>
 <li>Ham Studio does not knowingly collect personal data from children under applicable laws.</li>
 </ul>
 <h3>7. Changes to This Privacy Policy</h3>
