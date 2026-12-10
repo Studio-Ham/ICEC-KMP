@@ -34,8 +34,8 @@ Kotlin Multiplatform, Compose Multiplatform과 Android/iOS 플랫폼 연동에 �
 - **Architecture**: UDF 기반 MVVM/MVI 스타일을 사용합니다.
 - **Asynchronous**: 비동기 처리는 `Coroutines`와 `StateFlow`/`SharedFlow`를 사용.
 - **UI Definition**: 제품 UI는 Compose Multiplatform으로 최대한 공통 구현합니다.
-- **Platform Boundary**: Android/iOS SDK와 네이티브 타입은 플랫폼 모듈 내부에 격리합니다.
-- **Dependency Management**: 의존성은 반드시 `gradle/libs.versions.toml` (Version Catalog)를 통해 중앙 집중식으로 관리.
+- **Platform Boundary**: Android/iOS SDK와 네이티브 타입은 플랫폼별 경계에 둡니다. 공통 코드와 feature는 네이티브 타입에 직접 의존하지 않습니다. iOS 화면 이동과 컨트롤은 [모듈 경계](docs/architecture/module-boundaries.md)를 따릅니다. 광고 SDK와 UMP는 [ADR-0011](docs/adr/0011-admob-banner-boundary.md)을 따릅니다.
+- **Dependency Management**: Gradle 의존성은 `gradle/libs.versions.toml`에서 관리합니다. iOS 앱의 SwiftPM 의존성은 `iosApp`의 Xcode 프로젝트에서 관리합니다.
 
 ## 5. Compose Coding Conventions (컴포즈 코딩 규칙)
 

@@ -19,7 +19,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew spotlessCheck assembleDebug :androidApp:bundleRelease test allTests
+      - run: ./gradlew spotlessCheck assembleDebug :androidApp:verifyQaApk test allTests
 
   ios:
     runs-on: macos-latest
@@ -35,3 +35,12 @@ jobs:
           xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp
           -destination 'generic/platform=iOS Simulator'
           ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+      - name: Build and verify iOS QA app
+        run: |
+          set -euo pipefail
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp-QA -configuration QA \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/ios-qa" \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+          set -- "$RUNNER_TEMP"/ios-qa/Build/Products/QA-iphonesimulator/*.app
+          test "$#" -eq 1
+          tools/verify_ios_package.sh qa "$1"

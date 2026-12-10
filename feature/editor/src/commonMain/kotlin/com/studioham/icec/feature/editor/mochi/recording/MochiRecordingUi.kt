@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -272,8 +274,20 @@ internal fun MochiRecordingResult(
     controller: MochiRecordingController,
     aspect: Float?,
     modifier: Modifier = Modifier,
+    resultBanner: @Composable (visible: Boolean) -> Unit = {},
 ) {
-    val playback = controller.preview ?: return
+    val playback = controller.preview
+    if (playback == null) {
+        // Warm the result banner at the same width while the editor is open.
+        Box(
+            Modifier
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                .padding(horizontal = ResultHorizontalPadding),
+        ) {
+            resultBanner(false)
+        }
+        return
+    }
     val actions = controller.clipActions
     val notice = actions?.notice
     notice?.let {
@@ -291,6 +305,7 @@ internal fun MochiRecordingResult(
         controller::shareClip,
         controller::closePreview,
         modifier,
+        { resultBanner(true) },
     ) {
         MochiClipPlayer(playback, Modifier.fillMaxSize())
     }
@@ -313,6 +328,7 @@ private fun RecordingResultContent(
     onShare: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    resultBanner: @Composable () -> Unit = {},
     player: @Composable () -> Unit,
 ) {
     val screen =
@@ -347,7 +363,11 @@ private fun RecordingResultContent(
         }
         return
     }
-    Column(screen.padding(top = 32.dp, start = 16.dp, end = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        screen.padding(top = 32.dp, start = ResultHorizontalPadding, end = ResultHorizontalPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        resultBanner()
         ResultHeader()
         Box(
             Modifier
@@ -633,6 +653,7 @@ private val RecordLabelRed = Color(0xFFF87171)
 private val CardLine = Color(0xFF333333)
 private val SecondaryFill = Color(0xFF2A2A2A)
 private val BadgeFill = Color(0xFF161616)
+private val ResultHorizontalPadding = 16.dp
 
 @Preview
 @Composable

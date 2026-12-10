@@ -36,7 +36,7 @@
 - ICEC-Assets는 에셋의 시각 원본을 소유합니다. 실행 가능한 에셋 파일과 플랫폼 리소스는 이 저장소에서 관리합니다.
 - 변경은 Wiki 확정, Figma 갱신, 이 저장소의 Spec·Compose 갱신, 시각·동작 검증의 순서로 진행합니다.
 
-2026-12-04 기준 ICEC-MVP Screens 순서는 다음과 같습니다. 페이지 번호는 사용자 흐름에 맞춰 바뀔 수 있으므로 페이지 ID로 찾습니다.
+다음 목록은 2026-12-04에 기록한 ICEC-MVP Screens 순서입니다. 페이지를 찾을 때는 페이지 ID를 사용합니다.
 
 1. ↳ 01 홈 `118:4`
 2. ↳ 02 갤러리 `118:5`
@@ -47,7 +47,7 @@
 7. ↳ 07 결과 `118:8`
 8. ↳ 08 모찌 `674:2`
 
-가이드의 `Accepted` 상태는 개별 화면의 승인을 뜻하지 않습니다. 2026-11-17 기준으로 화면 프레임에는 승인 표시가 없습니다. Figma로 옮겨진 사실만으로 화면을 승인본이나 구현 준비 완료로 보지 않습니다. 구현 전에 관련 화면·상태의 노드와 승인 여부를 확인합니다. 화면·상태 노드 대응과 확인된 불일치는 [ICEC-Design의 디자인 참조](https://github.com/Studio-Ham/ICEC-Design/blob/main/docs/references.md)에서 찾습니다. Variables, Styles, Components의 세부 구성은 디자인 작업에서 정비합니다.
+파일 운영 가이드 상태와 개별 화면 승인 기록은 [ICEC-Design의 디자인 참조](https://github.com/Studio-Ham/ICEC-Design/blob/main/docs/references.md)에서 확인합니다. 구현 전에 대상 화면과 상태의 노드 ID를 찾습니다. Figma에서 승인 표시와 대체 노드를 확인합니다. Variables, Styles, Components의 세부 구성은 디자인 작업에서 정비합니다.
 
 ## 연결 원칙
 

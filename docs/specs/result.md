@@ -4,7 +4,7 @@
 > SSOT: Git Repository
 > 관련 요구사항: [Wiki Result UX](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/result.md) · Figma `[승인] 화면 5: 저장 완료` (`81:3156`)
 > 관련 결정: [UX-043](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-043), [UX-045](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-045), [ADR-0004](../adr/0004-common-mosaic-rendering.md)
-> 최종 검토일: 2026-12-06
+> 최종 검토일: 2026-12-07
 
 ## 목적
 
@@ -37,9 +37,11 @@
 | --- | --- |
 | 저장 결과 이미지를 읽을 수 없음 | 사진 영역을 비워 둡니다. 세 행동은 그대로 동작합니다 |
 
+QA 배너의 표시 조건은 [AdMob 배너 명세](admob-banner.md#표시-계약)를 따릅니다.
+
 ## 플랫폼 차이
 
-iOS 26 이상은 네이티브 화면 이동 셸을 씁니다([ADR-0009](../adr/0009-ios-native-navigation-shell.md)). Result는 가장자리와 화면 전체 스와이프를 모두 차단합니다([UX-057](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-057)).
+iOS 26 이상은 기본으로 네이티브 화면 이동 호스트를 사용합니다([ADR-0009](../adr/0009-ios-native-navigation-shell.md), [ADR-0010](../adr/0010-core-navigation-module.md)). Result는 가장자리 스와이프와 화면 전체 스와이프를 차단합니다. [Wiki의 화면 이동 표](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-overview.md#ios-navigation)를 따릅니다.
 
 공통 코드로 구현합니다. `NavigationBackHandler`가 시스템 뒤로가기를 소비하고 화면을 유지합니다([UX-043](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-043)).
 

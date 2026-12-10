@@ -39,6 +39,7 @@ import com.studioham.icec.designsystem.Pretendard
 import com.studioham.icec.designsystem.SpaceMono
 import com.studioham.icec.designsystem.resources.ic_gallery
 import com.studioham.icec.resources.Res
+import com.studioham.icec.resources.ad_privacy_options
 import com.studioham.icec.resources.app_name
 import com.studioham.icec.resources.home_load_photo
 import com.studioham.icec.resources.home_tagline
@@ -52,8 +53,11 @@ import com.studioham.icec.designsystem.resources.Res as DesignRes
 fun HomeScreen(
     onLoadPhotoClick: () -> Unit,
     modifier: Modifier = Modifier,
+    banner: @Composable () -> Unit = {},
+    onPrivacyOptions: (() -> Unit)? = null,
 ) {
     BoxWithConstraints(modifier.fillMaxSize().background(Color.Black).windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Box(Modifier.align(Alignment.TopCenter).padding(horizontal = 16.dp)) { banner() }
         // A short (landscape phone) window centers the logo above the button so the two never overlap.
         val short = maxHeight < 480.dp
         Column(
@@ -76,32 +80,53 @@ fun HomeScreen(
                     ),
             )
         }
-        Row(
+        Column(
             Modifier
                 .align(Alignment.BottomCenter)
-                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp)
+                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
                 .widthIn(max = ContentMaxWidth)
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(IcecColors.NeonLime)
-                .clickable(role = Role.Button, onClick = onLoadPhotoClick),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
+                .fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Image(painterResource(DesignRes.drawable.ic_gallery), null)
-            BasicText(
-                stringResource(Res.string.home_load_photo),
-                style =
-                    TextStyle(
-                        color = Color.Black,
-                        fontFamily = Pretendard(),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        lineHeight = 22.sp,
-                        letterSpacing = (-0.16).sp,
-                    ),
-            )
+            if (onPrivacyOptions != null) {
+                Box(
+                    Modifier
+                        .heightIn(min = 48.dp)
+                        .clickable(role = Role.Button, onClick = onPrivacyOptions)
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    BasicText(
+                        stringResource(Res.string.ad_privacy_options),
+                        style = TextStyle(color = Color.White, fontFamily = Pretendard(), fontSize = 14.sp, textAlign = TextAlign.Center),
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+            }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(IcecColors.NeonLime)
+                    .clickable(role = Role.Button, onClick = onLoadPhotoClick),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Image(painterResource(DesignRes.drawable.ic_gallery), null)
+                BasicText(
+                    stringResource(Res.string.home_load_photo),
+                    style =
+                        TextStyle(
+                            color = Color.Black,
+                            fontFamily = Pretendard(),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            lineHeight = 22.sp,
+                            letterSpacing = (-0.16).sp,
+                        ),
+                )
+            }
         }
     }
 }

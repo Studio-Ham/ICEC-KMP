@@ -2,16 +2,22 @@
 
 > 상태: Accepted
 > SSOT: Git Repository
-> 관련 요구사항: [Wiki 기능 명세](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/docs/mochi-elastic/planning/mochi-deformation/feature-spec.md) · [Wiki UI·UX 명세](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/docs/mochi-elastic/planning/mochi-deformation/ui-ux-spec.md) · Figma `674:2`
-> 요구사항 상태: Wiki 문서는 브랜치 `docs/mochi-elastic`에 있습니다. 2026-12-02 사용자가 TestFlight `1.2.0(12)`를 실기기에서 확인한 뒤 승인했습니다. Wiki 정책 제안 2건은 `반영됨`입니다([Wiki 승인 기록](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/docs/mochi-elastic/planning/mochi-deformation/feature-spec.md#user-approval-2026-12-02)). Figma `674:2` 2차 초안(`727:719`~`727:980`, `734:785`)도 승인했습니다. Figma 프레임 이름의 `[승인]` 표시는 아직 적용 전입니다.
-> 관련 결정: 사용자 확정 규칙 6개(2026-12-01) · Wiki 기능 명세 1.5절 최신 승인 범위(2026-12-02, `AC-20`·`AC-21`) · 2026-12-02 실기기 테스트 후 사용자 결정 7건(`1.2.0(11)` → build 12) · `Q1`~`Q5`(2026-12-02 사용자 승인, `Q2`는 결정 6으로 대체) · [UX-050](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/docs/mochi-elastic/docs/policies/ux-decisions.md#ux-050)~[UX-055](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/docs/mochi-elastic/docs/policies/ux-decisions.md#ux-055)(2026-12-02) · [UX-003](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-003), [UX-005](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-005), [UX-006](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-006), [UX-032](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-032), [UX-034](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-034), [UX-040](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-040), [ADR-0006](../adr/0006-mochi-elastic-architecture.md), [ADR-0007](../adr/0007-mochi-region-front-layer.md), [ADR-0008](../adr/0008-mochi-clip-save-and-share.md)
-> 최종 검토일: 2026-12-06
+> 관련 요구사항: [Wiki 기능 명세](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/planning/mochi-deformation/feature-spec.md) · [Wiki UI·UX 명세](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/planning/mochi-deformation/ui-ux-spec.md) · Figma `674:2`
+> 요구사항 상태: Wiki `main`에 반영했습니다. 2026-12-02 사용자가 TestFlight `1.2.0(12)`를 실기기에서 확인한 뒤 승인했습니다. Wiki 정책 제안 2건은 `반영됨`입니다([Wiki 승인 기록](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/planning/mochi-deformation/feature-spec.md#user-approval-2026-12-02)). Figma `674:2`의 2차 화면도 승인했습니다. 해당 목록과 승인 표시는 [ICEC-Design 디자인 참조](https://github.com/Studio-Ham/ICEC-Design/blob/main/docs/references.md)에서 확인합니다.
+> 관련 결정: 사용자 확정 규칙 6개(2026-12-01). Wiki 기능 명세 1.5절 최신 승인 범위(2026-12-02, `AC-20`·`AC-21`).
+>
+> 승인 기록: 2026-12-02 실기기 테스트 후 사용자 결정 7건(`1.2.0(11)` → build 12). `Q1`~`Q5`(2026-12-02 사용자 승인, `Q2`는 결정 6으로 대체).
+>
+> 모찌 UX 결정: [UX-050](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-050)~[UX-055](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-055)(2026-12-02).
+>
+> 공통 UX 결정과 ADR: [UX-003](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-003), [UX-005](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-005), [UX-006](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-006), [UX-032](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-032), [UX-034](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-034), [UX-040](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-040), [ADR-0006](../adr/0006-mochi-elastic-architecture.md), [ADR-0007](../adr/0007-mochi-region-front-layer.md), [ADR-0008](../adr/0008-mochi-clip-save-and-share.md).
+> 최종 검토일: 2026-12-07
 
 ## 목적
 
 사용자는 사진에서 움직일 영역을 먼저 칠합니다. 사용자는 칠한 영역만 손가락으로 당깁니다. 손가락을 놓으면 칠한 영역이 짧게 튕긴 뒤 원본으로 돌아갑니다. 이 명세는 이 앱 내 놀이의 공통 엔진, 렌더링, 상태 계약과 검증 방법을 정의합니다.
 
-제품 규칙과 UX는 Wiki 기능 명세가 SSOT입니다. 이 문서는 그 규칙을 구현 계약으로 옮깁니다. 이 문서에서 `AC-01`~`AC-24`는 Wiki 기능 명세 8절의 AC ID입니다. 핵심 범위는 탄성 복원 엔진·렌더링·상태 계약이며, Build 10~12에서 추가된 `AC-19`(`PhotoPreview` 도구 줄), `AC-22`~`AC-24`(화면 배치, 무음 녹화와 결과 저장·공유, 직각 테두리 UI)의 관련 구현 계약도 해당 절(1, 5, 6, 8, 10절)과 [ADR-0008](../adr/0008-mochi-clip-save-and-share.md)에 함께 기록합니다.
+제품 규칙과 UX는 Wiki의 확정 정책을 따릅니다. 모찌 기획 명세의 Build 12 기록은 당시 범위입니다. 영상 결과의 현재 동작에는 UX-059를 적용합니다. 이 문서는 그 규칙을 구현 계약으로 옮깁니다. 이 문서에서 `AC-01`~`AC-24`는 Wiki 기능 명세 8절의 AC ID입니다. 핵심 범위는 탄성 복원 엔진, 렌더링과 상태 계약입니다. Build 10~12에서 `AC-19`의 도구 줄과 `AC-22`~`AC-24`의 화면 배치, 무음 녹화, 결과 저장·공유와 직각 테두리를 추가했습니다. 구현 계약은 1, 5, 6, 8, 10절과 [ADR-0008](../adr/0008-mochi-clip-save-and-share.md)에 기록합니다.
 
 ## 범위
 
@@ -41,10 +47,13 @@
 
 - `feature/editor`의 `com.studioham.icec.feature.editor.mochi` 패키지가 `MochiEditScreen`과 `MochiEditViewModel`을 제공합니다([ADR-0006](../adr/0006-mochi-elastic-architecture.md)).
 - 팔레트의 `모찌`는 팔레트 위에 `Route.MochiEdit(photoId)`를 `push`합니다.
-- 녹화 결과 오버레이가 열려 있으면 뒤로가기는 다음과 같습니다([UX-059](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-059), Figma `902:2231`).
-  - iOS 스와이프는 아무 일도 하지 않습니다. 결과는 `닫기`로만 닫습니다. 처리기는 켜 둔 채 무시하므로 스와이프가 화면 이동 호스트로 넘어가지 않습니다.
-  - Android 시스템 뒤로가기는 `닫기`와 같습니다. 저장하지 않은 클립이면 `녹화한 영상을 삭제할까요?` 확인 창(`MochiRecordingController.askingDiscard`)을 엽니다. `삭제`는 결과를 닫고 임시 클립을 삭제합니다. `계속 보기`와 다시 누른 뒤로가기는 확인 창만 닫습니다.
-  - 사진 보관함에 저장한 뒤에는 Android 뒤로가기가 확인 없이 결과를 닫습니다. 저장한 사본은 유지합니다. 저장 중에는 막습니다.
+- 녹화 결과 오버레이의 닫기와 뒤로가기는 [UX-059](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-059)를 따릅니다. Android의 삭제 확인은 [Figma 승인 화면 902:2231](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=902-2231)을 따릅니다.
+  - iOS는 가장자리와 화면 전체 스와이프를 차단합니다. 결과는 `닫기`로 닫습니다.
+  - Android 시스템 뒤로가기는 `닫기`와 같은 동작입니다. 저장하지 않은 클립이면 `녹화한 영상을 삭제할까요?` 확인 창을 엽니다(`MochiRecordingController.askingDiscard`).
+  - 확인 창에서 `삭제`를 선택하면 결과를 닫고 임시 클립을 삭제합니다. `계속 보기` 또는 시스템 뒤로가기는 확인 창만 닫습니다.
+  - 사진 보관함에 저장한 뒤에는 Android 뒤로가기로 확인 없이 결과를 닫습니다. 저장한 사본은 유지합니다.
+  - 영상 저장 중에는 `닫기`와 시스템 뒤로가기를 차단합니다.
+- 내부 QA에서 영상 결과가 열리면 저장 전부터 준비된 배너를 표시할 수 있습니다. 자세한 조건은 [AdMob 배너 명세](admob-banner.md#표시-계약)를 따릅니다.
 - 그 밖의 상태에서 칠한 영역(`hasRawMask`)이 있거나 녹화가 준비·진행·마무리 중이면 상단·시스템 뒤로가기가 공용 `ExitDialog`(`mochi_exit_body`)를 엽니다. `나가기`는 녹화를 중단·삭제하고 `MochiEdit`를 `pop`해 팔레트로 돌아갑니다. `계속 편집`은 Dialog만 닫고 녹화를 유지합니다.
 - 칠한 영역과 활성 녹화가 모두 없으면 상단·시스템 뒤로가기가 Dialog 없이 즉시 `MochiEdit`를 `pop`합니다. 사용자는 팔레트로 돌아갑니다.
 - `MochiEditScreen(viewModel, onExit, modifier)`는 정지 이미지 저장·설정 콜백을 받지 않으며 `Route.Result`로 이동하지 않습니다. 녹화 결과 오버레이의 MP4 저장과 시스템 공유는 화면 내부의 `MochiRecordingController`·`MochiClipActions`와 `rememberMochiClipExporter()`가 처리합니다.
@@ -62,7 +71,7 @@ Wiki 기능 명세 10.2절 초안과 같은 이름과 조건을 사용합니다.
 | `Δ4` | `MochiNotice.PaintAreaFirst`를 추가합니다. | 비활성 `당기기` 탭 안내(기능 명세 2.2절)에 Effect 값이 필요합니다. |
 | `Δ5` (a) | `canClearMask`에 `!autoMaskLoading`을 더합니다. | 검출 결과가 사용자가 바꾼 마스크와 경합합니다. |
 | `Δ6` (b) | `canAccessibilityPaintCenter`에 `!autoMaskLoading`을 더합니다. | `Δ5`와 같은 경합을 막습니다. |
-| `Δ7` (c) | 얼굴 검출 중에는 마스크 변경 Intent와 중복 검출 요청을 무시합니다. 그동안 `canUndoMask`와 `canRedoMask`는 `false`입니다. 탭, 도구, 크기, 줌·팬과 기존 칠한 영역의 당기기는 일반 조건대로 동작합니다(4.6절). | 검출과 마스크 편집의 순서를 보장합니다. [Wiki 입력 규칙](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/docs/mochi-elastic/planning/mochi-deformation/ui-ux-spec.md#face-loading)과 [Figma 676:108](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=676-108)을 따릅니다. |
+| `Δ7` (c) | 얼굴 검출 중에는 마스크 변경 Intent와 중복 검출 요청을 무시합니다. 그동안 `canUndoMask`와 `canRedoMask`는 `false`입니다. 탭, 도구, 크기, 줌·팬과 기존 칠한 영역의 당기기는 일반 조건대로 동작합니다(4.6절). | 검출과 마스크 편집의 순서를 보장합니다. [Wiki 입력 규칙](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/planning/mochi-deformation/ui-ux-spec.md#face-loading)과 [Figma 676:108](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=676-108)을 따릅니다. |
 | `Δ8` (e) | 잡기 가능 여부와 접근성 기준점 선택은 같은 검색 결과를 씁니다(4.2절, 4.7절). 마스크를 갱신할 때 영향받은 구간만 다시 검색합니다. | 화면 상태를 계산하거나 액션을 실행할 때 미리보기 픽셀을 다시 읽지 않습니다. |
 | `Δ9` (f) | 살아 있는 스프링을 최대 `8`개 유지합니다. 가득 차면 표시 변위 `\|cur\|`가 가장 작은 놓기 상태 스프링의 자리를 씁니다(4.3절). 스프링 수를 이유로 유효한 잡기를 거부하지 않습니다. | 프레임마다 그리는 영역 레이어 수를 제한합니다. 자리 넘김 때의 화면 이동은 테스트와 기기에서 측정합니다. |
 
@@ -171,7 +180,7 @@ Intent 차단 규칙은 다음과 같습니다(`Δ7`).
 | 반동 스프링 | `f = 7.5Hz` (`ω = 47.1 rad/s`), `ζ = 0.28` | Build 10의 `ζ = 0.22`에서 초과량을 줄인 값, `NOT VERIFIED` |
 | 적분 | 반암시적 오일러, `FIXED_DT = 1/240s`, 프레임 간격 상한 `1/30s`, 첫 프레임 `1/60s` | 초안 재사용 |
 | 잡기 진입 보간 | `55ms` | 초안 재사용 |
-| 정착 임계값 | `|cur| < 0.0008` 그리고 `|vel| < 0.015/s` | 초안 재사용 |
+| 정착 임계값 | `\|cur\| < 0.0008` 그리고 `\|vel\| < 0.015/s` | 초안 재사용 |
 | 동시 스프링 상한 `MAX_SPRINGS` | `8`, 영역당 1개 (상한에서는 `\|cur\|`가 가장 작은 놓기 상태 스프링 자리를 씀) | 초안 `MAX_PIN_POINTS` 값 재사용 |
 | 재잡기 | 잡은 영역의 살아 있는 스프링. 영역 안 어디를 잡아도 같은 스프링 | 2026-12-02 `AC-20`(4.3절) |
 | 접근성 당김 | `raw = (0, -0.5 × r)`, 표시 변위 약 `0.065` | 초안 `CENTER_PULL` 재사용 |
@@ -336,7 +345,7 @@ Intent 차단 규칙은 다음과 같습니다(`Δ7`).
 - `당기기`에서 첫 손가락이 아무것도 잡지 못하면 그 터치 흐름은 핀치 줌·팬입니다. 모든 손가락을 뗄 때까지 새 잡기를 시작하지 않습니다.
 - 캔버스 좌우 여백은 `max(systemGestures, 16dp)`입니다.
 - `OnBackground`는 `clearActiveDeformImmediate()`와 스트로크 취소를 실행합니다. 마스크, Undo/Redo, 모드, `ZoomState`는 유지합니다.
-- 녹화 생명주기(`MochiRecordingController`): `onPause`는 활성 녹화 시도(`Preparing`·`Recording`·`Finalizing`)만 취소하고 열린 결과 오버레이의 재생은 일시정지합니다. 그래서 시스템 공유 시트나 권한 창이 떠도 결과 화면이 닫히지 않습니다. 결과 `닫기`, Android 뒤로가기 확인 창의 `삭제`, 이탈 `나가기`와 화면 폐기(`onDispose`)는 임시 클립을 삭제합니다. iOS 스와이프는 결과를 닫지 않습니다(UX-059). 이미 사진 보관함에 저장한 사본은 유지합니다.
+- 녹화 생명주기(`MochiRecordingController`): `onPause`는 활성 녹화 시도(`Preparing`·`Recording`·`Finalizing`)만 취소하고 열린 결과 오버레이의 재생은 일시정지합니다. 그래서 시스템 공유 시트나 권한 창이 떠도 결과 화면이 닫히지 않습니다. 결과 오버레이를 닫거나 이탈을 확정하면 임시 클립을 삭제합니다. 화면 폐기(`onDispose`)도 임시 클립을 삭제합니다. 이미 사진 보관함에 저장한 사본은 유지합니다.
 - 녹화 UI와 결과 내보내기(`MochiRecordingUi`, `MochiClipActions`): 녹화 중 경과 라벨(`mochi_recording_elapsed`)은 시간(`%1$s`, 예: `00:12`)만 표시하고 `무음`/`Silent`는 표시하지 않습니다(결정 5). 결과 오버레이 제목은 `녹화 완료`/`Recording complete`이며 부제는 없습니다(결정 1). `저장`(`mochi_recording_save`) 성공 후 버튼은 `저장됨`/`Saved`(`mochi_recording_saved`) 비활성 상태(`#161616` 채움, `1dp` `#333333` 테두리, `#A8A8A8` 내용)로 바뀝니다(결정 2). `공유`(`mochi_recording_share`)는 OS 시스템 공유 시트를 엽니다(결정 4).
 - Cold Start는 세션을 복원하지 않습니다(`UX-034`).
 
@@ -360,7 +369,7 @@ Intent 차단 규칙은 다음과 같습니다(`Δ7`).
 - 2단 배치와 힌지 분할은 [`Adaptive.kt`](../../core/designsystem/src/commonMain/kotlin/com/studioham/icec/designsystem/Adaptive.kt)의 기존 함수 `isSideBySide()`와 `hingeSplit()`을 재사용합니다.
 - 힌지 최소 폭 `MinHingePane = 253.dp`는 `Adaptive.kt`에 없습니다. `PhotoPreviewScreen.kt`와 `MochiEditScreen.kt`의 `private` 상수입니다. 기준 커밋 `e5de3f4`의 `PhotoPreviewScreen.kt:236` 값은 `160.dp`입니다. 이 브랜치는 `253.dp`를 씁니다. `PhotoPreview`는 3버튼 팔레트 대신 하단 `LazyRow`(`AC-19`, 2026-12-02 build 10, Figma 2차 초안 `727:719`·`727:760`)를 씁니다. `LazyRow` 패딩은 위 `8dp`·아래 `16dp`이고, 도구 3개(폭 `104dp`, 상하 패딩 `4dp`, 간격 `8dp`)는 `328dp`입니다. 각 도구는 지름 `64dp` 원형 컨테이너(채움 `#2C2C2C`, 테두리 `1.2dp` `#737373`, 흰색 `24dp` 아이콘) 아래에 라벨을 두며 세 도구 모두 같은 스타일을 씁니다(2026-12-02 결정 7). `390dp`에서는 양옆 `31dp`로 가운데에 둡니다. `320dp`에서는 인셋 `16dp`에서 시작해 가로로 스크롤되고 세 번째 도구가 `64dp` 보입니다.
 - 편집 화면에 정지 이미지 저장 버튼이 없으므로 `SaveBlockHeight`, `mochiPinsSave`와 저장 CTA 고정 규칙을 제거합니다. MP4 `저장`·`공유` 버튼은 전체 화면 녹화 결과 오버레이(`MochiRecordingResult`)에만 둡니다.
-- 짧은 창 규칙은 [Wiki UI·UX 명세 짧은 창 기준](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/docs/mochi-elastic/planning/mochi-deformation/ui-ux-spec.md#short-window)을 따릅니다. 이 규칙은 1단 배치(`isSideBySide()`가 거짓이고 힌지 분할이 없음)에만 적용합니다.
+- 짧은 창 규칙은 [Wiki UI·UX 명세 짧은 창 기준](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/planning/mochi-deformation/ui-ux-spec.md#short-window)을 따릅니다. 이 규칙은 1단 배치(`isSideBySide()`가 거짓이고 힌지 분할이 없음)에만 적용합니다.
   - 본문 높이 `B`는 창 높이에서 Safe Area와 앱바 `56dp`를 뺀 값입니다.
   - 고정 값은 상태 줄 `48dp`, 캔버스 최소 높이 `150dp`, 패널 최소 스크롤 영역 `145dp`(위 여백 `12` + 모드 탭과 구분선 `49` + 간격 `16` + 도구 1줄 `68`)입니다. `P`는 측정한 조작 패널 높이입니다.
   - `B >= 198dp + P`: 스크롤이 없습니다. 캔버스 높이는 `B - 48dp - P`입니다.
@@ -388,11 +397,11 @@ Intent 차단 규칙은 다음과 같습니다(`Δ7`).
 | 녹화 클립 저장 실패 | `MochiClipActions.save`를 `Ready`로 되돌려 재시도를 허용합니다. | 공간 부족 `editor_error_no_space`, 권한 부족 `editor_error_permission`, 기타 `mochi_recording_save_failed` |
 | 녹화 클립 공유 실패 | `MochiClipActions.sharing`을 `false`로 되돌립니다. | 공간 부족 `editor_error_no_space`, 권한 부족 `editor_error_permission`, 기타 `mochi_recording_share_failed` |
 
-안내는 기존 비차단 Snackbar 규칙(4초, 동시 1개, 새 안내가 이전 안내를 대체, `LiveRegionMode.Polite`)을 따릅니다. 예외로 `PaintAreaFirst`는 `hasGrabbableMask`가 참이 되면(브러시, 얼굴 결과, `중앙 영역 칠하기`) 4초를 기다리지 않고 바로 닫습니다. Snackbar 위치는 [Wiki UI·UX 명세 안내 Snackbar 절](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/docs/mochi-elastic/planning/mochi-deformation/ui-ux-spec.md#notice)을 따릅니다. 이전 초안의 하단 `92dp` 위치는 저장 버튼 기준이었으므로 쓰지 않습니다.
+안내는 기존 비차단 Snackbar 규칙(4초, 동시 1개, 새 안내가 이전 안내를 대체, `LiveRegionMode.Polite`)을 따릅니다. 예외로 `PaintAreaFirst`는 `hasGrabbableMask`가 참이 되면(브러시, 얼굴 결과, `중앙 영역 칠하기`) 4초를 기다리지 않고 바로 닫습니다. Snackbar 위치는 [Wiki UI·UX 명세 안내 Snackbar 절](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/planning/mochi-deformation/ui-ux-spec.md#notice)을 따릅니다. 이전 초안의 하단 `92dp` 위치는 저장 버튼 기준이었으므로 쓰지 않습니다.
 
 ## 플랫폼 차이
 
-iOS 26 이상은 네이티브 화면 이동 셸을 씁니다([ADR-0009](../adr/0009-ios-native-navigation-shell.md)). MochiEdit의 가장자리 스와이프는 뒤로가기와 같습니다. 칠한 영역이나 활성 녹화가 있으면 시스템 확인 창을 엽니다. 화면 전체 스와이프는 차단합니다. 영상 결과의 `닫기`와 뒤로가기는 영상 저장 중 차단합니다([UX-057](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-057)).
+iOS 26 이상은 기본으로 네이티브 화면 이동 호스트를 사용합니다([ADR-0009](../adr/0009-ios-native-navigation-shell.md), [ADR-0010](../adr/0010-core-navigation-module.md)). 편집 중 가장자리 스와이프는 상단 뒤로가기와 같은 동작입니다. 칠한 영역이나 활성 녹화가 있으면 시스템 확인 창을 엽니다. 화면 전체 스와이프를 차단합니다. 영상 결과가 열려 있으면 위의 플랫폼별 규칙을 따릅니다. [Wiki의 화면 이동 표](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-overview.md#ios-navigation)를 따릅니다.
 
 | 항목 | Android | iOS |
 | --- | --- | --- |
@@ -417,7 +426,7 @@ iOS 26 이상은 네이티브 화면 이동 셸을 씁니다([ADR-0009](../adr/0
 | 테스트 | 위치 | 검증 내용 | AC |
 | --- | --- | --- | --- |
 | `BackStackTest` | `composeApp` `commonTest` | 팔레트 위 `MochiEdit` push, 중복 push 무시, pop 후 팔레트. `Result` 단계 없음 | AC-01, AC-11 |
-| `MochiPhysicsEngineTest` | `feature/editor` `commonTest` | 첫 프레임 이동, 놓기 속도 유지, 보통 당김 초과량 `> 0`과 첫 정점 `30~42%`(Build 10 `48.5%`), 정착 `≤ 400ms`, 스프링 0개와 `isActive == false`. 같은 영역의 같은 점, 인접 점과 먼 점(`0.4`)의 정지 재잡기에서 같은 스프링을 잡고 원점을 유지하며 다음 프레임 `abs(Δcur) ≤ 1e-5`. 영역별 스프링: 다른 영역 잡기 중 반동 궤적 비트 단위 동일, 접근성 당김의 재시작과 잡힌 스프링 유지(`eachRegionHasItsOwnSpring`). 재라벨 시 합쳐진 영역의 드래그 스프링 유지(`aRelabelKeepsTheDraggedSpringOfAMergedRegion`). 정지 재잡기의 초기 `cur`가 `L`을 넘는 경우와 후속 이동도 검증. [자리 넘김 검증](#자리-넘김-검증). Reduce Motion 정리와 같은 프레임 원복. `clear()`. 비유한 입력과 `0` 이하·비유한 `L` 무시. 손가락별 잡기: 두 영역 동시 잡기와 놓기 순서, 같은 영역·같은 손가락 중복 거부, `releaseAll`, Reduce Motion에서 다른 손가락 유지, 잡힌 자리 교체 금지, 잡힌 두 영역의 재라벨 병합 | AC-04, AC-05, AC-06, AC-07, AC-15, AC-20 |
+| `MochiPhysicsEngineTest` | `feature/editor` `commonTest` | 첫 프레임 이동, 놓기 속도 유지, 보통 당김 초과량 `> 0`과 첫 정점 `30~42%`(Build 10 `48.5%`), 정착 `≤ 400ms`, 스프링 0개와 `isActive == false`. 같은 영역의 같은 점, 인접 점과 먼 점(`0.4`)의 정지 재잡기에서 같은 스프링을 잡고 원점을 유지하며 다음 프레임 `abs(Δcur) ≤ 1e-5`. 영역별 스프링: 다른 영역 잡기 중 반동 궤적 비트 단위 동일, 접근성 당김의 재시작과 잡힌 스프링 유지(`eachRegionHasItsOwnSpring`). 재라벨 시 합쳐진 영역의 드래그 스프링 유지(`aRelabelKeepsTheDraggedSpringOfAMergedRegion`). 정지 재잡기의 초기 `cur`가 `L`을 넘는 경우와 후속 이동도 검증. [자리 넘김 검증](#자리-넘김-검증). Reduce Motion 정리와 같은 프레임 원복. `clear()`. 비유한 입력과 `0` 이하·비유한 `L` 무시. 손가락별 잡기: 두 영역을 동시에 잡을 수 있습니다. 놓는 순서와 같은 영역·같은 손가락의 중복 거부를 확인합니다. `releaseAll`과 Reduce Motion에서 다른 손가락 유지를 확인합니다. 잡힌 자리의 교체를 차단합니다. 잡힌 두 영역을 재라벨할 때의 병합을 확인합니다. | AC-04, AC-05, AC-06, AC-07, AC-15, AC-20 |
 | `MochiMeshDeformerTest` | 같은 위치 | 720 × 960 사진의 두 볼(기술 실험 배치). 떨어진 칠 2영역, 이은 칠 1영역, 다시 칠하면 재라벨. 한 볼만 레이어를 갖고 다른 볼은 레이어 없음(원본). 반동 중 다른 볼을 당겨도 첫 볼 메쉬가 비트 단위로 같음. 정착 후 레이어 없음. 짧은 당김 `≥ 97%`, 긴 대각선 `≥ 80%`이고 `0.3` 초과, 접힘 0, 뒤 꼬리(`A ≤ DEAD`) 정점 고정. 이은 띠의 원래 자리 내부 픽셀(알파 `≥ 0.9`)을 레이어가 모두 덮음. 사진 변 영역의 안쪽 당김에서 변 밖 정점 고정. 두 메쉬 종류의 `toOriginal` 역변환과 분할. 늘어난 끝의 정지 재잡기가 같은 영역을 잡고 `≤ 1 px`. API 24~28 사진 격자: 영역 분리, 면적 `≥ 15%`, 축 당김 `≥ 97%`, 대각선의 주축 유지와 교차축 축소 | AC-04, AC-05, AC-06, AC-07, AC-20, AC-21 |
 | `MochiMaskBufferTest` | 같은 위치 | [공통 잡기 판정 검증](#공통-잡기-판정-검증). 지우개 0 도달. 무작위 마스크 편집, Undo·Redo 후 갱신한 구간과 통과 좌표가 전체 재검색과 일치 | AC-03, AC-04, AC-12, AC-14 |
 | `MochiEditViewModelTest` | 같은 위치 | 진입 기본값, 빈 마스크·비녹화 즉시 `ExitToPalette`, 칠한 영역·활성 녹화 시 `exitDialog` 열기와 `ConfirmExit`·`KeepEditing`(진행 중 스트로크 취소 포함), 비활성 탭 안내, 로드 실패·전체 투명. [얼굴 검출 입력 검증](#얼굴-검출-입력-검증). Undo 상한 20, 비기록 항목, Undo 후 `canEnterDeform` 갱신. 2손가락 취소 두 경로. 손가락별 잡기와 놓기, 칠하지 않은 곳의 첫 터치가 잡기를 만들지 않음, `DeformDragCancel`과 `칠하기` 전환의 전체 정리(`eachFingerHoldsItsOwnRegionAndReleasesOnlyItself`). 접근성 두 액션과 완료 안내. 드래그 놓기만으로 안내 없음. 프레임이 `state`를 다시 방출하지 않음. 비유한 입력. 늘어난 레이어 위 잡기가 같은 영역을 잡고, 반동 중 다른 영역 잡기가 스프링을 하나 더함. 얼굴 결과로 생긴 떨어진 영역은 정지 상태 | AC-01, AC-02, AC-03, AC-08, AC-09, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-20 |
@@ -430,7 +439,8 @@ iOS 26 이상은 네이티브 화면 이동 셸을 씁니다([ADR-0009](../adr/0
 | `MochiRestPixelTest` (정지 픽셀 비교) | `feature/editor` `iosTest` | 같은 사진을 잡기 전과 정착 후 오프스크린으로 그린 픽셀이 바이트 단위로 같음. 당긴 동안은 앞 레이어가 픽셀을 바꿈 | AC-05, AC-21 |
 | `IosPhotoDecodeTest` | `platform/media` `iosTest` | 부분 알파 보존, 불투명 표시, 방향 보정 후 알파 유지, `requestsFullSize` | AC-12 |
 | `testMochiEditFlow` | `iosAppUITests` | 팔레트 `Mochi` → 빈 마스크 캔버스 설명 → 비활성 `Pull` 탭 안내 → 얼굴 자동 선택 → `Pull` 전환 → 드래그·놓기 → 같은 점 재잡기 → 핀치 → `Back` 후 `ExitDialog` `Leave` → 팔레트 | AC-01, AC-02, AC-06, AC-08, AC-10, AC-11 |
-| `testMochiRecordingKeepsZoom` | `iosAppUITests` | 격자 사진을 보관함 최신 항목으로 두고 녹화 시작 → 1배 프레임 → 핀치 줌 → 확대 프레임 → 종료 후 결과 화면(`Recording complete`, `Save`, `Share`) 확인. 가장자리 스와이프 뒤에도 결과 화면 유지(UX-059). 임시 클립을 `tmp/mochi-recordings`에 남겨 프레임 검사에 사용 | AC-23 (결정 1~4) |
+| `testMochiRecordingKeepsZoom` | `iosAppUITests` | 격자 사진을 보관함 최신 항목으로 두고 녹화 시작 → 1배 프레임 → 핀치 줌 → 확대 프레임 → 종료 후 결과 화면(`Recording complete`, `Save`, `Share`) 확인. 가장자리 스와이프 뒤에도 결과 화면 유지(UX-059). 임시 클립을 `tmp/mochi-recordings`에 남겨 프레임 검사에 사용 | AC-23 (결정 1~4), UX-059의 iOS 가장자리 스와이프 |
+| `MochiResultBackTest` | `feature/editor` `commonTest` | 저장 전 삭제 확인, 확인 창 취소, 저장 후 바로 닫기, 저장 중 차단 | UX-059의 Android 분기 |
 | Android API 27 에뮬레이터 수동 확인 | 로컬 | 칠하기 오버레이 표시, 당기기·반동, 크래시 0건, 경계 줄 | AC-17 (`NOT VERIFIED`) |
 | 기기 프레임 측정 | 로컬 | 60/120Hz `p95` 프레임 시간, 유휴 `0fps`, 실제 표시 정점의 반동 시각과 재잡기·자리 넘김 이동량. 검출 중 줌·팬과 TalkBack/VoiceOver 당김도 확인 | AC-05, AC-06, AC-08, AC-10, AC-14, AC-17 (`NOT VERIFIED`) |
 
@@ -478,7 +488,7 @@ iOS 26 이상은 네이티브 화면 이동 셸을 씁니다([ADR-0009](../adr/0
 - 부분 투명 고해상도 사진의 잡기 검색 비용과 로딩 중 얼굴 결과 반영 비용을 Android·iOS 기기에서 확인합니다. 검출 중 줌·팬과 TalkBack/VoiceOver 당김도 확인합니다.
 - 칠하기 오버레이 알파 `45%`의 시인성(디자인 D-3, 알려진 문제로 기기에서 확인).
 - 드래그나 반동 중 얼굴 결과가 도착하면 다음 `refresh()`가 영역을 다시 라벨합니다(4.2절, 4.6절). 떨어진 얼굴은 정지한 새 영역입니다. 움직이는 영역에 닿은 얼굴은 그 영역에 합쳐져 한 프레임에 현재 변위까지 움직입니다. `MochiEditViewModelTest.faceDetectionBlocksOnlyMaskEdits`는 드래그 중 결과에서 모드, Undo 1단계, 새 영역 잡기를 확인합니다. 결과 전후로 드래그 스프링과 반동 중인 스프링의 원점, `cur`, `vel`이 같은지도 확인합니다. `MochiEditViewModelTest.aFaceResultDuringTheReboundKeepsTheSpringsAndAddsOneStep`은 반동 중 결과를 확인합니다. 스프링 수, `cur`, `vel`이 그대로이고 떨어진 얼굴은 레이어가 없으며 Undo는 1단계입니다. 두 테스트는 이 한 프레임 이동의 화면 시인성을 재지 않습니다. 기기 프레임 측정에서 이동량과 시인성을 확인합니다.
-- Build 12 실기기 확인(`NOT VERIFIED`): 녹화 중 핀치 줌·팬 반영 출력과 60fps 프레임 시간, iOS Photos 영상 저장 및 백그라운드 완료, iOS·iPad `UIActivityViewController` 공유 시트, Android `MediaStore.Video`(`Movies/ICEC`) 저장과 `FileProvider` 공유 시트, 작업·녹화 중 `ExitDialog` 실기기 동작, `PhotoPreview` `64dp` 원형 컨테이너 시각 확인.
+- Build 12 실기기 확인(`NOT VERIFIED`). 녹화 중 핀치 줌·팬 출력과 60fps 프레임 시간을 확인합니다. iOS Photos 저장과 백그라운드 완료를 확인합니다. iOS·iPad `UIActivityViewController` 공유 시트를 확인합니다. Android `MediaStore.Video`(`Movies/ICEC`) 저장과 `FileProvider` 공유 시트를 확인합니다. 작업·녹화 중 `ExitDialog` 동작을 확인합니다. `PhotoPreview`의 `64dp` 원형 컨테이너를 확인합니다.
 
 ## 부록 A. 이전 초안 재사용 계획 (`mochi-kmp@96064a3`)
 

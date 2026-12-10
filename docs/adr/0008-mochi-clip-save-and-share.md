@@ -4,8 +4,14 @@
 > 결정일: 2026-12-02
 > 승인일: 2026-12-02. 사용자가 TestFlight `1.2.0(12)`를 실기기에서 확인한 뒤 1.2.0 범위를 승인했습니다.
 > 대체 대상: [ADR-0006](0006-mochi-elastic-architecture.md)의 저장·공유 전면 제외, `PhotoLibrary` 확장 제한(`decode` 전용)과 `ExitDialog` 제외. 정지 이미지 저장 제외, `Route.Result` 미이동, 모듈 경계와 고주사율 상태 분리는 유지합니다.
-> 영향 받는 Architecture v1 기준: [애플리케이션 아키텍처](../architecture/application-architecture.md)(`MochiEdit` 이탈 확인과 전체 화면 녹화 결과 오버레이), [플랫폼 기능 경계](../architecture/platform-capabilities.md)(`PhotoLibrary.saveVideo`, `MochiClipExporter`), [모듈 경계](../architecture/module-boundaries.md)(`platform/media` 클립 저장·공유와 `androidApp` `FileProvider`·`res/xml/mochi_share_paths.xml`·`WRITE_EXTERNAL_STORAGE`)
+> 영향 받는 Architecture v1 기준: [애플리케이션 아키텍처](../architecture/application-architecture.md)(`MochiEdit` 이탈 확인과 전체 화면 녹화 결과 오버레이).
+>
+> [플랫폼 기능 경계](../architecture/platform-capabilities.md)(`PhotoLibrary.saveVideo`, `MochiClipExporter`).
+>
+> [모듈 경계](../architecture/module-boundaries.md)(`platform/media` 클립 저장·공유와 `androidApp` `FileProvider`·`res/xml/mochi_share_paths.xml`·`WRITE_EXTERNAL_STORAGE`).
 > 기준 원본: 2026-12-02 실기기 테스트 후 사용자 결정 7건(`1.2.0(11)` → build 12) · [모찌 탄성 복원 Spec](../specs/mochi-elastic.md) · [플랫폼 기능 경계](../architecture/platform-capabilities.md)
+
+> 정책 개정: 영상 결과의 플랫폼별 뒤로가기는 [UX-059](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-059)를 따릅니다. 현재 동작은 [모찌 Spec](../specs/mochi-elastic.md#1-화면과-back-stack)에서 확인합니다.
 
 ## Context
 
@@ -81,4 +87,4 @@
 - 공통 단위 테스트: `MochiClipActionsTest`(저장 상태 전이·재시도·오류 매핑·공유 중복 방지), `MochiRecordedFrameTest`(`recordedPhotoRect` 1x·2x·팬·빈 rect), `MochiClipPlaybackTest`, `MochiEditViewModelTest`(이탈 확인 `ExitDialog`, `RequestBack`·`ConfirmExit`·`KeepEditing`).
 - Android 호스트 테스트: `MochiClipExportAndroidTest`(파일명, API 29+ `Movies/ICEC`·`IS_PENDING`, API 24~28 분기, `SaveException` 매핑, `prepareSaveCopy` `cacheDir/mochi-save` 하드링크·복사 폴백, `cacheDir/mochi-share` 격리와 이전 사본 삭제, `ACTION_SEND` chooser 플래그, `FileProvider` authority).
 - iOS UI 테스트: `IcecFlowUITests.testMochiEditFlow`(`Back` → `ExitDialog` `Leave` → 팔레트), `IcecFlowUITests.testMochiRecordingKeepsZoom`(격자 사진 녹화 중 핀치 줌 → 결과 화면 `Recording complete`·`Save`·`Share`, `tmp/mochi-recordings` 클립 프레임 검사).
-- 수동 확인(`NOT VERIFIED`): iOS Photos 영상 저장 및 백그라운드 완료, iOS·iPad `UIActivityViewController` 공유, Android `Movies/ICEC` 저장(API 29+ 및 API 24~28), Android `FileProvider` 공유 시트, 줌·팬 녹화 출력 및 60fps 프레임 시간.
+- 수동 확인(`NOT VERIFIED`): iOS Photos 영상 저장과 백그라운드 완료. iOS·iPad의 `UIActivityViewController` 공유. Android `Movies/ICEC` 저장(API 29+ 및 API 24~28)과 `FileProvider` 공유 시트. 줌·팬 녹화 출력과 60fps 프레임 시간.

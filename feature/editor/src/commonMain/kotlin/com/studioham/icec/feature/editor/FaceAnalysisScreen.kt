@@ -238,8 +238,7 @@ private fun NoFace(
 }
 
 /**
- * Figma `[승인] 화면 3-Failed` (340:397) and `3-Timeout` (316:2774), UX-038, plus the NoFace top back (build 10 #2): the
- * approved frames have no top bar, but iOS needs a visible way back to the photo besides `다른 사진 선택`.
+ * UX-038 with the shared back bar. Figma reference 954:1663 shows both platform treatments.
  */
 @Composable
 private fun Problem(

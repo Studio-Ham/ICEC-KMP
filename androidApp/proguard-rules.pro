@@ -9,6 +9,9 @@
 # https://developer.android.com/build/releases/past-releases/agp-8-0-0-release-notes#r8-full-mode
 -keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
 #
+# DataTransport reads this factory name from manifest metadata.
+-keep class com.studioham.icec.CrashlyticsBackendFactory { <init>(); }
+#
 # No other app-specific keep rules are needed:
 # - Metro generates the dependency graph at compile time. It uses no reflection.
 # - Compose Multiplatform resources live in assets (composeResources/), which

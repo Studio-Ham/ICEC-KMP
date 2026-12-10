@@ -2,7 +2,7 @@
 
 > 상태: Accepted
 > SSOT: Git Repository
-> 최종 검토일: 2026-12-02
+> 최종 검토일: 2026-12-07
 
 ## 얼굴 검출
 
@@ -73,6 +73,11 @@ internal fun ImageBitmap.withMosaic(faces: List<IntRect>): ImageBitmap
   - Android `share(path)`는 `cacheDir/mochi-share/ICEC-mochi-yyyyMMdd-HHmmss.mp4` 사본을 만들고 이전 사본을 지웁니다. `androidApp`의 `androidx.core.content.FileProvider`(권한 `${applicationId}.fileprovider`, `res/xml/mochi_share_paths.xml`) URI로 `ACTION_SEND` chooser를 읽기 권한과 함께 엽니다.
   - 인스타그램 등 특정 앱 전용 API는 두지 않습니다.
 - 권한, 제한 접근, 원본 로드 실패와 저장 실패의 UX는 Wiki UX 결정을 따르고 구체적인 오류 매핑은 관련 Spec에서 확정합니다.
+
+## 광고와 동의
+
+- `androidApp`과 `iosApp`은 AdMob과 UMP를 연결합니다. `composeApp`은 화면에 배너 표시 슬롯을 연결합니다.
+- 사진 접근, 얼굴 분석, 편집과 저장은 미디어 및 기능 모듈이 맡습니다. 이 모듈들은 광고 SDK에 의존하지 않습니다. [ADR-0011](../adr/0011-admob-banner-boundary.md)
 
 ## 성능 계약
 

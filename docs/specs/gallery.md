@@ -88,7 +88,7 @@
 - 타일을 누르면 `GalleryViewModel`이 원본을 확인합니다. 읽을 수 있으면 `GalleryEffect.OpenPhoto`를 보냅니다.
 - `composeApp`은 `OpenPhoto`를 받으면 `Route.PhotoPreview(photoId)`(도구 팔레트)를 back stack에 추가합니다([기본 편집 Spec](basic-edit.md)).
 - 읽을 수 없으면 `GalleryEffect.PhotoUnavailable`을 보내고 `refresh()`로 목록을 다시 읽습니다. 화면은 Snackbar(`340:326`)를 3초 동안 보여 줍니다(UX-030).
-- 팔레트·FaceAnalysis·Editor에서 돌아오면 같은 스크롤 위치를 유지합니다. Navigation 3 entry의 saveable 상태가 `LazyGridState`를 보존합니다.
+- 팔레트·FaceAnalysis·Editor에서 돌아오면 같은 스크롤 위치를 유지합니다. `ComposeNavHost`는 Navigation 3 화면 항목의 saveable 상태에 `LazyGridState`를 보존합니다. iOS 26 기본 경로의 위치 복원은 `NativeNavHost`에서 확인합니다([ADR-0010](../adr/0010-core-navigation-module.md)).
 - 화면이 다시 활성화되면 `refresh()`가 권한과 목록을 다시 읽습니다(UX-031).
 - `refresh()`는 진행 중인 읽기를 취소하고 `offset = 0`부터 이미 읽은 범위(`maxOf(60, loadedRange)`)를 한 번에 다시 읽습니다. 이미 목록이 있으면 `Loading`으로 바꾸지 않고 결과만 교체합니다.
 
@@ -108,7 +108,7 @@
 
 ## 플랫폼 차이
 
-iOS 26 이상은 네이티브 화면 이동 셸을 씁니다([ADR-0009](../adr/0009-ios-native-navigation-shell.md)). Gallery는 가장자리와 화면 전체 스와이프로 Home에 돌아갑니다([UX-057](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-057)). 떠 있는 상단 바는 자신 위의 터치를 받고 VoiceOver에서 사진 목록보다 먼저 읽힙니다.
+iOS 26 이상은 기본으로 네이티브 화면 이동 호스트를 사용합니다([ADR-0009](../adr/0009-ios-native-navigation-shell.md), [ADR-0010](../adr/0010-core-navigation-module.md)). Gallery의 가장자리 스와이프와 화면 전체 스와이프는 Home으로 돌아갑니다. 떠 있는 상단 바는 자신의 영역에서 터치를 처리합니다. VoiceOver는 상단 바를 사진 목록보다 먼저 읽습니다. [Wiki의 화면 이동 표](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-overview.md#ios-navigation)를 따릅니다.
 
 | 항목 | Android | iOS |
 | --- | --- | --- |

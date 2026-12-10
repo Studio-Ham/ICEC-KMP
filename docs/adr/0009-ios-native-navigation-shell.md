@@ -2,18 +2,27 @@
 
 > 상태: Accepted
 > 결정일: 2026-12-06
-> 승인일: 2026-12-06. 사용자가 Wiki [UX-057](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-057), Figma iOS Adaptive 8개 화면과 이 구조의 구현·배포를 승인했습니다.
+> 승인일: 2026-12-06. 사용자가 Wiki [UX-057](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-057)을 승인했습니다. Figma iOS Adaptive 예시 8개와 이 구조의 구현·배포도 승인했습니다.
 > 대체 대상: 없음. [애플리케이션 아키텍처](../architecture/application-architecture.md)의 "공통 네비게이션은 Navigation 3를 사용합니다"를 iOS 26 이상에서 한정합니다.
-> 영향 받는 Architecture v1 기준: [Architecture v1 개요](../architecture/overview.md)(플랫폼과 UI), [애플리케이션 아키텍처](../architecture/application-architecture.md)(Navigation), [모듈 경계](../architecture/module-boundaries.md)(`composeApp` `iosMain`), [UI 구현 기준](../development/ui-implementation.md) 9절, [품질 전략](../development/quality.md)
-> 개정: 2026-12-06 [ADR-0010](0010-core-navigation-module.md)이 셸을 `core/navigation`의 `NativeNavHost`로 옮겼습니다. 아래의 `NativeNavigationShell`, `backStack`, `RouteContent(route, backStack, graph)`와 `BackStackTest.nativeShellKeepsOnlyTheUnchangedBottomScreens`는 각각 `NativeNavHost`, `Navigator`, `RouteContent(route, navigator, graph)`와 `NavigatorTest.keptDepthKeepsOnlyTheUnchangedBottomEntries`로 읽습니다. `SettledGlass`는 `ComposeNavHost`의 `LocalEntrySettled`와 `RouteContent`의 `LocalNativeGlassEnabled` 연결로 읽습니다. 결정 내용은 바뀌지 않았습니다.
+> 영향 받는 Architecture v1 기준: [Architecture v1 개요](../architecture/overview.md)(플랫폼과 UI).
+>
+> [애플리케이션 아키텍처](../architecture/application-architecture.md)(Navigation).
+>
+> [모듈 경계](../architecture/module-boundaries.md)(`composeApp` `iosMain`).
+>
+> [UI 구현 기준](../development/ui-implementation.md) 9절.
+>
+> [품질 전략](../development/quality.md).
+> 개정: 2026-12-06 [ADR-0010](0010-core-navigation-module.md)이 셸을 `core/navigation`의 `NativeNavHost`로 옮겼습니다. 아래의 결정과 검증에는 당시 코드 이름을 사용합니다. 현재 코드 이름과 책임은 ADR-0010에서 확인합니다.
+> 정책 개정: [UX-059](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-059)가 모찌 영상 결과의 스와이프를 차단합니다. 현재 동작은 [모찌 Spec](../specs/mochi-elastic.md#1-화면과-back-stack)에서 확인합니다.
 > 기준 원본: [UX-057](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-057) · [iOS 26 화면 이동 표](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-overview.md#ios-navigation) · Issue #81
 
 ## Context
 
 iOS 26 이상에서 뒤로가기, 갤러리 맨 위로, 편집 분기 도구 원과 모찌 이력 캡슐은 네이티브 Liquid Glass(`UIGlassEffect`)를 씁니다. 이 유리는 `UIKitView` 오버레이로 Compose 위에 놓입니다.
 
-1. 모든 화면은 `ComposeUIViewController` 하나 안의 `NavDisplay`가 그립니다. 화면 전환은 Compose 애니메이션입니다.
-2. UIKit 오버레이는 Compose 전환 애니메이션을 따라가지 못합니다. 전환 중 유리가 제자리에 남았습니다(TestFlight `1.2.2(16)` 사용자 보고 1·2·3번).
+1. 기존 `NavDisplay`는 `ComposeUIViewController` 하나에 모든 화면을 그렸습니다. 화면 전환에는 Compose 애니메이션을 썼습니다.
+2. UIKit 오버레이는 Compose 전환 애니메이션을 따라가지 못했습니다. TestFlight `1.2.2(16)`의 사용자 보고 1·2·3번에 이 현상이 기록됐습니다.
 3. 임시 해결로 `LocalNativeGlassEnabled`와 `SettledGlass`가 전환 중 Compose 모양 유리를 그렸습니다. 이 방법은 화면마다 두 표현을 유지해야 하고, 전환 중 유리 질감이 달라집니다.
 4. Apple 문서와 사례에서 네이티브 유리가 화면 이동을 따라가는 방법은 화면마다 `UIViewController`를 두고 `UINavigationController`가 push·pop하는 것입니다.
 5. UX-057은 iOS 26의 가장자리 스와이프, 화면 전체 스와이프와 시스템 확인 창 정책을 화면별로 확정했습니다. 현재 상단 디자인은 유지합니다.
@@ -45,7 +54,7 @@ iOS 26 이상에서 뒤로가기, 갤러리 맨 위로, 편집 분기 도구 원
 
 ## Decision
 
-**선택지 3**을 선택합니다. back stack 한 곳, 새 의존성 없음, 공통 화면 코드 유지라는 제약을 모두 지킵니다.
+승인 당시 **선택지 3**을 선택했습니다. 화면 코드를 공통으로 유지합니다. 화면 이동 상태는 한 곳에서 관리합니다. 새 의존성은 없습니다.
 
 1. **진입점**: `MainViewController()`는 `isLiquidGlassAvailable`이 참이고 `ICECComposeNavigation` 기본값이 거짓일 때 `NativeNavigationShell`을 씁니다. 그 밖에는 기존 `ComposeUIViewController { App(graph) }`를 씁니다. 셸은 하나만 만들고 다시 요청되면 같은 셸을 돌려줍니다.
 2. **상태 소유**: `backStack`(`mutableStateListOf<Route>`)이 유일한 화면 이동 상태입니다. 셸은 `snapshotFlow`로 변경을 받습니다. `keptDepth`만큼 아래 항목을 유지하고 나머지 화면 컨트롤러를 새로 만들어 `setViewControllers`로 반영합니다.
@@ -56,7 +65,7 @@ iOS 26 이상에서 뒤로가기, 갤러리 맨 위로, 편집 분기 도구 원
 7. **상단 바**: 네이티브 내비게이션 바는 숨깁니다. 화면은 승인된 Compose 상단 바를 그대로 그립니다(UX-057).
 8. **스와이프 정책 (UX-057)**:
    - 가장자리 스와이프는 Gallery, PhotoPreview와 FaceAnalysis에서만 네이티브 pop을 시작합니다.
-   - BasicEdit, Editor, MochiEdit와 Result는 `NavigationBackHandler`가 가장자리 스와이프를 받아 확인, 닫기 또는 차단을 처리합니다. CMP 1.12의 `UIKitBackGestureRecognizer`가 이 제스처를 전달합니다.
+   - BasicEdit, Editor, MochiEdit와 Result의 가장자리 스와이프는 화면의 `NavigationBackHandler`로 전달합니다. CMP 1.12의 `UIKitBackGestureRecognizer`가 이 제스처를 전달합니다. 화면별 동작은 [Wiki의 화면 이동 표](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-overview.md#ios-navigation)를 따릅니다.
    - 화면 전체 스와이프(`interactiveContentPopGestureRecognizer`)는 Gallery와 FaceAnalysis에서만 켭니다. 이 속성은 `respondsToSelector`로 확인한 뒤 공개 KVC 이름으로 읽습니다.
    - 셸의 제스처 delegate는 다른 전환 중에 스와이프를 거부합니다.
 9. **이탈 확인**: iOS 26 이상에서 `ExitDialog`는 `SystemConfirmDialog`(어두운 `UIAlertController`)를 씁니다. `나가기`는 destructive, `계속 편집`은 cancel입니다. 전환 중에는 전환이 끝난 뒤 표시합니다. 표시할 수 없으면 취소로 처리해 다음 뒤로가기에서 다시 묻습니다.
@@ -86,6 +95,8 @@ iOS 26 이상에서 뒤로가기, 갤러리 맨 위로, 편집 분기 도구 원
 - 실기기에서 메모리, 스와이프 경합과 VoiceOver 순서를 확인한 뒤 이 ADR의 `NOT VERIFIED` 항목을 갱신합니다.
 
 ## Verification
+
+아래는 ADR-0009 당시의 검증 기록입니다. 모듈 분리 이후의 검증은 [ADR-0010](0010-core-navigation-module.md#verification)에 기록합니다.
 
 - 공통 단위 테스트: `BackStackTest.nativeShellKeepsOnlyTheUnchangedBottomScreens`(`keptDepth`), 기존 맨 위 route 검사와 `Home` 유지.
 - iOS 단위 테스트: `NavigationGlassViewTest.glassIsSmallerThanTheTouchTarget`(뒤로가기 36pt, 맨 위로 44pt, 48pt 터치 영역 가운데).

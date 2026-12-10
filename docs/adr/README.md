@@ -2,7 +2,7 @@
 
 > 상태: Accepted
 > SSOT: Git Repository
-> 최종 검토일: 2026-12-06
+> 최종 검토일: 2026-12-07
 
 ADR은 Architecture v1 이후 아키텍처 경계, 핵심 기술, 테스트·CI 정책에 의미 있는 변화가 생길 때 작성합니다. Architecture v1 자체는 현재 기준 문서로 이관했으므로 과거 결정을 소급해 여러 ADR로 만들지 않습니다.
 
@@ -11,8 +11,9 @@ ADR은 Architecture v1 이후 아키텍처 경계, 핵심 기술, 테스트·CI 
 - 형식: `NNNN-short-title.md`
 - 번호는 `0001`부터 순서대로 증가합니다.
 - 상태는 `Proposed`, `Accepted`, `Superseded`, `Rejected` 중 하나입니다.
-- Accepted ADR의 결정이 바뀌면 기존 문서를 덮어쓰지 않고 새 ADR에서 대체 관계를 기록합니다.
-- 결정과 함께 영향을 받는 Architecture, Spec, 코드와 테스트를 같은 변경 단위에서 갱신합니다.
+- Accepted ADR의 결정이 바뀌면 기존 결정 이력을 보존합니다.
+- 새 ADR에서 어떤 결정을 대체하는지 기록합니다.
+- 같은 변경에서 영향을 받는 Architecture, Spec, 코드와 테스트를 갱신합니다.
 
 새 ADR은 [템플릿](template.md)을 복사해 작성합니다.
 
@@ -28,3 +29,4 @@ ADR은 Architecture v1 이후 아키텍처 경계, 핵심 기술, 테스트·CI 
 - [ADR-0008: 모찌 녹화 클립 저장·공유 경계, 이탈 확인과 줌·팬 녹화](0008-mochi-clip-save-and-share.md) — Accepted (2026-12-02)
 - [ADR-0009: iOS 26 네이티브 화면 이동 셸](0009-ios-native-navigation-shell.md) — Accepted (2026-12-06)
 - [ADR-0010: 화면 이동 구조를 core/navigation 모듈로 분리](0010-core-navigation-module.md) — Accepted (2026-12-06)
+- [ADR-0011: AdMob을 플랫폼 앱 셸에 연결](0011-admob-banner-boundary.md) — Accepted (2026-12-07)
