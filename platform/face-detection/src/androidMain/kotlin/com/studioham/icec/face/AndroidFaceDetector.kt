@@ -10,40 +10,64 @@ import android.media.ExifInterface
 import android.os.Build
 import android.provider.MediaStore.Images.Media
 import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.face.Face
 import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetectorOptions
+import com.google.mlkit.vision.face.FaceLandmark
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.time.TimeSource
+import com.google.mlkit.vision.face.FaceDetector as MlKitFaceDetector
 
 class AndroidFaceDetector(
     context: Context,
 ) : FaceDetector {
     private val resolver = context.applicationContext.contentResolver
-    private val detector =
+    private val detector = createDetector(FaceDetectorOptions.LANDMARK_MODE_NONE)
+    private val verifier by lazy { createDetector(FaceDetectorOptions.LANDMARK_MODE_ALL) }
+
+    private fun createDetector(landmarkMode: Int) =
         FaceDetection.getClient(
             FaceDetectorOptions
                 .Builder()
                 .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE)
                 .setMinFaceSize(MIN_FACE_SIZE)
+                .setLandmarkMode(landmarkMode)
                 .build(),
         )
 
-    override suspend fun detect(photoId: String): List<FaceBounds> {
-        val bitmap = withContext(Dispatchers.IO) { decode(photoId) }
-        val faces =
-            suspendCancellableCoroutine { continuation ->
-                detector
-                    .process(InputImage.fromBitmap(bitmap, 0))
-                    .addOnSuccessListener { continuation.resume(it) }
-                    .addOnFailureListener { continuation.resumeWithException(it) }
+    override suspend fun detect(photoId: String): List<FaceBounds> =
+        withContext(Dispatchers.IO) {
+            val start = TimeSource.Monotonic.markNow()
+            val image = InputImage.fromBitmap(decode(photoId), 0)
+            val faces = detector.faces(image).map { it.box(image) }
+            resolveFaceDuplicates(faces, start.elapsedNow()) {
+                verifier.faces(image).map { it.landmarks(image) }
             }
-        return faces.map {
-            val box = it.boundingBox
-            bounds(box.left, box.top, box.right, box.bottom, bitmap.width, bitmap.height)
         }
+
+    private suspend fun MlKitFaceDetector.faces(image: InputImage): List<Face> =
+        suspendCancellableCoroutine { continuation ->
+            process(image)
+                .addOnSuccessListener { continuation.resume(it) }
+                .addOnFailureListener { continuation.resumeWithException(it) }
+        }
+
+    private fun Face.box(image: InputImage) = with(boundingBox) { bounds(left, top, right, bottom, image.width, image.height) }
+
+    private fun Face.landmarks(image: InputImage): LandmarkFace {
+        fun point(type: Int) = getLandmark(type)?.position?.let { FacePoint(it.x / image.width, it.y / image.height) }
+
+        return LandmarkFace(
+            box(image),
+            point(FaceLandmark.LEFT_EYE),
+            point(FaceLandmark.RIGHT_EYE),
+            point(FaceLandmark.NOSE_BASE),
+            point(FaceLandmark.MOUTH_BOTTOM),
+        )
     }
 
     /** Upright bitmap no larger than [MAX_SIDE]; the PRD allows downsampling for detection. */
