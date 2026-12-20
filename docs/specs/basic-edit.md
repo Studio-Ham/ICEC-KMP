@@ -12,7 +12,7 @@
 >
 > 기본 편집 ↳ 04 기본 사진 편집 `622:26`(`[승인]` 대표 화면 `765:122`, 화면 플로우 `765:123`), 이전 탐색 원본 `[Legacy]` `623:13` (`623:87`, `623:123`, `623:172`).
 > 관련 결정: [UX-056](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-056), [D1–D6 결정 결과](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/planning/basic-photo-edit/plan.md#decided), [UX-014](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-014), [UX-016](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-016), [UX-043](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-043), [ADR-0005](../adr/0005-basic-photo-edit.md)
-> 최종 검토일: 2026-12-06
+> 최종 검토일: 2026-12-20
 
 Figma의 `편집 분기`는 코드의 `PhotoPreview`에 대응합니다. 페이지와 문서의 이름 변경은 코드 식별자 변경을 뜻하지 않습니다.
 
@@ -132,7 +132,7 @@ iOS 26 이상은 기본으로 네이티브 화면 이동 호스트를 사용합�
 - [x] 두 손가락 핀치로 확대하고, 확대 상태의 한 손가락 드래그는 사진을 이동한다(`testBasicEditFlow`)
 - [x] 저장 실패 시 편집 상태를 유지한다(`BasicEditSaveTest`)
 - [x] 사진을 읽지 못하면 안내를 표시하고, `다시 시도`가 같은 사진을 다시 읽는다(`BasicEditTest.aFailedLoadShowsTheFailureAndRetryReadsTheSamePhotoAgain`)
-- [x] 세로·가로 힌지 분할. 가장자리·모서리에만 걸친 힌지와 160dp 미만 영역은 분할하지 않는다(`AdaptiveTest`)
+- [x] 세로·가로 힌지 분할. 가장자리·모서리에만 걸친 힌지는 무시한다. `PhotoPreview`는 양쪽이 각각 253dp 이상일 때만 분할한다. 한쪽이 252dp이면 분할하지 않는다(`AdaptiveTest`)
 - [x] 이탈 Dialog가 열려 있으면 저장과 Snackbar 재시도를 무시한다(`EditorTest`, `BasicEditSaveTest`)
 - [x] Android 미리보기 긴 변은 2048px 이하다. 12MP·48MP·파노라마의 샘플 크기를 계산으로 검증한다(`DecodeSizeTest`)
 - [ ] Android API 24·27·28·34 에뮬레이터에서 EXIF 방향 1~8 사진의 미리보기·저장·얼굴 박스 방향 확인

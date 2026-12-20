@@ -4,6 +4,8 @@
 > 결정일: 2026-11-17
 > 대체 대상: 없음
 
+> 1.3.0 구현 보충: [PR #97](https://github.com/Studio-Ham/ICEC-KMP/pull/97) 이후 Android는 기본 CCT 등록을 제거하고 `CrashlyticsBackendFactory`를 등록합니다. 이 백엔드는 `FIREBASE_CRASHLYTICS_REPORT`만 전달합니다. ML Kit 통계는 계속 차단합니다. [품질 전략](../development/quality.md)을 참조합니다.
+
 ## Context
 
 [플랫폼 기능 경계](../architecture/platform-capabilities.md)는 iOS 얼굴 검출에 ML Kit iOS SDK를 쓰고 Kotlin/Native interop으로 연결하도록 정했습니다. 연결 방식은 정하지 않았습니다.
@@ -38,8 +40,8 @@
 - SwiftPM import는 실험 기능입니다. Kotlin을 올릴 때 DSL과 생성물이 바뀔 수 있습니다. 버전 업그레이드 Issue에서 iOS 빌드와 `IosFaceDetectorTest`를 먼저 확인합니다.
 - ML Kit 업데이트는 커뮤니티 패키지의 릴리스에 의존합니다. 패키지 버전과 모델 SHA-256을 함께 바꿉니다.
 - 모델 번들이 없으면 ML Kit은 오류 없이 얼굴 0개를 반환합니다. `IosFaceDetectorTest`가 이 경우를 잡습니다.
-- ML Kit은 사용 통계를 Google 서버(`play.googleapis.com`)로 보냅니다. 사진과 얼굴 데이터는 보내지 않습니다. 공식 pod와 Android ML Kit도 같은 동작을 합니다. 출시 전 개인정보 처리방침에서 다시 확인합니다.
-- Android는 #36에서 네트워크 권한을 제거했습니다. [ADR-0011](0011-admob-banner-boundary.md)을 적용한 빌드는 광고에 `INTERNET`과 `ACCESS_NETWORK_STATE`를 사용합니다. Android 매니페스트는 Google DataTransport의 CCT 백엔드 등록을 제거합니다.
+- iOS ML Kit은 사용 통계를 Google 서버(`play.googleapis.com`)로 보낼 수 있습니다. 사진과 얼굴 데이터는 보내지 않습니다. 1.3.0의 플랫폼별 진단 범위는 [공개 방침](../../site/privacy/index.html#ko)과 [얼굴 분석 명세](../specs/face-analysis.md)를 따릅니다.
+- Android는 #36에서 네트워크 권한을 제거했습니다. [ADR-0011](0011-admob-banner-boundary.md)을 적용한 빌드는 광고에 `INTERNET`과 `ACCESS_NETWORK_STATE`를 사용합니다. Android 매니페스트는 Google DataTransport의 기본 CCT 등록을 제거하고 Crashlytics 보고서만 전달하는 백엔드를 등록합니다.
 - **되돌릴 경로:** 커뮤니티 패키지나 SwiftPM import가 더 동작하지 않으면 1번(공식 pod)으로 바꿉니다. 이 경우 시뮬레이터용 대체 구현을 추가하고 이 ADR을 대체하는 새 ADR을 씁니다. Google이 ML Kit SPM 배포를 시작하면 공식 패키지로 바꿉니다.
 
 ## Verification

@@ -2,7 +2,7 @@
 
 > 상태: Accepted
 > SSOT: Git Repository
-> 최종 검토일: 2026-12-06
+> 최종 검토일: 2026-12-20
 
 이 문서는 Compose Multiplatform UI와 Android 릴리스 축소 구현 규칙을 정의합니다. 제품 요구사항과 UX 정책은 [ICEC LLM Wiki](../references/llm-wiki.md)를 따릅니다. 시각 디자인 원본은 [제품·UX·디자인 참조](../references/product-design.md)의 Figma 문서를 따릅니다. Composable 기본 규칙은 루트 [`AGENTS.md`](../../AGENTS.md) 5절을 따릅니다.
 
@@ -42,12 +42,9 @@
 - 힌지 위치는 `core/designsystem`의 `separatingHinges()`로 읽습니다.
 - `separatingHinges()`는 분리형 힌지의 창 좌표(px)를 반환합니다. Android는 `WindowInfoTracker`를 사용합니다. iOS는 빈 목록을 반환합니다.
 - 힌지가 본문을 가르는지는 `hingeSplit(area, hinges)`로 판정합니다. `area`는 본문의 `boundsInWindow()`입니다. (`AdaptiveTest.kt` 참조)
-- 분리형 힌지가 본문을 가르면 힌지 앞 영역에 사진을 둡니다. 힌지 뒤 영역에 팔레트를 둡니다. 이 규칙은 `isTwoPane()`보다 우선합니다.
-- 힌지가 없으면 `isSideBySide()`가 `true`일 때만 팔레트와 기본 편집 조절 열을 사진 오른쪽에 둡니다. `isSideBySide()`는 `isTwoPane()`이 `true`이고 창 폭이 `580.dp` 이상일 때 `true`입니다. (`AdaptiveTest.kt` 참조)
-- 폭 조건은 높이 `480.dp` 미만의 좁은 분할 창을 1단으로 유지합니다.
-- 팔레트 벡터(`palette_background.xml`)와 원형 버튼은 한 Composable(`ToolPalette`)로 배치합니다. 힌지가 팔레트와 버튼 사이를 지나가지 않습니다.
-- 팔레트 배율은 최대 `1.25`입니다. 배율 `0.75`에서 버튼 지름은 `48.dp`입니다. (`PhotoPreviewScreen.kt`)
-- 영역이 배율 `0.75`의 팔레트보다 작으면 팔레트 그래픽을 그리지 않습니다. 이때 `48.dp` 원형 버튼 두 개만 가로로 둡니다.
+- 편집 분기(`PhotoPreview`)에서는 사진 아래에 `편집`·`모자이크`·`모찌` 도구 3개를 `LazyRow`로 배치합니다. 좁은 창에서는 가로로 스크롤합니다. 넓은 창에서도 같은 위치를 유지합니다.
+- 분리형 힌지가 본문 전체를 가르고 양쪽이 각각 `253.dp` 이상이면 사진을 앞쪽에 배치합니다. 도구 줄은 뒤쪽 하단에 배치합니다. [편집 분기 배치와 예외](../specs/basic-edit.md#적응형-배치)를 따릅니다.
+- 기본 편집(`BasicEdit`)에서는 `isSideBySide()`가 참일 때 조절 열을 사진 오른쪽에 둡니다. 이 함수는 `isTwoPane()`이 참이고 창 폭이 `580.dp` 이상일 때 참입니다.
 - 비율 칩과 도구 버튼은 Figma 폭(`76.dp`, `104.dp`)을 최대 폭으로 사용합니다. 좁은 창에서는 같은 줄의 폭을 나눠 모두 표시합니다.
 - 자르기 영역의 좌우 여백은 `WindowInsets.systemGestures`와 `16.dp` 중 큰 값을 사용합니다. 자르기 모서리가 Android 가장자리 뒤로가기 제스처 영역에 들어가지 않습니다. (`BasicEditScreen.kt` `CropPhoto`)
 

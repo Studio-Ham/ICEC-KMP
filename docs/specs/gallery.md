@@ -4,7 +4,7 @@
 > SSOT: Git Repository
 > 관련 요구사항: [Wiki Gallery UX](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/gallery.md) · Figma `[승인] 화면 2` (`316:2412`, `316:2477`, `316:2506`, `316:2532`, `340:294`, `340:326`) · Figma `[승인]` 제한 접근 (`702:418` 배너, `702:519` 그리드, `702:587` Empty)
 > 관련 결정: [UX-020~023](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-020), [UX-029~031](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-029), [UX-044](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-044), [UX-045](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-045), [UX-047](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-047), [UX-049](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-049). UX-049가 UX-021을 대체합니다.
-> 최종 검토일: 2026-12-06
+> 최종 검토일: 2026-12-20
 
 ## 목적
 
@@ -46,7 +46,7 @@
 
 - 화면에 들어올 때 시스템 팝업을 띄우지 않습니다. 사전 안내 화면을 먼저 보여 줍니다(UX-020).
 - CTA는 `Blocked`이면 OS의 앱 설정 화면을 엽니다. 그 밖의 상태에서는 시스템 권한 요청을 실행합니다(UX-022).
-- 거부해도 같은 화면을 유지합니다. 별도 `PermissionDenied` 화면은 없습니다(UX-021의 이 내용은 UX-049에서도 유지합니다).
+- 거부해도 같은 화면을 유지합니다. 별도 `PermissionDenied` 화면은 없습니다([UX-022](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-022)).
 - 화면이 다시 활성화되면(OS 설정에서 돌아온 경우 포함) 권한을 다시 읽습니다.
 - 상단 뒤로가기는 Home으로 돌아갑니다.
 

@@ -2,9 +2,13 @@
 
 > 상태: Accepted
 > 소유 위치: Git Repository
-> 최종 검토일: 2026-12-04
+> 최종 검토일: 2026-12-20
 
 이 디렉터리는 ICEC 구현에 적용되는 아키텍처, 기술 명세, 개발 규칙과 의사결정 기록의 단일 기준입니다.
+
+## 운영 기준
+
+현재 [1.3.0 출시 기록](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/release/submissions/1.3.0/README.md)의 Android 버전 코드는 9이고 iOS 빌드는 27입니다. [출시 소스](https://github.com/Studio-Ham/ICEC-KMP/tree/66abb9117edc7c54890cb6cbac9e974f1c7a9a68)와 [웹사이트 배포 절차](../fastlane/README.md#스토어-웹사이트)를 구분합니다.
 
 ## SSOT 소유권
 

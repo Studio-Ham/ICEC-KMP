@@ -6,8 +6,8 @@
 > 대체 대상: 없음. 이 ADR은 ADR-0004와 ADR-0005를 확장합니다.
 > 후속: [ADR-0007](0007-mochi-region-front-layer.md)이 메쉬 변형 모델(전체 사진 메쉬 1개, 공용 스프링 변위, 면적 guard)을 영역별 앞 레이어로 대체합니다. 모듈 경계, 고주사율 상태 분리, Android API 24~28 `drawBitmapMesh` 가드 결정은 유지합니다.
 > 후속(2): [ADR-0008](0008-mochi-clip-save-and-share.md)이 저장·공유 전면 제외, `PhotoLibrary` 확장 제한(`decode` 전용)과 `ExitDialog` 제외를 녹화 MP4 저장·시스템 공유와 작업·녹화 중 이탈 확인 범위로 개정합니다. 정지 이미지 저장 제외, `Route.Result` 미이동, 모듈 경계와 고주사율 상태 분리는 유지합니다.
-> 기준 원본: [Wiki 기능 명세](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/docs/mochi-elastic/planning/mochi-deformation/feature-spec.md) · [모찌 탄성 복원 Spec](../specs/mochi-elastic.md)
-> 원본 상태: Wiki 문서는 브랜치 `docs/mochi-elastic`에 있습니다.
+> 기준 원본: [Wiki 기능 명세](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/planning/mochi-deformation/feature-spec.md) · [모찌 탄성 복원 Spec](../specs/mochi-elastic.md)
+> 원본 상태: Wiki의 `main`에서 당시 기능 명세를 확인할 수 있습니다. 현재 동작은 [모찌 명세](../specs/mochi-elastic.md)를 따릅니다.
 
 번호 메모: 병합하지 않은 [PR #66](https://github.com/Studio-Ham/ICEC-KMP/pull/66)도 `0006`을 사용했습니다. 그 문서(`0006-mochi-deformation-architecture.md`)는 고정점·저장 모델입니다. 2026-12-01 사용자 결정이 그 모델을 대체했습니다. 이 브랜치의 다음 빈 번호는 `0006`입니다. 그래서 이 ADR이 `0006`을 사용합니다. PR #66은 병합하지 않습니다.
 
