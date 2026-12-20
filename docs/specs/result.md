@@ -4,7 +4,7 @@
 > SSOT: Git Repository
 > 관련 요구사항: [Wiki Result UX](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/result.md) · Figma `[승인] 화면 5: 저장 완료` (`81:3156`)
 > 관련 결정: [UX-043](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-043), [UX-045](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-045), [ADR-0004](../adr/0004-common-mosaic-rendering.md)
-> 최종 검토일: 2026-12-07
+> 최종 검토일: 2026-12-20
 
 ## 목적
 
@@ -37,7 +37,7 @@
 | --- | --- |
 | 저장 결과 이미지를 읽을 수 없음 | 사진 영역을 비워 둡니다. 세 행동은 그대로 동작합니다 |
 
-QA 배너의 표시 조건은 [AdMob 배너 명세](admob-banner.md#표시-계약)를 따릅니다.
+1.3.0 운영판과 내부 QA의 배너 표시 조건은 [AdMob 배너 명세](admob-banner.md#표시-계약)를 따릅니다.
 
 ## 플랫폼 차이
 

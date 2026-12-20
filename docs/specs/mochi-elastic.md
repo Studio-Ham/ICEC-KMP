@@ -11,7 +11,7 @@
 > 모찌 UX 결정: [UX-050](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-050)~[UX-055](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-055)(2026-12-02).
 >
 > 공통 UX 결정과 ADR: [UX-003](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-003), [UX-005](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-005), [UX-006](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-006), [UX-032](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-032), [UX-034](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-034), [UX-040](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-040), [ADR-0006](../adr/0006-mochi-elastic-architecture.md), [ADR-0007](../adr/0007-mochi-region-front-layer.md), [ADR-0008](../adr/0008-mochi-clip-save-and-share.md).
-> 최종 검토일: 2026-12-07
+> 최종 검토일: 2026-12-20
 
 ## 목적
 
@@ -47,13 +47,16 @@
 
 - `feature/editor`의 `com.studioham.icec.feature.editor.mochi` 패키지가 `MochiEditScreen`과 `MochiEditViewModel`을 제공합니다([ADR-0006](../adr/0006-mochi-elastic-architecture.md)).
 - 팔레트의 `모찌`는 팔레트 위에 `Route.MochiEdit(photoId)`를 `push`합니다.
+- 상단 녹화 라벨은 대기와 녹화 중 모두 `12.sp`입니다. 조작 영역은 최소 `52.dp × 48.dp`입니다([대기](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=897-5204) · [녹화 중](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=897-5258)).
+- [1.3.0 재생 상태 참조](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=977-2328)처럼 시간 행에는 재생 시간만 표시합니다. 재생 전·중·종료에 따라 같은 주 버튼에 `재생`·`일시정지`·`다시 보기`를 표시합니다. `727:945`와 `727:980`의 시간 행에 있는 보조 `다시 보기`는 이전 시안의 표현입니다.
 - 녹화 결과 오버레이의 닫기와 뒤로가기는 [UX-059](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-059)를 따릅니다. Android의 삭제 확인은 [Figma 승인 화면 902:2231](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=902-2231)을 따릅니다.
   - iOS는 가장자리와 화면 전체 스와이프를 차단합니다. 결과는 `닫기`로 닫습니다.
-  - Android 시스템 뒤로가기는 `닫기`와 같은 동작입니다. 저장하지 않은 클립이면 `녹화한 영상을 삭제할까요?` 확인 창을 엽니다(`MochiRecordingController.askingDiscard`).
+  - 두 플랫폼의 하단 `닫기` 버튼은 `closePreview()`를 호출합니다. 저장 중이 아니면 미저장 클립도 확인 없이 닫고 임시 파일을 삭제합니다. 보관함에 저장한 사본은 유지합니다.
+  - Android 시스템 뒤로가기는 `requestClosePreview()`를 호출합니다. 미저장 클립이면 `녹화한 영상을 삭제할까요?` 확인 창을 엽니다(`MochiRecordingController.askingDiscard`).
   - 확인 창에서 `삭제`를 선택하면 결과를 닫고 임시 클립을 삭제합니다. `계속 보기` 또는 시스템 뒤로가기는 확인 창만 닫습니다.
   - 사진 보관함에 저장한 뒤에는 Android 뒤로가기로 확인 없이 결과를 닫습니다. 저장한 사본은 유지합니다.
   - 영상 저장 중에는 `닫기`와 시스템 뒤로가기를 차단합니다.
-- 내부 QA에서 영상 결과가 열리면 저장 전부터 준비된 배너를 표시할 수 있습니다. 자세한 조건은 [AdMob 배너 명세](admob-banner.md#표시-계약)를 따릅니다.
+- 1.3.0 운영판과 내부 QA에서 영상 결과가 열리면 저장 전부터 준비된 배너를 표시할 수 있습니다. 자세한 조건은 [AdMob 배너 명세](admob-banner.md#표시-계약)를 따릅니다.
 - 그 밖의 상태에서 칠한 영역(`hasRawMask`)이 있거나 녹화가 준비·진행·마무리 중이면 상단·시스템 뒤로가기가 공용 `ExitDialog`(`mochi_exit_body`)를 엽니다. `나가기`는 녹화를 중단·삭제하고 `MochiEdit`를 `pop`해 팔레트로 돌아갑니다. `계속 편집`은 Dialog만 닫고 녹화를 유지합니다.
 - 칠한 영역과 활성 녹화가 모두 없으면 상단·시스템 뒤로가기가 Dialog 없이 즉시 `MochiEdit`를 `pop`합니다. 사용자는 팔레트로 돌아갑니다.
 - `MochiEditScreen(viewModel, onExit, modifier)`는 정지 이미지 저장·설정 콜백을 받지 않으며 `Route.Result`로 이동하지 않습니다. 녹화 결과 오버레이의 MP4 저장과 시스템 공유는 화면 내부의 `MochiRecordingController`·`MochiClipActions`와 `rememberMochiClipExporter()`가 처리합니다.
@@ -71,7 +74,7 @@ Wiki 기능 명세 10.2절 초안과 같은 이름과 조건을 사용합니다.
 | `Δ4` | `MochiNotice.PaintAreaFirst`를 추가합니다. | 비활성 `당기기` 탭 안내(기능 명세 2.2절)에 Effect 값이 필요합니다. |
 | `Δ5` (a) | `canClearMask`에 `!autoMaskLoading`을 더합니다. | 검출 결과가 사용자가 바꾼 마스크와 경합합니다. |
 | `Δ6` (b) | `canAccessibilityPaintCenter`에 `!autoMaskLoading`을 더합니다. | `Δ5`와 같은 경합을 막습니다. |
-| `Δ7` (c) | 얼굴 검출 중에는 마스크 변경 Intent와 중복 검출 요청을 무시합니다. 그동안 `canUndoMask`와 `canRedoMask`는 `false`입니다. 탭, 도구, 크기, 줌·팬과 기존 칠한 영역의 당기기는 일반 조건대로 동작합니다(4.6절). | 검출과 마스크 편집의 순서를 보장합니다. [Wiki 입력 규칙](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/planning/mochi-deformation/ui-ux-spec.md#face-loading)과 [Figma 676:108](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=676-108)을 따릅니다. |
+| `Δ7` (c) | 얼굴 검출 중에는 마스크 변경 Intent와 중복 검출 요청을 무시합니다. 그동안 `canUndoMask`와 `canRedoMask`는 `false`입니다. 탭, 도구, 크기, 줌·팬과 기존 칠한 영역의 당기기는 일반 조건대로 동작합니다(4.6절). | 검출과 마스크 편집의 순서를 보장합니다. [Wiki 입력 규칙](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/planning/mochi-deformation/ui-ux-spec.md#face-loading)과 [승인 화면 792:420](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=792-420)을 따릅니다. |
 | `Δ8` (e) | 잡기 가능 여부와 접근성 기준점 선택은 같은 검색 결과를 씁니다(4.2절, 4.7절). 마스크를 갱신할 때 영향받은 구간만 다시 검색합니다. | 화면 상태를 계산하거나 액션을 실행할 때 미리보기 픽셀을 다시 읽지 않습니다. |
 | `Δ9` (f) | 살아 있는 스프링을 최대 `8`개 유지합니다. 가득 차면 표시 변위 `\|cur\|`가 가장 작은 놓기 상태 스프링의 자리를 씁니다(4.3절). 스프링 수를 이유로 유효한 잡기를 거부하지 않습니다. | 프레임마다 그리는 영역 레이어 수를 제한합니다. 자리 넘김 때의 화면 이동은 테스트와 기기에서 측정합니다. |
 
@@ -440,7 +443,7 @@ iOS 26 이상은 기본으로 네이티브 화면 이동 호스트를 사용합�
 | `IosPhotoDecodeTest` | `platform/media` `iosTest` | 부분 알파 보존, 불투명 표시, 방향 보정 후 알파 유지, `requestsFullSize` | AC-12 |
 | `testMochiEditFlow` | `iosAppUITests` | 팔레트 `Mochi` → 빈 마스크 캔버스 설명 → 비활성 `Pull` 탭 안내 → 얼굴 자동 선택 → `Pull` 전환 → 드래그·놓기 → 같은 점 재잡기 → 핀치 → `Back` 후 `ExitDialog` `Leave` → 팔레트 | AC-01, AC-02, AC-06, AC-08, AC-10, AC-11 |
 | `testMochiRecordingKeepsZoom` | `iosAppUITests` | 격자 사진을 보관함 최신 항목으로 두고 녹화 시작 → 1배 프레임 → 핀치 줌 → 확대 프레임 → 종료 후 결과 화면(`Recording complete`, `Save`, `Share`) 확인. 가장자리 스와이프 뒤에도 결과 화면 유지(UX-059). 임시 클립을 `tmp/mochi-recordings`에 남겨 프레임 검사에 사용 | AC-23 (결정 1~4), UX-059의 iOS 가장자리 스와이프 |
-| `MochiResultBackTest` | `feature/editor` `commonTest` | 저장 전 삭제 확인, 확인 창 취소, 저장 후 바로 닫기, 저장 중 차단 | UX-059의 Android 분기 |
+| `MochiResultBackTest` | `feature/editor` `commonTest` | 시스템 뒤로가기의 저장 전 삭제 확인, 확인 창 취소, 저장 후 바로 닫기, 저장 중 차단. 하단 버튼은 이 분기를 거치지 않음 | UX-059의 Android 분기 |
 | Android API 27 에뮬레이터 수동 확인 | 로컬 | 칠하기 오버레이 표시, 당기기·반동, 크래시 0건, 경계 줄 | AC-17 (`NOT VERIFIED`) |
 | 기기 프레임 측정 | 로컬 | 60/120Hz `p95` 프레임 시간, 유휴 `0fps`, 실제 표시 정점의 반동 시각과 재잡기·자리 넘김 이동량. 검출 중 줌·팬과 TalkBack/VoiceOver 당김도 확인 | AC-05, AC-06, AC-08, AC-10, AC-14, AC-17 (`NOT VERIFIED`) |
 
@@ -524,7 +527,7 @@ iOS 26 이상은 기본으로 네이티브 화면 이동 호스트를 사용합�
 
 ## 부록 B. 구현 순서
 
-구현자 1명이 `feat/mochi-elastic` worktree 1개에서 순서대로 진행합니다. 구현 PR이 병합되면 이 부록을 삭제합니다. 각 단계 끝에 `./gradlew spotlessApply spotlessCheck`를 실행합니다.
+> 2026-12-02 구현 당시의 순서입니다. 당시 `feat/mochi-elastic`에서 각 단계 후 `./gradlew spotlessApply spotlessCheck`를 실행하도록 계획했습니다. 현재 계약은 위 본문을 따릅니다.
 
 1. **`platform/media`**: 빌드 플래그, `MeshCanvas`(API 27 수정 포함), `MaskOverlaySurface`, `PhotoLibrary.decode` 기본 구현, iOS `decode` 재정의를 넣습니다. `MeshCanvasTest`, `IosPhotoDecodeTest`를 넣습니다. `./gradlew :platform:media:allTests`로 확인합니다.
 2. **공통 엔진**: `MochiContract.kt`의 `MeshSpec`, `MochiAlphaMap`, `MochiMaskBuffer`, `MochiPhysicsEngine`, `MochiMeshDeformer`, `MochiRenderer`, `MochiSimulationState`를 4절에 맞춰 넣습니다. 엔진·메쉬·마스크 테스트를 넣습니다. `./gradlew :feature:editor:allTests`로 확인합니다.

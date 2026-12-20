@@ -4,7 +4,7 @@
 > SSOT: Git Repository
 > 관련 요구사항: [Wiki FaceAnalysis · Editor UX](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/editor.md) · [Wiki PRD](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/prd.md) · Figma 기존 분석 화면(`316:2600`, `316:2750`, `316:2774`, `340:397`). 분석 중 뒤로가기의 현재 참조는 [플랫폼 차이](#플랫폼-차이)에서 확인합니다.
 > 관련 결정: [UX-002](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-002), [UX-037~038](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-037), [UX-040](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-040), [UX-045](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-045), [ADR-0001](../adr/0001-face-analysis-route.md), [ADR-0003](../adr/0003-ios-mlkit-swiftpm-import.md)
-> 최종 검토일: 2026-12-07
+> 최종 검토일: 2026-12-20
 
 ## 목적
 
@@ -81,7 +81,7 @@ iOS 26 이상은 기본으로 네이티브 화면 이동 호스트를 사용합�
 | 배경 블러 | Android 12+에서만 블러 적용. 이전 버전은 어둡게만 처리 | 블러 적용 |
 | 모델 파일 | 라이브러리에 포함 | `GoogleMVFaceDetectorResources.bundle`을 앱 번들에 복사. 없으면 오류 없이 0개 |
 | Background 실행 | 프로세스가 살아 있으면 ViewModel 코루틴이 계속 실행 | 분석 동안 `beginBackgroundTask`로 실행 시간을 요청. OS가 허용한 시간이 끝나면 일시 정지 |
-| ML Kit 사용 통계 | [ADR-0011](../adr/0011-admob-banner-boundary.md) 적용 후 광고에 네트워크 권한을 사용합니다. ML Kit의 CCT 백엔드 등록을 제거합니다. | ML Kit이 Google 서버로 전송할 수 있습니다. |
+| ML Kit 사용 통계 | [ADR-0011](../adr/0011-admob-banner-boundary.md) 적용 후 광고에 네트워크 권한을 사용합니다. 기본 CCT 등록을 제거합니다. `CrashlyticsBackendFactory`가 Crashlytics 보고서만 전달합니다. | ML Kit이 Google 서버로 전송할 수 있습니다. |
 
 두 플랫폼의 ML Kit 모델 버전이 다릅니다. 작은 얼굴이 많은 사진에서는 검출 수가 다를 수 있습니다. 2026-11-17 같은 단체 사진에서 Android 6개, iOS 5개를 찾았습니다.
 

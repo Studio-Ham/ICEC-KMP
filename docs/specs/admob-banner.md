@@ -2,12 +2,14 @@
 
 > 상태: Draft
 > SSOT: Git Repository
-> QA 정책: [Wiki 제품 요구사항](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/prd.md)의 `UX-061`
+> 적용 범위: [1.3.0 공개 기록](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/release/submissions/1.3.0/README.md) · [배너 정책](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/admob-qa.md) · [내부 QA 결정 UX-061](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-061)
 > 관련 결정: [UX-034](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-034), [UX-043](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-043), [UX-057](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-057), [UX-059](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/policies/ux-decisions.md#ux-059)
 > 기술 경계: [ADR-0011](../adr/0011-admob-banner-boundary.md)
-> 최종 검토일: 2026-12-07
+> 최종 검토일: 2026-12-20
 
-내부 QA에서 Google 데모 ID로 Android와 iOS의 배너를 확인합니다. 운영 심사 전에 [Wiki 제출 규칙](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/release/submission-rules.md)에 따라 개인정보처리방침과 스토어 신고를 함께 검토합니다.
+1.3.0 운영판(Android 버전 코드 9, iOS 빌드 27)은 세 배치에 운영 광고 단위 ID를 사용합니다. 내부 QA는 Google 데모 ID로 같은 배치를 확인합니다. `Draft`는 명세의 검토 상태입니다. 홈·사진 결과의 배너 시안은 탐색 상태입니다. 모찌 배너 시안의 승인은 내부 QA에 한합니다.
+
+다음 운영 심사 전에 [Wiki 제출 규칙](https://github.com/Studio-Ham/ICEC-LLM-WiKi/blob/main/docs/release/submission-rules.md)에 따라 개인정보처리방침과 스토어 신고를 함께 검토합니다.
 
 ## 표시 계약
 
@@ -20,6 +22,8 @@
 Figma의 모찌 56pt 시안은 내부 QA 시각 기준입니다. [저장 전](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=951-2294)과 [저장 후](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=946-2310)를 함께 확인합니다. [116pt 참조](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=956-2299)와 [배너가 없는 비교 화면](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=946-2264)에서 조작 영역을 대조합니다. 준비된 배너 높이에 따라 영상 영역을 조정합니다.
 
 배너는 세로 단일 패널에서 표시합니다. 슬롯 폭은 최소 320dp입니다. 창 높이 기준은 글자 배율 1.0일 때 640dp입니다. 글자 배율이 1.0보다 크면 `160dp × (글자 배율 - 1)`을 높이 기준에 더합니다. 가로 창, 두 패널과 분리 힌지가 있는 창에서는 슬롯을 접습니다.
+
+[홈](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=942-1760) · [사진 결과](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=944-1815) · [모찌 결과](https://www.figma.com/design/K8uqTjJDkBnC1lNxfuICv0/ICEC-MVP?node-id=946-2735)의 탐색 보드에서 390 × 560dp 예시는 모두 슬롯이 접힌 상태입니다. 홈은 안전 영역 맨 위에 배너를 겹쳐 표시합니다. 두 결과 화면은 헤더 앞에 배너를 넣고 미디어 영역을 줄입니다.
 
 홈에서 세 배치의 광고를 미리 요청합니다. 모찌 편집 중에는 녹화 결과의 너비로 배너를 준비합니다. 홈과 모찌 결과는 배너가 준비되는 대로 표시합니다. 사진 결과는 진입할 때 준비된 배너를 선택합니다. 선택한 배너를 폐기하면 슬롯을 접습니다. 늦게 준비된 사진 결과 배너는 다음 진입 때 사용합니다.
 
@@ -62,7 +66,7 @@ iOS `iosApp-QA`는 데모 ID를 사용합니다. `iosApp` Release는 운영 ID�
 
 - `BannerInventoryTest`로 동의 전 요청 차단과 중복 방지를 확인합니다. 실패 후 재요청과 동의 철회 뒤 이전 응답이 무시되는지 확인합니다.
 - Gradle 품질 검사와 iOS 시뮬레이터 빌드를 확인합니다. iOS UI 테스트에서는 기본 네이티브 호스트와 `ICECComposeNavigation=YES` 경로를 각각 확인합니다.
-- 두 플랫폼의 대표 기기에서 홈 진입과 복귀를 확인합니다. 사진 저장 결과의 배너와 조작 영역을 확인합니다. iOS는 처음 홈에 진입할 때 시스템 추적 권한 요청을 확인합니다.
+- 두 플랫폼의 대표 기기에서 홈 진입과 복귀를 확인합니다. 사진 저장 결과의 배너와 조작 영역을 확인합니다. iOS는 최초 실행 시 스플래시에서 ATT 요청 조건을 확인합니다. 요청이 필요하면 사용자 응답 후 UMP와 알림 권한을 거쳐 홈이 열리는지 확인합니다. 기존 선택이 있으면 중복 요청이 없는지 확인합니다.
 - 모찌의 첫 녹화와 다시 녹화를 끝냅니다. 저장 전부터 배너가 표시되는지 확인합니다. 저장 뒤 조작 영역도 확인합니다.
 - 데모 광고 실패와 지연, 오프라인, 가로, 짧은 창과 큰 글자에서 화면 조작을 확인합니다.
 - 운영 심사 전에 UMP 메시지와 앱 인증을 확인합니다. [판매자 파일 확인 절차](../../fastlane/README.md#admob-판매자-파일)에 따라 `site/app-ads.txt`와 개발자 사이트 루트의 배포본을 대조합니다. 개인정보처리방침, App Privacy와 Google Play Data safety를 제출할 빌드와 대조합니다.
